@@ -37,4 +37,7 @@ An invite-only web app for independent specialists who manage client details, ap
 
 Once that workflow works end to end, add opt-in Telegram delivery. Test reschedules and cancellations against queued reminders, and preserve the price and duration agreed when a booking was made.
 
-Two details to settle before implementation are whether a payment applies to one meeting or to a purchase covering several meetings, and what happens to an existing account when its tester access is revoked.
+## Open questions
+
+- Does a payment apply to one meeting or to a purchase covering several meetings?
+- What happens to an existing account when its tester access is revoked?
