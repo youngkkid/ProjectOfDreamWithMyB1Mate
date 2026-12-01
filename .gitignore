@@ -1,0 +1,11 @@
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code settings
+CLAUDE.local.md
+/.claude/settings.local.json
+
+# macOS Finder metadata
+.DS_Store
