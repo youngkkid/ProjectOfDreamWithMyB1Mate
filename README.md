@@ -4,11 +4,11 @@ An invite-only web app for self-employed tutors, trainers, and mentors who run a
 
 Psychologists and other specialists who store sensitive client information are out of scope for now.
 
-**Project status:** MVP specification in progress. Scenarios 1–2 are specified; the stack is still a proposal (see [Open questions](#open-questions)). Design brief: [Figma](https://www.figma.com/design/Ys8EhoUAdMxDfj3uNq3YQB/Untitled?node-id=21-9).
+**Project status:** MVP specification in progress. Scenarios 1–2 are specified. The [visual prototype stack](#visual-prototype-stack) is agreed, while the options for the full application are still [proposals](#proposed-stack). Design brief: [Figma](https://www.figma.com/design/Ys8EhoUAdMxDfj3uNq3YQB/Untitled?node-id=21-9).
 
 ## Confirmed decisions
 
-Agreed on 2026-11-30. Everything not listed here is still a proposal.
+Product decisions agreed on 2026-11-30.
 
 | Area | Decision |
 | --- | --- |
@@ -70,13 +70,17 @@ The specifications are not in this repository yet. Planned location: `docs/specs
 4. The specialist sends a confirmation from a template, marks lessons as done, and records payments.
 5. The specialist checks the home screen for today's lessons and money owed.
 
+## Visual prototype stack
+
+The first visual prototype uses **Next.js**, **TypeScript**, and **Tailwind CSS** with demo data. **shadcn/ui** is a candidate for interactive components.
+
 ## Proposed stack
 
-Not confirmed. See the hosting question below before building on it.
+The options below are proposals for the full application. See [Open questions](#open-questions) for the hosting and sign-in decisions.
 
 | Layer | Technology |
 | --- | --- |
-| Web app and API | Next.js with TypeScript |
+| Server API | Next.js with TypeScript |
 | Database and authentication | Supabase Postgres and Supabase Auth |
 | Invitation and sign-in email, specialist reminders | Resend |
 | Client messaging | Telegram Bot API with `/start` links for opt-in and account linking |
