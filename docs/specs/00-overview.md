@@ -1,183 +1,183 @@
-# Мини-CRM: сценарии и MVP
+# Mini CRM: Scenarios and MVP
 
 Nov 30, 2026 · @Nikita
 
-## Решения по объёму
+## Scope decisions
 
-MVP — веб-версия для самозанятых репетиторов, тренеров и менторов: расписание с регулярными и групповыми занятиями, онлайн-запись по ссылке, учёт оплат за встречу и пакетами. Интервью не проводились, поэтому всё ниже — гипотезы, которые проверяем на первых тестировщиках.
+MVP is a web version for self-employed tutors, coaches and mentors: a schedule with regular and group classes, an online record by link, accounting for fees for a meeting and packages. No interviews were conducted, so the hypotheses that we test on the first testers are lower.
 
-| Решение | Было в первой версии | Стало |
+| Resolution | It was the first version. | Stallo |
 | --- | --- | --- |
-| Ниша | Не выбрана | Все три сразу; различия закрываем настройкой услуг, а не отдельными режимами |
-| Регулярные записи | Нет | Серия занятий по правилу (дни недели, время, до даты или N раз) |
-| Кто платит | Один контакт в карточке | Ученик + контактное лицо (родитель/плательщик) |
-| Группы | Нет | Групповое занятие: одна запись, несколько участников, посещение и оплата у каждого свои |
-| Онлайн-запись | Нет | Публичная страница специалиста со свободными окнами |
-| Оплата | Статус по каждой встрече | Встреча или пакет «N занятий» со списанием и остатком |
-| Чеки «Мой налог» | Нет | v2; в MVP — отметка «чек выбит» у оплаты |
-| Главный экран | Лента дня + круговая диаграмма | Сегодня/завтра + сумма «мне должны» и список должников; плюс календарь на неделю |
+| nisha | Not selected. | All three at once; the differences are closed by setting up services, not individual modes |
+| Regular recordings | No. | Series of classes according to the rule (days of the week, time, before the date or N times) |
+| Who pays? | One contact in the card. | Apprentice + contact person (parent/payer) |
+| Groups | No. | Group lesson: one entry, several participants, a visit and payment for each |
+| Online recording | No. | Public page of a specialist with free windows |
+| Payment. | Status for each meeting | Meeting or Package "N classes" with deduction and balance |
+| Cheques "My Tax" | No. | v2; in MVP - the mark "check knocked out" from the payment |
+| Main screen screen | Tape of the day + pie chart | Today/Tomorrow + the amount "I owe" and the list of debtors; plus a calendar for the week |
 
-Один принцип на всё: специалист тратит на запись или отметку оплаты не больше 2–3 касаний, иначе он вернётся в заметки.
+One principle for everything: a specialist spends no more than 2-3 touches on recording or marking a payment, otherwise he will return to notes.
 
-## Модель данных
+## Data model
 
-Главное изменение: посещение и оплата живут не в записи, а в «Участии» (запись × клиент). Так одна и та же модель работает для индивидуальных и групповых занятий: в индивидуальном занятии просто одно участие.
+The main change: the visit and payment live not in the record, but in the "Participation" (record × client). So the same model works for individual and group classes: in an individual lesson, just one participation.
 
-| Сущность | Ключевые поля | Связи |
+| Essence | Key fields | Links |
 | --- | --- | --- |
-| Специалист | имя, профессия, часовой пояс, рабочие часы, адрес страницы записи | владеет всем остальным |
-| Услуга | название, длительность, цена, формат (индивидуально / группа до N человек), онлайн / офлайн, «доступна для онлайн-записи» | шаблон для записей и пакетов |
-| Клиент (ученик) | имя, телефон, Telegram, заметка, теги, статус (активен / пауза / архив) | 0–2 контактных лица, участия, пакеты |
-| Контактное лицо | имя, роль (мама, папа, компания), телефон, Telegram, флаги «платит» и «получает напоминания» | привязано к клиенту |
-| Группа | название, услуга, состав | клиенты; источник серии |
-| Серия | правило (дни, время), дата начала, конец (дата / N раз / бессрочно) | клиент или группа + услуга; порождает записи |
-| Запись (занятие) | дата и время, длительность, услуга, цена, статус встречи, источник (вручную / серия / онлайн-запись) | серия (если есть), участия |
-| Участие | посещение (ожидается / пришёл / не пришёл / отменил), статус оплаты, цена для этого клиента | запись × клиент; списание с пакета или оплата |
-| Пакет (абонемент) | услуга, N занятий, цена, срок действия (необязательно), остаток | клиент; оплаты; списания с участий |
-| Оплата | сумма, дата, способ, комментарий, чек выбит (да / нет) | за участие или за пакет; от клиента или контактного лица |
+| Specialist | name, profession, time zone, working hours, address of the record page | owns everything. |
+| Service | name, duration, price, format (individual/group up to N people), online/offline, "available for online recording" | recorder |
+| Client (student) | name, phone, Telegram, note, tags, status (active/pause/archive) | 0–2 contact persons, participations, packages |
+| Contact person | Name, role (mom, dad, company), phone, Telegram, flags "pays" and "receives reminders" | client-bound |
+| Group | name, service, composition | clients; source of the series |
+| Series | rule (days, time), start date, end (date / N times / indefinite) | client or group + service; generates records |
+| Booking (lesson) | Date and time, duration, service, price, meeting status, source (manual, series, or online booking) | Optional series and participant records |
+| Participation | Visit (expected / came / did not come / canceled), payment status, price for this customer | × client record; package deduction or payment |
+| Package (subscription) | service, N classes, price, expiration date (optional), balance | client; payment; deductions from participation |
+| Payment. | amount, date, method, comment, check knocked out (yes/no) | for participation or for a package; from a customer or contact person |
 
-Правила списания с пакета:
+Rules for package deduction:
 
-- «Пришёл» и «не пришёл» списывают занятие; «отменил» — нет. Поздняя отмена решается ручным переключателем «списать».
-- Если у клиента есть активный пакет по этой услуге, участие списывается с него автоматически и считается оплаченным.
-- Остаток 1 занятие → напоминание специалисту «предложить продление». Остаток 0 → следующие участия становятся «не оплачено».
+- "Come" and "not come" write off the lesson; "canceled" - no. Late cancellation is decided by the manual "write off" switch.
+- If the client has an active package for this service, participation is automatically debited from him and is considered paid.
+- The remaining 1 → lesson reminds the specialist to "offer an extension." The remainder of 0 → following participations become "unpaid".
 
-## Ключевые сценарии
+## Key scenarios
 
-Девять сценариев покрывают неделю работы специалиста. Сценарии 1, 2, 4 и 7 — минимум, без которого продуктом нельзя пользоваться; их делаем и тестируем первыми.
+Nine scenarios cover a week of professional work. Scenarios 1, 2, 4, and 7 are the minimum without which a product cannot be used; we make them and test them first.
 
-### 1. Первый вход (любая ниша)
+### 1. First entry (any niche)
 
-1. Получает письмо-приглашение с уникальной ссылкой и входит без пароля; дальше он тоже будет входить по ссылке из письма.
-2. Выбирает профессию: репетитор / тренер / ментор / другое. От неё зависят подсказки и слова в интерфейсе («ученик» или «клиент»).
-3. Добавляет 1–3 услуги из заготовок под профессию: название, длительность, цена, индивидуально или группа.
-4. Указывает рабочие часы (можно пропустить — нужны только для онлайн-записи).
-5. Попадает на пустой главный экран с одним действием: «Добавить первого клиента».
+1. Receives an invitation letter with a unique link and enters without a password; then he will also enter the link from the letter.
+2. Chooses a profession: tutor / coach / mentor / other. It depends on the prompts and words in the interface ("student" or "client").
+3. Adds 1-3 services from workpieces for the profession: name, duration, price, individually or group.
+4. Indicates working hours (you can skip - you need only for online recording).
+5. It is placed on an empty main screen with one action: “Add the first client”.
 
-### 2. Новый ученик с регулярными занятиями (репетитор)
+### 2. New student with regular classes (specialist)
 
-1. «+ Клиент»: имя ученика; галочка «связь через другого человека» → имя и телефон мамы, отмечено «платит» и «получает напоминания».
-2. В той же форме или сразу после: «Расписание» → услуга «Математика, 60 мин», вт и чт в 18:00, с 1 декабря, бессрочно.
-3. Занятия появляются в календаре на неделю. Если слот пересекается с другим занятием — предупреждение до сохранения.
-4. Кнопка «Отправить подтверждение» → готовый текст для мамы с расписанием → «Скопировать» или «Открыть в Telegram».
+1. "+ Client": student name; tick "communication through another person" → mom's name and phone number, marked "pays" and "receives reminders."
+2. In the same form or immediately after: "Schedule" → service "Mathematics, 60 min", watts and watts at 18:00, from December 1, indefinitely.
+3. The lessons appear in the weekly calendar. If a slot overlaps another lesson, show a warning before saving.
+4. The “Send Confirmation” button → is a ready-made text for mom with the → “Copy” or “Open in Telegram” schedule.
 
-### 3. Перенос одного занятия из серии
+### 3. Postponement of one class in the series
 
-1. Открывает занятие в календаре → «Перенести».
-2. Вопрос: «Только это занятие» или «Это и все следующие».
-3. Новое время; старое занятие получает статус «перенесено» и ссылку на новое (история переносов сохраняется).
-4. Предложение отправить шаблон «Сообщение о переносе».
+1. Opens the class in the → calendar "Transfer".
+2. Ask whether to change “This lesson only” or “This and following lessons”.
+3. Choose a new time. The old lesson is marked “Rescheduled” and links to the new one, preserving the rescheduling history.
+4. Offer to send a template “Transfer Message”.
 
-### 4. Продажа абонемента (тренер; у ментора — пакет сессий)
+### 4. Sale of a season ticket (coach; mentor - a package of sessions)
 
-1. Карточка клиента → «Продать пакет» → услуга, 8 занятий, 12 000 ₽, срок 2 месяца.
-2. Сразу отмечает оплату (полную или частичную) или оставляет «ожидает оплату».
-3. После каждого занятия отметка «пришёл» списывает одно занятие; в карточке видно «осталось 5 из 8, до 31 января».
-4. Осталось 1 → на главном экране появляется «Предложить продление» с шаблоном сообщения.
+1. → client record "Sell package" → service, 8 classes, 12,000 ₽, period of 2 months.
+2. Immediately notes the payment (full or partial) or leaves "waiting for payment."
+3. After each class, the "come" mark debits one class; the card shows "5 out of 8 left, until January 31."
+4. There are 1 → left on the home dashboard appears “Propose an extension” with a message template.
 
-### 5. Групповое занятие (тренер)
+### 5. Group lesson (coach)
 
-1. Создаёт группу «Утренняя функционалка»: услуга на до 10 человек, состав, расписание пн/ср/пт в 8:00.
-2. После занятия открывает его → список состава, все отмечены «пришёл» → снимает отметку с отсутствующих → «Сохранить».
-3. У каждого участника списывается занятие с его пакета; у кого пакета нет — участие попадает в «не оплачено».
-4. Разового гостя можно добавить в конкретное занятие, не меняя состав группы.
+1. Creates a group "Morning functional": service for up to 10 people, composition, schedule PN / sr / pt at 8:00.
+2. After class opens his → lineup list, all marked "come" → removes the mark from missing → "Save".
+3. Each participant debits the lesson from his package; who does not have a package, the participation falls into the “not paid”.
+4. One-time guests can be added to a particular class without changing the composition of the group.
 
-### 6. Клиент записывается сам по ссылке (ментор, репетитор — пробное)
+### 6. The client is recorded by the link himself (mentor, tutor - trial)
 
-1. Специалист вставляет ссылку в био или отправляет в переписке.
-2. Клиент видит услуги, отмеченные «доступна для онлайн-записи», выбирает день и свободное окно (рабочие часы минус занятые).
-3. Вводит имя, телефон, Telegram, ставит согласие на обработку данных → «Записаться».
-4. Запись создаётся со статусом «запланировано»; клиент находится по телефону или создаётся новый с тегом «запись по ссылке».
-5. Специалист получает уведомление и может подтвердить или отменить.
+1. The specialist inserts a link in the bio or sends in correspondence.
+2. The customer sees services marked "available for online recording", chooses a day and a free window (working hours minus busy).
+3. Enters the name, phone, Telegram, consents to the processing of data → "Register".
+4. The record is created with the status of “planned”; the client is on the phone or a new one is created with the tag “record by link”.
+5. The specialist receives a notification and can confirm or cancel.
 
-### 7. Закрыть день
+### 7. Closing the day
 
-1. На главном экране блок «Отметить прошедшие»: занятия, у которых время вышло, а статус не проставлен.
-2. У каждого две кнопки прямо в списке: «Прошло» и «Не пришёл»; для разовой оплаты — чекбокс «оплачено» с подставленной суммой.
-3. Неоплаченные участия уходят в блок «Мне должны».
+1. On the main screen, the “Tag the past” block: classes where time has run out, and the status is not marked.
+2. Each has two buttons right in the list: "Past" and "Didn't come"; for one-time payment - checkbox "paid" with a false amount.
+3. Unpaid participation goes to the “I owe” block.
 
-### 8. Напомнить об оплате
+### 8. Remind me of the payment
 
-1. Главный экран: «Мне должны 7 500 ₽» → список по клиентам (сумма, сколько занятий, с какой даты).
-2. «Напомнить» → шаблон с суммой и датами, адресованный плательщику → копировать / открыть в Telegram.
-3. Когда деньги пришли: «Отметить оплату» → сумма распределяется на старейшие неоплаченные занятия.
+1. Main screen: "I owe 7,500 ₽" → list by client (amount, how many classes, from what date).
+2. “Remind” → template with the amount and dates addressed to the payer → to copy / open in Telegram.
+3. When the money arrived: "Claim the payment" → the amount is distributed to the oldest unpaid classes.
 
-### 9. Утреннее напоминание специалисту
+### 9. Morning Reminder to the Specialist
 
-1. В выбранное время бот в Telegram (или письмо) присылает: занятия сегодня, кто не подтвердил, сумма долга, заканчивающиеся пакеты.
-2. Ссылка в сообщении ведёт на главный экран.
+1. At the selected time, the bot in the Telegram (or letter) sends: classes today, who has not confirmed, the amount of debt, ending packages.
+2. The link in the message leads to the main screen.
 
-## Состав MVP
+## MVP scope
 
-P0 — без этого бета не стартует; P1 — входит в MVP, но может доехать через 2–3 недели после старта теста.
+P0 - without this beta does not start; P1 - is included in the MVP, but can arrive 2-3 weeks after the start of the test.
 
-| Модуль | Что входит | Приоритет |
+| Module | What's in | Priority |
 | --- | --- | --- |
-| Клиенты | Список с поиском и фильтром по тегам/статусу; карточка: контакты, контактное лицо, заметка, расписание, пакеты, история занятий и оплат, баланс (долг / остаток) | P0 |
-| Услуги | Список услуг с ценой, длительностью, форматом; заготовки под профессию | P0 |
-| Расписание | Разовая запись, серия, перенос «это / это и следующие», отмена, предупреждение о пересечении; виды «день» и «неделя» | P0 |
-| Группы | Состав, серия для группы, отметка посещения списком, разовый гость | P1 |
-| Оплаты и пакеты | Отметка оплаты (сумма, дата, способ, комментарий, «чек выбит»); продажа пакета, автосписание, остаток; распределение одной оплаты на несколько занятий | P0 |
-| Главный экран | Сегодня / завтра, «отметить прошедшие», «мне должны», заканчивающиеся пакеты, новые записи по ссылке | P0 |
-| Финансы | Заработано за месяц (получено / ожидается), долги по клиентам, список оплат с фильтром | P1 |
-| Шаблоны сообщений | Подтверждение, напоминание, перенос, отмена, оплата, продление пакета; переменные {имя}, {дата}, {сумма}; редактирование; «копировать» и «открыть в Telegram» | P0 |
-| Напоминания специалисту | Утренняя сводка ботом в Telegram или письмом; уведомление о записи по ссылке | P0 |
-| Напоминания клиенту | Автоотправка за 24 и 2 часа — только тем, кто подключил бота; кнопка «подтверждаю» меняет статус встречи | P1 |
-| Онлайн-запись | Публичная страница: имя, фото, услуги, свободные окна на 2 недели вперёд, форма с согласием на обработку данных; минимальное время до записи | P1 |
-| Онбординг | Профессия, услуги, рабочие часы; всё меняется потом в настройках | P0 |
-| Админ-панель | Список тестировщиков (имя, фамилия, почта), статус приглашения, повторная отправка письма, удаление; дата последнего входа | P0 |
+| Clients. | List with search and filter by tag/status; card: contacts, contact person, note, schedule, packages, lesson history and payments, balance (debt / balance) | P0 |
+| Services | List of services with price, duration, format; workpieces for the profession | P0 |
+| Schedule | Single entry, series, transfer "this / this and the next", cancellation, warning of crossing; types of "day" and "week" | P0 |
+| Groups | Composition, series for the group, visiting mark list, one-time guest | P1 |
+| Payments and packages | Payment mark (amount, date, method, comment, "check knocked out"); package sale, auto-write, balance; distribution of one payment for several classes | P0 |
+| Main screen screen | Today/Tomorrow, "Tag past", "I should", ending packages, new entries by link | P0 |
+| Finance. | Earned in a month (received / expected), customer debts, payment list with filter | P1 |
+| Message templates | Confirmation, reminder, rescheduling, cancellation, payment, and package renewal. Supports variables {имя}, {дата}, and {сумма}, editing, and the “Copy” and “Open in Telegram” actions. | P0 |
+| Reminders to the specialist | Morning report by bot in Telegram or letter; notification of the record by link | P0 |
+| Customer reminders | Self-sending 24 and 2 hours – only to those who connected the bot; the “confirm” button changes the status of the meeting | P1 |
+| Online recording | Public page: name, photo, services, free windows for 2 weeks in advance, form with consent to data processing; minimum time before recording | P1 |
+| onboarding | Occupation, services, working hours; everything changes later in settings | P0 |
+| Admin panel | List of testers (name, surname, mail), status of invitation, re-sending of letter, deletion; date of last entry | P0 |
 
-### Статусы
+### Statuses
 
-Статус занятия и статус участия разделены: «не пришёл» — это про человека, а не про занятие (в группе кто-то пришёл, кто-то нет).
+Lesson status and participant status are separate. A no-show is a status of an individual participant. In a group, some can attend while others are absent.
 
-- **Занятие:** запланировано → подтверждено → прошло; или перенесено / отменено.
-- **Участие (посещение):** ожидается → пришёл / не пришёл / отменил.
-- **Участие (оплата):** не оплачено / частично / оплачено / по пакету / возврат. «Ожидает оплату» и «не оплачено» из первой версии объединены: для специалиста разница не видна, а долг определяется по тому, прошло ли занятие.
-- **Пакет:** активен / заканчивается (осталось 1) / исчерпан / истёк срок.
+- **Occupation:**scheduled → confirmed → has passed; or postponed/cancelled.
+- **Participation (Visit):**expected → came / did not come / canceled.
+- **Participation (payment):**not paid/partially/paid/package/refund. “Expected payment” and “not paid” from the first version are combined: for a specialist, the difference is not visible, and the debt is determined by whether the lesson has passed.
+- **Packet:**is active/expired (1)/exhausted/expired.
 
-## Экраны и навигация
+## Screens and navigation
 
-Пять разделов в меню плюс глобальная кнопка «+ Создать», доступная с любого экрана: она закрывает три самых частых действия за один клик. Карточки занятия, клиента и оплаты открываются панелью справа, чтобы не терять контекст календаря или списка.
+There are five sections in the menu plus a global + Create button available from any screen: it closes the three most frequent actions in one click. Class, customer and payment cards are opened by the panel on the right so as not to lose the context of the calendar or list.
 
-> Схема «карта экранов · 5 разделов + 2 отдельных входа» — в исходном документе «Мини-CRM: сценарии и MVP».
+> Screen map · 5 partitions + 2 individual inputs – in the source document “Mini CRM: Scenarios and MVP”.
 
-Главная — это список дел, а не аналитика: каждый блок содержит кнопку действия (отметить, напомнить, продлить), а пустой блок скрывается. Графики живут в «Финансах».
+The main one is a to-do list, not an analytics: each block contains an action button (mark, remind, extend), and an empty block is hidden. The charts live in "Finance."
 
-## Что не входит в MVP
+## Out of scope for the MVP
 
-Всё ниже сознательно отложено, чтобы выпустить бету быстрее; возвращаемся по запросам тестировщиков.
+Everything below is deliberately postponed to release the beta faster; we return at the request of the testers.
 
-| Функция | Когда | Что закладываем сейчас |
+| Function | When | What we're pawning now |
 | --- | --- | --- |
-| Чеки через «Мой налог» | v2 | Поле «чек выбит» у оплаты; список оплат без чека в финансах |
-| Приём оплаты онлайн (СБП, эквайринг) | v2+ | Способ оплаты как справочник, а не текст |
-| Мобильное приложение | v2+ | Веб адаптивный: главная, календарь на день и «закрыть день» должны работать с телефона |
-| Синхронизация с Google/Яндекс Календарём | v2 | Храним время в UTC + часовой пояс специалиста |
-| Импорт клиентов из таблицы | P1 после старта беты | — |
-| Несколько специалистов в одном аккаунте (студия, школа) | Не планируем | Данные привязаны к аккаунту, не к пользователю — чтобы не закрыть дверь |
-| Личный кабинет клиента (история, остаток пакета) | v2 | До этого остаток попадает в шаблон «продление» |
-| Домашние задания, программы тренировок, файлы | Не планируем | Заметка к занятию закрывает базовую потребность |
-| Полная автоотправка клиентам без бота (SMS, WhatsApp, MAX) | v2+ | Канал доставки как поле у контакта |
+| Checks through "My Tax" | v2 | Field "check knocked out" of payment; list of payments without a check in finance |
+| Acceptance of payment online (SBP, acquiring) | v2+ | Payment method as a directory, not a text |
+| Mobile application | v2+ | Web adaptive: main, calendar for the day and “close the day” should work from the phone |
+| Sync with Google/Yandex Calendar | v2 | Store time in UTC + specialist time zone |
+| Import of customers from the table | P1 after the start of beta | — |
+| Multiple specialists in one account (studio, school) | We don't. | Data is tied to the account, not to the user – so as not to close the door |
+| Personal account of the client (history, balance of the package) | v2 | Before that, the remainder falls into the “extension” pattern. |
+| Homework, training programs, files | We don't. | Note to the class closes the basic need |
+| Full auto-sending to customers without a bot (SMS, WhatsApp, MAX) | v2+ | Delivery Channel as a field at the contact |
 
-## Риски, вопросы и проверка
+## Risks, questions and verification
 
-Раз интервью не было, исследованием станет сама бета: каждый тестировщик проходит онбординг на созвоне с вами, и этот созвон и есть интервью. Ваша карточка респондента подходит для этого без изменений.
+Since there was no interview, the study will be the beta itself: each tester is onboarded on a call with you, and this call is the interview. Your Respondent Card is suitable for this without change.
 
-### Как понять, что MVP работает
+### How to know if MVP is working
 
-| Метрика | Как считаем | Цель для беты |
+| Metrica. | How do we think? | Target for beta |
 | --- | --- | --- |
-| Активация | За первые 3 дня добавил ≥ 5 клиентов и расписание на неделю | ≥ 60% тестировщиков |
-| Привычка | На 3-й неделе отмечает прошедшие занятия ≥ 3 дней в неделю | ≥ 40% |
-| Деньги | Ведёт оплаты в продукте, а не в таблице рядом | спрашиваем на созвоне через месяц |
-| Готовность платить | После месяца согласился на символическую предоплату или предзаказ | ≥ 3 человека |
+| Activation. | ≥ added 5 customers and a weekly schedule for the first 3 days | ≥ 60% of testers |
+| Habit | In week 3, marks past lessons on at least 3 days per week | ≥ 40% |
+| Money. | Payment in the product, not in the table next to it | We'll call you in a month. |
+| Willingness to pay | After a month, agreed to a symbolic prepayment or pre-order | ≥ 3 people |
 
-Пороги — стартовая прикидка; поправьте до запуска, главное — зафиксировать их заранее.
+Thresholds are the starting estimate; correct before launch, the main thing is to fix them in advance.
 
-### Риски
+### Risks.
 
-- **Сложность серий.** Перенос «это и следующие», часовые пояса и бессрочные серии — самая дорогая часть бэкенда. Вариант упрощения: генерировать занятия на 8 недель вперёд и достраивать фоновой задачей.
-- **Объём.** Группы + пакеты + онлайн-запись удваивают MVP. Поэтому они P1: бета может стартовать с репетиторами и менторами на индивидуальных занятиях, тренеры подключаются вместе с группами.
-- **152-ФЗ.** Данные клиентов (в том числе детей) → серверы в РФ, политика обработки, согласие на странице записи, уведомление Роскомнадзора. Хостинг выбираем с учётом этого сразу.
-- **Мессенджеры.** Вся автоматизация для клиента держится на Telegram. У бета-тестировщиков спрашиваем, где они реально переписываются с клиентами.
+- **Recurring series.** Rescheduling this and following lessons, handling time zones, and supporting open-ended series are the most complex backend work. A simpler approach is to generate lessons eight weeks ahead and extend the schedule with a background job.
+- **Scope.** Groups, packages, and online booking double the MVP scope. This is why the overview classifies them as P1. The beta could start with tutors and mentors teaching one-on-one, with trainers joining when group lessons are available.
+- **152-FZ.**Customer data (including children) → servers in the Russian Federation, processing policy, consent on the record page, notification of Roskomnadzor. Hosting is chosen with this in mind immediately.
+- **Messaging apps.** All automated client messaging relies on Telegram. Ask beta testers which apps they actually use to communicate with clients.

@@ -1,113 +1,113 @@
-# Сценарий 6 — шаблоны и Telegram-бот
+# Scenario 6. Message templates and Telegram bot
 
-Цель — клиенты получают напоминания и уведомления об изменениях без ручной рассылки. Если клиент не подключил бота, преподаватель отправляет готовый текст в один клик.
+Purpose – Customers receive reminders and notifications of changes without manual mailing. If the client does not connect the bot, the specialist sends the finished text in one click.
 
-## Решения
+## Decisions
 
-| Вопрос | Решение |
+| Question | Resolution |
 | --- | --- |
-| Какой бот | Один общий бот сервиса. Сообщения подписаны именем преподавателя |
-| Подключение клиента | Персональная ссылка из карточки; клиент нажимает «Подключить» в боте — это согласие на сообщения. При контактном лице ссылка для него |
-| Автоматически клиенту | Напоминание об уроке (по умолчанию за 24 ч; можно 2 ч, оба или выключить), уведомления о переносе и отмене |
-| По кнопке клиенту | Напоминание об оплате. Автоматических напоминаний о долге нет |
-| Кнопки под напоминанием | «Буду» / «Не смогу». «Не смогу» сообщает преподавателю, урок не отменяется |
-| Преподавателю | Напоминание закрыть день, «клиент не сможет», утренняя сводка (по умолчанию выключена) |
-| Шаблоны | Один шаблон на тип сообщения, текст редактируется, есть переменные и «Сбросить». Шаблонов под клиента нет |
-| Без бота | «Скопировать текст», «Открыть в Telegram», «Открыть в WhatsApp» с заполненным шаблоном |
-| Тихие часы | 22:00–9:00 по поясу преподавателя: сообщение уходит в 9:00; напоминание, которое опоздает к уроку, не отправляется |
-| Сбой доставки | Клиент заблокировал бота — пометка в карточке и предложение отправить вручную |
+| What a bot. | One common service bot. Messages signed in the name of the specialist |
+| Linking a client | A personal link from the card; the client clicks “Connect” in the bot is consent to the messages. When contacted, a link is made to him |
+| Automatically to the customer | Reminder of the lesson (default for 24 hours; you can 2 hours, both or turn off), notifications of postponement and cancellation |
+| On the client button. | A reminder of the payment. There are no automatic reminders of debt. |
+| Reminder buttons | "I will" / "I can't." "I can't" informs the specialist, the lesson is not canceled. |
+| Teacher | Reminder to close the day, "the customer can't," morning summary (defaulted) |
+| Templates. | One template per message type, the text is edited, there are variables and "Reset." There are no client templates. |
+| Without the bot | “Copy text”, “Open in Telegram”, “Open in WhatsApp” with a filled template |
+| Quiet hours | 22:00–09:00 in the specialist’s time zone. Send at 09:00 and skip any reminder that would arrive too late. |
+| Delivery failure | The client blocked the bot - a note in the card and the offer to send manually |
 
-## Подключение клиента
+## Linking a client
 
-1. В карточке клиента кнопка «Пригласить в Telegram». Адресат — тот, кому уходят напоминания (`getRecipient` из сценария 2): контактное лицо, если оно есть, иначе сам клиент.
-2. Модалка показывает персональную ссылку и две кнопки: «Скопировать ссылку» и «Скопировать приглашение» (шаблон «Приглашение» со ссылкой внутри). Ниже — «Открыть в WhatsApp», если в карточке есть телефон.
-3. Клиент открывает ссылку, бот пишет: «Анна Смирнова приглашает вас получать напоминания о занятиях. Нажимая «Подключить», вы соглашаетесь с политикой обработки данных» и кнопка «Подключить».
-4. После нажатия в карточке: «Telegram подключён · @username», в ленте событие. Бот отвечает: «Готово! Напоминания о занятиях будут приходить сюда».
+1. In the client record button "Invite in Telegram". The addressee is the one who leaves the reminders (`getRecipient` from scenario 2): the contact person, if any, otherwise the client himself.
+2. The dialog shows a personalized link with “Copy link” and “Copy invitation” actions. The invitation includes the link. If the client record includes a phone number, show “Open in WhatsApp” below.
+3. The client opens the link, the bot writes: “Anna Smirnova invites you to receive reminders about classes.” By clicking “Connect”, you agree to the data processing policy” and the “Connect” button.
+4. After clicking on the card: "Telegram connected · @username", the event in the timeline. The bot says, "Ready!" Class reminders will come here.”
 
-Ссылка одноразовая и действует 30 дней; повторное приглашение создаёт новую. Один Telegram-аккаунт можно привязать к нескольким клиентам — например, родитель двух учеников; сообщения приходят по каждому отдельно. Отвязать можно из карточки («Отключить Telegram») или со стороны клиента командой /stop.
+The link is one-time and valid for 30 days; a repeated invitation creates a new one. A single Telegram account can be linked to multiple clients, such as the parent of two students; messages are sent to each individual. You can untie from the card (“Disable Telegram”) or from the client’s side by the /stop command.
 
-## Подключение преподавателя
+## Linking a specialist
 
-В онбординге (сценарий 1) и в Настройки → «Telegram» преподаватель подключает свой аккаунт к тому же боту по своей ссылке. Без этого не приходят напоминание закрыть день, «клиент не сможет» и сводка. Если преподаватель отказался в онбординге, в настройках остаётся кнопка «Подключить».
+In onboarding (Scenario 1) and in →’s “Telegram” Settings, a specialist connects their account to the same bot via their link. Without this, there is no reminder to close the day, “the client cannot” and a summary. If the specialist refused in onboarding, the “Connect” button remains in the settings.
 
-## Что и когда отправляется
+## What is sent and when
 
-| Сообщение | Кому | Когда | Кнопки |
+| A message. | Who? | When | Buttons |
 | --- | --- | --- | --- |
-| Напоминание об уроке | Клиент | За 24 ч и/или за 2 ч — по настройке | «Буду» / «Не смогу» |
-| Перенос урока | Клиент | Сразу после сохранения, если отмечено «Уведомить клиента» | — |
-| Отмена урока | Клиент | Сразу после сохранения, если отмечено «Уведомить клиента» | — |
-| Напоминание об оплате | Клиент | По кнопке в карточке или в списке должников | — |
-| Клиент нажал «Не смогу» | Преподаватель | Сразу | «Открыть урок» |
-| Закрыть день | Преподаватель | В настроенное время (сценарий 5) | «Закрыть день» |
-| Утренняя сводка | Преподаватель | В 8:00 по умолчанию, если включена | «Открыть главную» |
+| Reminder of the lesson | Client | For 24 hours and / or for 2 hours - by setting | "I will" / "I can't" |
+| Postponement of lesson | Client | Immediately after saving, if marked "Notify the customer" | — |
+| Cancel the lesson | Client | Immediately after saving, if marked "Notify the customer" | — |
+| Reminder of payment | Client | On the button in the card or in the list of debtors | — |
+| The customer pressed "I can't." | Teacher | Right away. | "Open a lesson." |
+| Close the day | Teacher | At the tuned time (Scenario 5) | “Close the day” |
+| Morning report | Teacher | At 8:00 by default, if enabled | "Open the Main" |
 
-В модалках переноса и отмены (сценарий 3) — флажок «Уведомить клиента»: включён, если у клиента подключён Telegram; если не подключён — после сохранения тост «Клиент не подключён к Telegram» с кнопкой «Скопировать сообщение».
+In the transfer and cancellation modals (scenario 3) – checkbox “Notify the customer”: enabled if the client has a Telegram connection; if not connected – after saving the toast “Customer is not connected to Telegram” with the button “Copy the message”.
 
-## Шаблоны
+## Templates.
 
-Настройки → «Шаблоны сообщений». Список типов: Приглашение, Напоминание об уроке, Перенос, Отмена, Напоминание об оплате. У каждого — поле текста до 1000 символов, чипы переменных (клик вставляет в позицию курсора), превью на примере и кнопка «Сбросить». Неизвестная переменная подсвечивается, сохранить нельзя. Сообщения преподавателю в MVP не редактируются.
+Settings → “Message templates” lists Invitation, Lesson reminder, Rescheduling, Cancellation, and Payment reminder. Each has a text field limited to 1,000 characters, variable chips that insert at the cursor, a preview with example values, and a “Reset” button. Highlight unknown variables and block saving until they are fixed. Specialist messages are fixed in the MVP.
 
-Переменные: `{получатель}`, `{ученик}`, `{дата}`, `{время}`, `{услуга}`, `{сумма}`, `{преподаватель}`, `{ссылка}` (только в приглашении).
+Variables: `{получатель}`, `{ученик}`, `{дата}`, `{время}`, `{услуга}`, `{сумма}`, `{преподаватель}`, `{ссылка}` (invitation only).
 
-Тексты по умолчанию:
+Default texts:
 
-- **Приглашение:** «Здравствуйте, {получатель}! Это {преподаватель}. Чтобы получать напоминания о занятиях в Telegram, откройте ссылку: {ссылка}»
-- **Напоминание об уроке:** «Здравствуйте, {получатель}! Напоминаю: {дата} в {время} — {услуга} ({ученик}). {преподаватель}»
-- **Перенос:** «Здравствуйте, {получатель}! Занятие {услуга} ({ученик}) перенесено на {дата} в {время}. {преподаватель}»
-- **Отмена:** «Здравствуйте, {получатель}! Занятие {услуга} ({ученик}) {дата} в {время} отменено. {преподаватель}»
-- **Напоминание об оплате:** «Здравствуйте, {получатель}! Напоминаю об оплате занятий ({ученик}): {сумма}. Спасибо! {преподаватель}»
+- **Invitation:** “Hello, {получатель}! This is {преподаватель}. To get lesson reminders in Telegram, open this link: {ссылка}”
+- **Lesson reminder:** “Hello, {получатель}! A reminder that {услуга} ({ученик}) is on {дата} at {время}. {преподаватель}”
+- **Rescheduling:** “Hello, {получатель}! Your {услуга} lesson ({ученик}) has moved to {дата} at {время}. {преподаватель}”
+- **Cancellation:** “Hello, {получатель}! Your {услуга} lesson ({ученик}) on {дата} at {время} has been canceled. {преподаватель}”
+- **Payment reminder:** “Hello, {получатель}! A quick reminder that {сумма} is due for lessons ({ученик}). Thank you! {преподаватель}”
 
-Если получатель и ученик — один человек, «({ученик})» с пробелом перед ним убирается автоматически.
+When the recipient and student are the same person, automatically remove “({ученик})” and the space before it.
 
-## Без бота
+## Without the bot
 
-Кнопка «Отправить вручную» есть в карточке занятия, карточке клиента, списке должников и в тосте после переноса или отмены. Она открывает поповер с готовым текстом по шаблону и тремя действиями:
+The “Send Manual” button is in the lesson details, the client record, the list of debtors and in the toast after the transfer or cancellation. She opens the page with the ready-made text on the template and three actions:
 
-- «Скопировать текст»;
-- «Открыть в Telegram» — окно «поделиться» Telegram с текстом;
-- «Открыть в WhatsApp» — чат по номеру из карточки с текстом (если номер есть).
+- "Copy the text";
+- “Open in Telegram” – a window to “share” Telegram with the text;
+- “Open in WhatsApp” – chat by number from the card with text (if there is a number).
 
-Текст можно поправить прямо в поповере перед отправкой; в шаблон эта правка не сохраняется.
+The text can be corrected right before sending; this edit is not saved in the template.
 
-## Ответы клиента
+## Client replies
 
-- «Буду» — у участника урока бейдж «подтвердил», бот отвечает «Спасибо, до встречи!».
-- «Не смогу» — бейдж «не сможет», уведомление преподавателю; бот отвечает «Передал преподавателю, с вами свяжутся». Урок остаётся в расписании, решение за преподавателем.
-- Кнопки работают, пока урок не начался; позже бот отвечает «Занятие уже началось».
-- Любой другой текст — автоответ: «Я только отправляю напоминания. Напишите преподавателю напрямую».
+- “I will” – the participant of the lesson badge “confirmed”, the bot replies “Thank you, see you!”.
+- “I can’t” – badge “can’t”, notification to the specialist; bot responds “Told to the specialist, you will be contacted”. The lesson remains on the schedule, the decision is up to the specialist.
+- The buttons work until the lesson begins; later, the bot replies, “The lesson has already begun.”
+- Any other text is an auto-response: "I'm just sending reminders." Write directly to the specialist.”
 
-## Тихие часы и доставка
+## Quiet hours and delivery
 
-- С 22:00 до 9:00 по поясу преподавателя ничего не отправляется: сообщение ждёт до 9:00.
-- Напоминание, которое после сдвига придёт позже чем за 30 минут до урока, не отправляется (статус «пропущено»).
-- Урок перенесли или отменили, а напоминание ещё в очереди — оно пересчитывается или снимается.
-- Ошибка Telegram «бот заблокирован» — привязка становится «отключена», в карточке пометка «Сообщения не доставляются» и кнопка «Отправить вручную».
-- Временные ошибки (лимиты, сбои сети) — до 3 повторов с паузой.
-- В ленте клиента — события «Отправлено напоминание» и «Не доставлено».
+- From 22:00 to 9:00 on the waist of the specialist, nothing is sent: the message waits until 9:00.
+- A reminder that will come after the shift more than 30 minutes before the lesson is not sent (status "missing").
+- The lesson has been postponed or canceled, and the reminder is still in the queue - it is recounted or removed.
+- Telegram error "bot blocked" - the binding becomes "disabled", in the card marked "Messages are not delivered" and the button "Send manually".
+- Temporary errors (limits, network failures) - up to 3 repetitions with pause.
+- In the client's tape - the events "Reminder sent" and "Not delivered."
 
 ## Edge cases
 
-| Ситуация | Поведение |
+| Situation | Behavior |
 | --- | --- |
-| Ссылку-приглашение открыли повторно после подключения | Бот: «Вы уже подключены» |
-| Ссылка истекла | Бот: «Ссылка устарела, попросите новую у преподавателя» |
-| Ссылку переслали другому человеку | Привяжется тот, кто нажал первым; преподаватель видит @username и может отвязать |
-| Один родитель — два ученика | Одна привязка Telegram к двум карточкам, сообщения по каждому ученику |
-| Изменение серии «это и следующие» | Одно сообщение со списком до 5 ближайших новых дат, не по сообщению на урок |
-| Урок создали меньше чем за 24 ч | Напоминание за 24 ч не создаётся, за 2 ч — по настройке |
-| Клиента архивировали | Все запланированные сообщения снимаются |
-| В шаблоне удалили все переменные | Разрешено, текст уходит как есть |
-| Сумма в напоминании об оплате | Текущий долг; при долге 0 кнопка неактивна |
-| Групповое занятие (P1) | Каждому участнику своё сообщение |
-| Преподаватель не подключил Telegram | Сообщения преподавателю не создаются; в настройках подсказка |
-| Время и даты в сообщении | В часовом поясе преподавателя, формат «2 декабря, ср» и «10:00» |
+| Invitation link reopened after connection | Bot: "You're already connected." |
+| The link expired. | Bot: "The link is outdated, ask for a new one from the specialist" |
+| The link was sent to another person. | The one who clicked first will get attached; the specialist sees @username and can untie |
+| One parent, two students | One Telegram binding to two cards, messages for each student |
+| Changing the series "this and the next" | One message with a list of up to 5 upcoming new dates, not reported to class |
+| The lesson was created in less than 24 hours | Reminder for 24 hours is not created, for 2 hours - by setting up |
+| The client was archived. | All scheduled messages are being removed. |
+| The template removed all variables. | Allowed, text leaves as is. |
+| Amount in payment reminder | Current debt; with debt 0, the button is inactive |
+| Group session (P1) | Each participant has their own message. |
+| The specialist did not connect Telegram | Messages to the specialist are not created; in the settings of the prompt |
+| Time and dates in the message | In the time zone of the specialist, the format "December 2, SR" and "10:00" |
 
-## Задание для агентов
+## Implementation notes for agents
 
-Токен бота — только в переменных окружения, никогда в репозитории. Telegram Bot API, вебхук с секретным заголовком. Храним только `chat_id` и `username`; момент согласия — время привязки.
+The bot token is only in the environment variables, never in the repository. Telegram Bot API, a webhook with a secret title. We store only `chat_id` and `username`; the moment of consent is the binding time.
 
-### Модель данных
+### Data model
 
 **`telegram_links`**
 
@@ -115,101 +115,101 @@
 
 **`telegram_invites`**
 
-- `id, workspace_id, subject_kind, client_id null, user_id null, token_hash, expires_at` (30 дней), `used_at null`
+- `id, workspace_id, subject_kind, client_id null, user_id null, token_hash, expires_at` (30 days), `used_at null`
 
 **`message_templates`**
 
-- `id, workspace_id, kind (invite | lesson_reminder | lesson_moved | lesson_cancelled | payment_reminder), body text ≤ 1000, updated_at`; нет строки — действует текст по умолчанию
+- `id, workspace_id, kind (invite | lesson_reminder | lesson_moved | lesson_cancelled | payment_reminder), body text ≤ 1000, updated_at`; no string – default text
 
-**`workspace_settings`** — добавить `reminder_24h bool default true, reminder_2h bool default false, morning_digest_enabled bool default false, morning_digest_time time default '08:00', quiet_from time default '22:00', quiet_to time default '09:00'`.
+**`workspace_settings`**— add `reminder_24h bool default true, reminder_2h bool default false, morning_digest_enabled bool default false, morning_digest_time time default '08:00', quiet_from time default '22:00', quiet_to time default '09:00'`.
 
-**`outbound_messages`** — очередь и журнал
+**`outbound_messages`**– queue and magazine
 
-- `id, workspace_id, kind, client_id null, lesson_id null, link_id, body` (рендер на момент отправки), `scheduled_at, status (queued | sent | failed | skipped | cancelled), attempts int, last_error null, telegram_message_id null, dedupe_key unique, created_at, sent_at null`
+- `id, workspace_id, kind, client_id null, lesson_id null, link_id, body` (render at the time of sending), `scheduled_at, status (queued | sent | failed | skipped | cancelled), attempts int, last_error null, telegram_message_id null, dedupe_key unique, created_at, sent_at null`
 
-**`lesson_participants`** — добавить `confirmation (null | confirmed | declined), confirmation_at null`.
+**`lesson_participants`**— add `confirmation (null | confirmed | declined), confirmation_at null`.
 
-### Логика
+### Logic
 
-- `renderTemplate(kind, ctx)` — подстановка переменных; неизвестная переменная — ошибка при сохранении шаблона; пустой `{ученик}` при совпадении с получателем убирает «({ученик})».
-- `scheduleLessonMessages(lessonId)` — вызывается при создании, изменении и отмене урока; считает время напоминаний, применяет тихие часы, делает upsert по `dedupe_key` (`lesson:{participantId}:24h`), снимает устаревшие.
-- `applyQuietHours(at, tz, settings)` и правило «не позже чем за 30 минут до урока».
-- Воркер раз в минуту берёт `queued` с `scheduled_at ≤ now` (`FOR UPDATE SKIP LOCKED`), рендерит, отправляет `sendMessage`, пишет статус. 403 — `blocked`; 429 и 5xx — до 3 повторов с паузой.
-- Вебхук: `/start <token>` — показ приглашения и кнопки «Подключить»; `callback_query` — подключение, «Буду», «Не смогу»; `/stop` — `unlinked`; прочий текст — автоответ.
-- `buildManualMessage(kind, ids)` — текст и ссылки для ручной отправки (`t.me/share/url?text=…`, `wa.me/<phone>?text=…`).
+- `renderTemplate(kind, ctx)` substitutes variables. An unknown variable blocks saving the template. When the recipient and student are the same, an empty `{ученик}` removes “({ученик})”.
+- Call `scheduleLessonMessages(lessonId)` when a lesson is created, changed, or canceled. Calculate reminder times, apply quiet hours, upsert using `dedupe_key` (`lesson:{participantId}:24h`), and remove obsolete reminders.
+- `applyQuietHours(at, tz, settings)` enforces the rule that a reminder must go out at least 30 minutes before the lesson.
+- Once a minute, the worker takes `queued` messages with `scheduled_at ≤ now` (`FOR UPDATE SKIP LOCKED`), renders the message, calls `sendMessage`, and records the status. On 403, mark it as `blocked`. On 429 or 5xx, retry up to three times with a delay.
+- Webhook: `/start <token>` shows the invitation and a “Connect” button. `callback_query` handles linking and the “I’ll attend” and “I can’t make it” responses. `/stop` sets `unlinked`. Reply automatically to other text.
+- `buildManualMessage(kind, ids)` returns the text and links for manual delivery (`t.me/share/url?text=…`, `wa.me/<phone>?text=…`).
 
-Юнит-тесты: тихие часы на границах 22:00 и 9:00; пропуск опоздавшего напоминания; пересчёт при переносе; рендер с одинаковыми получателем и учеником; дедупликация.
+Unit tests cover the quiet-hour boundaries at 22:00 and 09:00, skipping late reminders, recalculating after rescheduling, rendering when the recipient is the student, and deduplication.
 
-### Маршруты
+### Routes
 
-| Маршрут | Что |
+| Route. | What? |
 | --- | --- |
-| `/settings/templates` | Шаблоны сообщений |
-| `/settings/notifications` | Напоминания клиентам, сводка, тихие часы, закрыть день (сценарий 5) |
-| `/settings/telegram` | Подключение Telegram преподавателя |
-| `POST /api/telegram/webhook` | Вебхук бота, проверка секретного заголовка |
-| `/api/jobs/send-messages` | Воркер очереди (cron раз в минуту) |
+| `/settings/templates` | Message templates |
+| `/settings/notifications` | Reminders to customers, summaries, quiet hours, close the day (Scenario 5) |
+| `/settings/telegram` | Connecting the Telegram specialist |
+| `POST /api/telegram/webhook` | Webhook Bot, Checking Secret Header |
+| `/api/jobs/send-messages` | Worker queues (cron once per minute) |
 
 Server actions: `createTelegramInvite, unlinkTelegram, saveTemplate, resetTemplate, sendPaymentReminder, buildManualMessage, saveNotificationSettings`.
 
-### Критерии приёмки
+### Acceptance criteria
 
-#### A. Подключение
+#### A. Connection.
 
-- AC-6.1 «Пригласить в Telegram» создаёт одноразовую ссылку на 30 дней для адресата `getRecipient`; старая неиспользованная ссылка этого клиента перестаёт работать.
-- AC-6.2 По ссылке бот показывает имя преподавателя, ссылку на политику и кнопку «Подключить»; после нажатия создаётся `telegram_links`, в карточке «Telegram подключён · @username», в ленте событие.
-- AC-6.3 Истёкшая или использованная ссылка — понятное сообщение бота, привязка не создаётся.
-- AC-6.4 Один `chat_id` может быть привязан к нескольким клиентам.
-- AC-6.5 «Отключить Telegram» в карточке и `/stop` в боте переводят привязку в `unlinked`, очередь клиента снимается.
-- AC-6.6 Преподаватель подключает свой Telegram в онбординге или в `/settings/telegram`.
+- AC-6.1 "Invite to Telegram" creates a one-time 30-day link for the addressee of `getRecipient`; the old unused link of this client ceases to work.
+- AC-6.2 At the link, the bot shows the specialist's name, the link to the policy and the "Connect" button; after clicking, `telegram_links` is created, in the "Telegram connected · @username" card, in the event tape.
+- AC-6.3 Exhausted or used link – understandable message of the bot, binding is not created.
+- AC-6.4 One `chat_id` can be linked to multiple clients.
+- AC-6.5 “Disable Telegram” in the card and `/stop` in the bot translate the binding to `unlinked`, the client’s queue is removed.
+- AC-6.6 Teacher connects his Telegram in onboarding or in `/settings/telegram`.
 
-#### B. Отправка
+#### B. Sending.
 
-- AC-6.7 Напоминания создаются по настройкам 24 ч / 2 ч для каждого участника с активной привязкой.
-- AC-6.8 Перенос и отмена урока с флажком «Уведомить клиента» ставят сообщение сразу; напоминания пересчитываются или снимаются.
-- AC-6.9 Изменение серии «это и следующие» даёт одно сообщение со списком до 5 дат.
-- AC-6.10 «Напоминание об оплате» доступно при долге > 0 и отправляет текущую сумму долга.
-- AC-6.11 Тихие часы 22:00–9:00 по поясу преподавателя переносят отправку на 9:00; напоминание, опаздывающее к уроку больше чем до «за 30 минут», получает статус `skipped`.
-- AC-6.12 Повторная постановка того же сообщения не создаёт дубля (`dedupe_key`).
-- AC-6.13 Архивация клиента снимает его запланированные сообщения.
+- AC-6.7 Reminders are created by settings of 24 h/2 h for each participant with active binding.
+- AC-6.8 Postponing and canceling a lesson with the “Notify the Customer” checkbox puts a message immediately; reminders are recounted or removed.
+- AC-6.9 Changing the "This and Next" series gives one message with a list of up to 5 dates.
+- AC-6.10 Payment Reminder is available for debt > 0 and sends the current amount of debt.
+- AC-6.11 Quiet hours 22:00-9:00 in the waist of the specialist postpone the sending to 9:00; reminder, late to the lesson more than 30 minutes, receives the status of `skipped`.
+- AC-6.12 Repeating the same message does not create a double (`dedupe_key`).
+- AC-6.13 Customer Archives is filming its scheduled messages.
 
-#### C. Ответы
+#### C. Answers.
 
-- AC-6.14 «Буду» ставит `confirmation = confirmed`, в уроке бейдж «подтвердил».
-- AC-6.15 «Не смогу» ставит `declined`, бейдж «не сможет», уведомление преподавателю с кнопкой «Открыть урок»; урок не меняется.
-- AC-6.16 После начала урока кнопки отвечают «Занятие уже началось» и ничего не меняют.
-- AC-6.17 Произвольный текст клиента получает автоответ.
+- AC-6.14 "Budu" puts `confirmation = confirmed`, in the lesson the badge "confirmed".
+- AC-6.15 "Can't" puts `declined`, the badge "can't", a notification to the specialist with the "Open lesson" button; the lesson does not change.
+- AC-6.16 After the start of the lesson, the buttons answer “The lesson has already begun” and do not change anything.
+- AC-6.17 The client's arbitrary text receives an auto-response.
 
-#### D. Сообщения преподавателю
+#### D. Messages to specialists
 
-- AC-6.18 Напоминание закрыть день уходит по правилам сценария 5.
-- AC-6.19 Утренняя сводка по умолчанию выключена; включённая уходит в настроенное время и содержит число уроков и время первого.
+- AC-6.18 Reminder to close the day goes by scenario 5 rules.
+- AC-6.19 The morning summary is turned off by default; the included one leaves at the configured time and contains the number of lessons and the time of the first one.
 
-#### E. Шаблоны
+#### E. Templates.
 
-- AC-6.20 Пять типов шаблонов с текстами по умолчанию; правка, превью на примере, «Сбросить».
-- AC-6.21 Чипы переменных вставляют переменную в позицию курсора; неизвестная переменная подсвечивается и блокирует сохранение.
-- AC-6.22 Лимит 1000 символов со счётчиком.
-- AC-6.23 Если получатель и ученик совпадают, «({ученик})» убирается.
+- AC-6.20 Five types of templates with default texts; edit, preview on the example, “Reset”.
+- AC-6.21 Variable chips insert a variable into the cursor position; an unknown variable is highlighted and blocks the save.
+- AC-6.22 Limits 1000 characters with a counter.
+- AC-6.23 If the recipient and the student match, "({ученик})" is removed.
 
-#### F. Ручная отправка
+#### F. Manual shipment
 
-- AC-6.24 «Отправить вручную» открывает текст по шаблону, «Скопировать текст», «Открыть в Telegram» и «Открыть в WhatsApp» (только при наличии телефона).
-- AC-6.25 Правка текста в поповере не меняет шаблон.
-- AC-6.26 После переноса или отмены у клиента без бота — тост с «Скопировать сообщение».
+- AC-6.24 "Send manually" opens the text by template, "Copy text", "Open in Telegram" and "Open in WhatsApp" (only if you have a phone).
+- AC-6.25 Editing the text does not change the template.
+- AC-6.26 After transferring or canceling from a client without a bot – a toast with “Copy Message”.
 
-#### G. Доставка и надёжность
+#### G. Delivery and reliability
 
-- AC-6.27 403 от Telegram — привязка `blocked`, пометка «Сообщения не доставляются» в карточке.
-- AC-6.28 429 и 5xx — до 3 повторов с паузой, затем `failed`.
-- AC-6.29 Каждая отправка и сбой видны в ленте клиента.
-- AC-6.30 Вебхук без верного секретного заголовка отклоняется; токен бота не попадает в репозиторий и логи.
+- AC-6.27 403 from Telegram - `blocked` binding, marked "Messages are not delivered" in the card.
+- AC-6.28 429 and 5xx - up to 3 reps with pause, then `failed`.
+- AC-6.29 Every shipment and crash is visible in the customer feed.
+- AC-6.30 Webhook without the correct secret header is rejected; the bot token does not fall into the repository and logs.
 
-### Вне рамок MVP
+### Out of scope for the MVP
 
-- Отправка через WhatsApp, SMS и email (кроме ручных ссылок).
-- Свой бот у преподавателя.
-- Шаблоны под отдельного клиента, массовые рассылки.
-- Переписка с клиентом внутри сервиса.
-- Автоматические напоминания о долге.
-- Картинки, файлы и голосовые в сообщениях.
+- Sending via WhatsApp, SMS and email (except manual links).
+- His bot's at the specialist's.
+- Templates for a separate client, mass mailings.
+- Correspondence with the client within the service.
+- Automatic reminders of debt.
+- Images, files and voice messages.

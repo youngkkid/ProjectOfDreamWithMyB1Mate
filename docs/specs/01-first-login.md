@@ -1,269 +1,269 @@
-# Сценарий 1. Первый вход
+# Scenario 1. First sign-in
 
-Цель сценария — за 3 минуты довести специалиста от письма до главного экрана с хотя бы одной услугой. Всё, что не нужно для первого занятия, можно пропустить и настроить позже.
+The specialist should be able to go from the email to the home dashboard in three minutes, with at least one service configured. Steps that are optional for the first lesson can be skipped and completed later.
 
-## Схема
+## Flow diagram
 
-> Схема «первый вход · 6 шагов, 3 ветки ошибок ссылки» — в исходном документе «Мини-CRM: сценарии и MVP».
+> The original “Mini CRM: Scenarios and MVP” document contains the “First sign-in: six steps and three link-error paths” diagram.
 
-Все ошибки сценария — до регистрации, на проверке ссылки; после неё человек идёт по прямой, и два последних шага можно пропустить.
+All error states in the flow occur before registration, during link verification. After verification, the specialist follows a linear flow and can skip the last two steps.
 
-## Шаги по экранам
+## Screen-by-screen flow
 
-Шесть экранов, обязательных только три: регистрация, профессия, услуги. Прогресс онбординга сохраняется после каждого шага.
+Six screens, only three are required: registration, profession, services. Onboarding progress is maintained after each step.
 
-| Шаг | Что видит и делает | Обязательно | Что записывается |
+| Step | What the user sees and does | Required | What is saved |
 | --- | --- | --- | --- |
-| 0. Приглашение (админ) | Вы добавляете имя, фамилию, почту → уходит письмо с кнопкой «Принять приглашение» | почта | Приглашение: токен, срок действия, статус «отправлено» |
-| 1. Регистрация | Почта предзаполнена и заблокирована; имя предзаполнено, можно поправить; чекбокс согласия с условиями и политикой данных | имя, согласие | Аккаунт специалиста; дата согласия; приглашение → «принято»; сразу вход, пароля нет |
-| 2. Профессия | 4 карточки: Репетитор, Тренер, Ментор, Другое (→ поле «Чем занимаетесь?»). Выбор сразу ведёт дальше | да | Профессия → словарь интерфейса («ученик» для репетитора, «клиент» для остальных) и заготовки услуг |
-| 3. Услуги | Уже стоит 1–2 заготовки под профессию с пустой ценой. У каждой: название, длительность (чипсы 30 / 45 / 60 / 90 мин + своя), цена в ₽, формат «индивидуально / группа до N». «+ Ещё услуга», удалить | минимум 1 услуга с названием, длительностью и ценой | Услуги |
-| 4. Рабочие часы | Пресет пн–пт 10:00–20:00, переключатели по дням; часовой пояс определён по браузеру и показан текстом («Москва, UTC+3 · изменить»). Подсказка: «Нужны для онлайн-записи». Кнопка «Пропустить» | нет | Рабочие часы, часовой пояс (пояс записывается всегда, даже при пропуске) |
-| 5. Напоминания для вас | «Получать сводку дня в Telegram» → кнопка открывает бота по ссылке с токеном; экран сам меняется на «Подключено ✓». Или «По почте», или «Позже». Отказался — подключение всегда доступно в Настройки → Уведомления | нет | Канал сводки (Telegram / почта / нет), время сводки по умолчанию 08:00 |
-| 6. Главная, пустая | Одно главное действие «Добавить первого ученика» + чек-лист из 3 пунктов: клиент · расписание · первое сообщение по шаблону. Чек-лист исчезает, когда всё сделано или закрыт крестиком | — | Онбординг → «завершён» |
+| 0. Invitation (admin) | The admin adds a first name, last name, and email address. The system sends an email with an “Accept invitation” button. | Email | Invitation token, expiry, and “Sent” status |
+| 1. Registration | The email is prefilled and read-only. The name is prefilled and editable. A checkbox records agreement to the terms and data policy. | Name and consent | Specialist account and consent date. Mark the invitation as “Accepted” and sign the specialist in without a password. |
+| 2. Profession | Four cards are shown: Tutor, Trainer, Mentor, and Other. Selecting Other opens a “What do you do?” field. The selection advances the flow. | Yes | Profession, which determines the UI vocabulary (“student” for tutors and “client” for everyone else) and suggested services. |
+| 3. Services | Show 1–2 suggested services for the profession, with prices left blank. Each has a name, duration (30 / 45 / 60 / 90 minute presets or a custom value), a price in ₽, and a format (individual or group up to N people). Users can select “+ Add another service” or remove a service. | At least one service with a name, duration, and price | Services |
+| 4. Working hours | Default to Mon–Fri, 10:00–20:00, with a toggle for each day. Detect the browser time zone and display it as text, such as “Moscow, UTC+3 · Change”. Explain that the hours are used for online booking and offer “Skip”. | No | Working hours and time zone. Save the time zone even if the step is skipped. |
+| 5. Your reminders | “Get the daily digest in Telegram” opens the bot through a link with a token. The screen automatically changes to “Connected ✓”. The specialist can also select “By email” or “Later”. The option is available later in Settings → Notifications. | No | Digest channel (Telegram, email, or none) and the default delivery time, 08:00. |
+| 6. Empty home dashboard | Show one primary action, “Add your first student”, and a three-item checklist covering a client, a schedule, and a first message from a template. Hide the checklist after completion or when dismissed. | — | Onboarding is marked complete. |
 
-Заготовки услуг для шага 3:
+Preparation of services for step 3:
 
-- **Репетитор:** «Занятие» 60 мин, «Пробное занятие» 30 мин.
-- **Тренер:** «Персональная тренировка» 60 мин, «Групповая тренировка» 60 мин, до 10 человек.
-- **Ментор:** «Консультация» 60 мин, «Знакомство» 30 мин.
-- **Другое:** одна пустая услуга 60 мин.
+- **Tutor:** “Lesson” (60 min) and “Trial lesson” (30 min).
+- **Trainer:** “Personal training” (60 min) and “Group training” (60 min, up to 10 people).
+- **Mentor:** “Consultation” (60 min) and “Introductory call” (30 min).
+- **Other:**one empty service 60 min.
 
 ## Edge cases
 
-Каждый случай здесь — отдельное состояние экрана для макета. Правило для всех ошибок: сказать, что случилось, и дать одно действие, которое её исправляет.
+Each case here is a separate screen state for the layout. The rule for all mistakes is to say what happened and give one action that corrects it.
 
-| Где | Ситуация | Что видит пользователь | Решение |
+| Where | Situation | What the user sees | Resolution |
 | --- | --- | --- | --- |
-| Письмо | Письмо ушло в спам или не дошло | Ничего | В админке статус «отправлено / открыто / принято» и «Отправить снова»; для беты можно скопировать ссылку и отправить в мессенджер |
-| Ссылка | Срок приглашения (7 дней) истёк | «Приглашение устарело» + «Запросить новое» | Запрос приходит вам в админку, новая ссылка одним кликом |
-| Ссылка | Ссылка уже использована | «Вы уже зарегистрированы» + «Войти» | Почта на экране входа предзаполнена |
-| Ссылка | Тестировщик удалён до регистрации | «Приглашение отозвано» | Без кнопки запроса, только контакт для связи |
-| Ссылка | Ссылку переслали другому человеку | Регистрируется под чужой почтой | Почта заблокирована, изменить нельзя; для беты этого достаточно |
-| Ссылка | Открыл во встроенном браузере почты или Telegram на телефоне | Обычную регистрацию | Все экраны онбординга адаптивные, от 360 px |
-| Регистрация | Почтовый антиспам открыл ссылку раньше человека | Страницу с кнопкой «Продолжить», а не мгновенный вход | Одноразовая ссылка тратится только по нажатию кнопки, иначе сканер почты «сожжёт» её до человека. Касается и приглашения, и ссылки входа |
-| Регистрация | Не поставил согласие | Чекбокс подсвечен с текстом «Нужно для работы с данными клиентов» | Без согласия аккаунт не создаётся |
-| Онбординг | Закрыл вкладку на середине | При следующем входе — тот же шаг с уже введёнными данными | Прогресс пишется на сервер после каждого «Далее» |
-| Онбординг | Хочет вернуться на шаг назад и сменить профессию | Кнопка «Назад» | Услуги, которые он уже поправил, не затираются; заменяются только нетронутые заготовки |
-| Услуги | Ведёт пробное занятие бесплатно | Цена 0 ₽ показывается как «Бесплатно» | 0 — допустимая цена; пустое поле — нет |
-| Услуги | У одной услуги разная цена для разных клиентов | Подсказка «Цену можно поменять для конкретного клиента» | Цена услуги — по умолчанию; индивидуальная цена живёт в серии и участии |
-| Услуги | Две услуги с одинаковым названием | Предупреждение, но не запрет | Различаем по длительности в списках («Занятие · 60 мин») |
-| Часы | Часовой пояс браузера не совпадает с реальным (в поездке, VPN) | Пояс написан текстом с «изменить» | Пояс аккаунта фиксируется и сам не меняется; если браузер позже покажет другой — плашка «Время в календаре по Москве» |
-| Часы | Работает после полуночи (22:00–02:00) | Нельзя выбрать конец раньше начала | В MVP не поддерживаем, день заканчивается в 23:59 |
-| Telegram | Нет Telegram или открыл с компьютера без приложения | QR-код рядом с кнопкой + «По почте» | QR ведёт на ту же ссылку бота, сканируется телефоном |
-| Telegram | Нажал «Подключить», но не нажал Start в боте | Экран ждёт: «Откройте бота и нажмите Start» + «Пропустить» | Проверяем статус раз в 3 секунды; подключить можно и позже в настройках |
-| Главная | Пропустил часы, а потом включает онлайн-запись | При включении — модалка с рабочими часами | Без часов страница записи не публикуется |
+| Letter. | The letter went into spam or did not reach | Nothing. | In admin, the status is “sent/open/accepted” and “send again”; for beta, you can copy the link and send it to the messenger. |
+| Reference | Invitation period (7 days) has expired | “Invitation is outdated” + “Request new” | The request comes to you in the admin, a new link with one click. |
+| Reference | The link is already used | “You are already registered” + “Enter” | Mail on the entrance screen is pre-filled |
+| Reference | Tester removed before registration | "Invitation withdrew" | No request button, only contact for communication. |
+| Reference | The link was sent to another person. | Registered by someone else's mail | Mail is blocked, you can't change it; for beta, that's enough. |
+| Reference | Opened in the built-in browser mail or Telegram on the phone | Regular registration | All onboarding screens are adaptive, from 360 px |
+| Registration | Email anti-spam opened the link before the person | A page with a “Continue” button, not an instant login | A one-time link is spent only at the press of a button, otherwise the email scanner will “burn” it to a person. This includes invitations and entry links. |
+| Registration | I didn't agree. | Checkbox is illuminated with the text “Necessary to work with customer data” | No account is created without consent. |
+| onboarding | Closed the tab in the middle. | The next time you enter, the same step with the data already entered. | Progress is written to the server after each "Next" |
+| onboarding | He wants to take a step back and change careers. | Back button. | Services he has already corrected are not erased; only untouched workpieces are replaced. |
+| Services | He's doing a free trial. | Price 0 ₽ is shown as "Free" | 0 is the allowable price; an empty field is not |
+| Services | The same service has a different price for different customers | “Price can be changed for a specific customer” | The price of the service is by default; the individual price lives in the series and participation |
+| Services | Two services with the same name | Warning, but not prohibition | Distinguished by the duration in the lists ("Occupation · 60 minutes") |
+| Working hours | The browser detects a different time zone, such as while traveling or using a VPN | Show the time zone with a “Change” action | Keep the account time zone fixed. If the browser later reports a different zone, show a banner such as “Calendar times are in Moscow time”. |
+| The clock | Works after midnight (22:00-02:00) | You can't choose the end before the beginning. | In MVP not supported, the day ends at 23:59 |
+| Telegram | No Telegram or opened from a computer without an application | QR code next to the button + “In the mail” | QR leads to the same bot link, scanned by phone |
+| Telegram | Clicked "Connect" but did not press Start in the bot | The screen is waiting for “Open the bot and press Start” + “Miss” | Check the status once every 3 seconds; you can connect later in the settings |
+| Mainstream | Skipped a watch and then turned on an online record | When included – modal with working hours | Without hours, the entry page is not published. |
 
-## Повторный вход
+## Signing in again
 
-Вход без пароля: человек вводит почту и получает ссылку для входа. Сессия живёт 30 дней, на каждом устройстве своя.
+Passwordless Entry: A person enters mail and receives a link to log in. The session lasts 30 days, each device has its own.
 
-1. Экран входа: поле почты + «Получить ссылку». Регистрации здесь нет — во время беты только по приглашению; под формой ссылка «Нет приглашения? Хочу в бету» (см. ниже).
-2. После отправки: «Проверьте почту name@…» + «Отправить ещё раз» (активна через 60 секунд) + «Изменить почту» + подсказка «Не пришло? Проверьте спам».
-3. Ссылка из письма открывает страницу с кнопкой «Войти» → вход. Ссылка одноразовая и живёт 15 минут.
-4. Если онбординг не закончен — сразу на шаг, где человек остановился.
+1. Entry screen: mail field + "Get a link". There is no registration here - during beta only by invitation; under the form link "No invitation?" I want to go to beta” (see below).
+2. After sending: “Check email name@...” + “Send again” (active in 60 seconds) + “Change email” + “Hasn’t arrived?” Check the spam.
+3. The link from the email opens the page with the "Log in" button → log in. The link is disposable and lasts 15 minutes.
+4. If the onboarding is not finished - immediately to the step where the person stopped.
 
-| Ситуация | Что видит пользователь | Решение |
+| Situation | What the user sees | Resolution |
 | --- | --- | --- |
-| Почты нет среди тестировщиков | Тот же экран «Проверьте почту» | Письмо всё равно уходит, но с текстом «Аккаунта с этой почтой нет, вот как попасть в бету» — не раскрываем на экране, кто зарегистрирован |
-| Ссылка истекла или уже использована | «Ссылка устарела» + поле почты, предзаполненное | Новая ссылка в один клик |
-| Запросил на ноутбуке, открыл письмо на телефоне | Вход происходит на телефоне | В MVP устройства не связываем; в письме подсказка «Откройте на устройстве, где работаете» |
-| Письмо так и не приходит | «Отправить ещё раз», подсказка про спам | В админке видно, что письмо ушло; на время беты вы можете вручную сгенерировать ссылку входа и отправить в мессенджер |
-| Нужно выйти | Настройки → «Выйти» и «Выйти на всех устройствах» | — |
-| Сменилась почта | Поле почты в профиле заблокировано | В MVP почту меняете вы через админку |
+| There's no mail among testers | Same "check mail" screen. | The letter still leaves, but with the text “There is no account with this mail, this is how to get into the beta” – we do not disclose on the screen who is registered. |
+| The link has expired or has already been used | “Link is Outdated” + Post Field Prefilled | A new one-click link |
+| I asked on my laptop, opened a letter on my phone. | Entrance takes place on the phone. | In MVP, devices are not linked; the letter prompts “Open on the device where you work” |
+| The letter never comes. | "Send it again", a hint about spam | In the admin, you can see that the letter is gone; for the time of the beta, you can manually generate an entry link and send it to the messenger. |
+| We need to get out. | →’s “Exit” and “Exit on all devices” settings | — |
+| The mail's changed. | Email field in profile blocked | In MVP, you change mail through the admin. |
 
-### Telegram в настройках
+### Telegram in the settings
 
-Настройки → Уведомления → блок «Сводка дня»:
+Settings → Notifications → block Summary of the day:
 
-- Канал: Telegram (кнопка «Подключить» с QR, после подключения — «@username · Отключить») или почта.
-- Время сводки, по умолчанию 08:00.
-- Если человек выбрал «Позже» в онбординге, на главной один раз, после первого закрытого дня, появляется плашка «Получать сводку в Telegram?» с крестиком. Закрыл — больше не показываем.
+- Channel: Telegram (the “Connect” button with QR, after connecting – “@username · Disable”) or mail.
+- Resume time, default is 08:00.
+- If a person chose “Later” in onboarding, on the main one once, after the first closed day, a plaque “Get a summary in Telegram?” with a cross appears. Closed, we don't show anymore.
 
-## Что решить
+## Decisions
 
-Решено 30 ноября:
+Decided on 30 November:
 
-- Вход — по ссылке из письма, без пароля.
-- Telegram — шаг онбординга; при отказе подключение в настройках.
-- Приглашение живёт 7 дней.
-- Хотя бы одна услуга в онбординге обязательна.
-- На экране входа — форма заявки в бету.
+- Entrance - by link from the letter, without a password.
+- Telegram is an onboarding step; if you refuse, connect in the settings.
+- The invitation lives 7 days.
+- At least one service in onboarding is required.
+- On the entry screen is the beta application form.
 
-### Заявка в бету
+### Beta access request
 
-Форма превращает случайных посетителей в очередь тестировщиков, из которой вы сами выбираете, кого пригласить.
+The form turns random visitors into a queue of testers, from which you choose who to invite.
 
-1. Экран входа → «Нет приглашения? Хочу в бету» → форма на том же экране.
-2. Поля: почта, профессия (Репетитор / Тренер / Ментор / Другое), необязательно «Сколько клиентов в месяц» (до 10 / 10–30 / больше 30) и контакт в Telegram; согласие на обработку данных.
-3. После отправки: «Спасибо! Напишем, когда откроем место». Тот же ответ при повторной заявке и для уже приглашённой почты — дублей в админке не создаём.
-4. Админка → вкладка «Заявки»: почта, профессия, число клиентов, Telegram, дата. Кнопки «Пригласить» (создаёт тестировщика и отправляет письмо-приглашение) и «Отклонить» (без письма).
+1. → entrance screen "No Invitation"? I want to beta → form on the same screen.
+2. Fields: post office, profession (Teacher / Coach / Mentor / Other), optionally “How many clients per month” (up to 10 / 10–30 / more than 30) and contact in Telegram; consent to data processing.
+3. After sending, "Thank you!" We'll write it when we open the place.” The same answer when re-application and for the already invited mail - doubles in the adminka do not create.
+4. Admin → tab "Applications": post, profession, number of customers, Telegram, date. Invite buttons (creates a tester and sends an invitation letter) and Reject buttons (no letter).
 
-Если заявок начнёт приходить много, контакт в Telegram даёт вам канал для короткого созвона — того самого интервью по вашей карточке.
+If there are a lot of applications, a contact on Telegram gives you a channel for a short call - that same interview on your card.
 
-## Задание для агента
+## Implementation notes for agents
 
-Всё ниже — спецификация для Codex / Claude Code: её можно отдавать агенту по частям, а потом проверять результат по номерам критериев. Разделы выше — для людей, этот — для кода.
+Below is the specification for Codex/Claude Code: you can give it to the agent in parts, and then check the result by the criteria numbers. The sections above are for people, this is for code.
 
-Как работать:
+How to work:
 
-1. Сначала агенту отдаётся «Модель данных» — он делает схему и миграции. Схему вычитываете глазами до того, как идти дальше.
-2. Дальше по одному блоку критериев за задачу: «Реализуй AC-1.1–AC-1.6, вот модель данных и технические требования».
-3. Готово, когда каждый критерий блока проверен руками или тестом. Номера критериев пишем в названиях коммитов и задач.
+1. First, the agent is given a "Data Model" - he makes the diagram and migrations. Read the plan with your eyes before you go any further.
+2. Next, one block of criteria per task: “Implement AC-1.1-AC-1.6, here is the data model and technical requirements.”
+3. Ready when each block criterion is checked by hand or test. Criteria numbers are written in the names of commits and tasks.
 
-Стек пока не зафиксирован: требования написаны без привязки к фреймворку.
+The stack has not yet been fixed: the requirements are written without reference to the framework.
 
-## Модель данных сценария 1
+## Scenario data model 1
 
-Время везде хранится в UTC, деньги — целым числом в копейках, почта — в нижнем регистре без пробелов по краям. Токены в базе только в виде хеша.
+Time is stored everywhere in UTC, money - in whole numbers in pennies, mail - in the lower register without spaces at the edges. Tokens in the database are only in hash form.
 
-**`users`** — специалист
+**`users`**- Specialist
 
-- `id` uuid · `email` text, уникальный · `name` text · `is_admin` bool, default false
+- `id` uuid · `email` text, unique · `name` text · `is_admin` bool, default false
 - `profession` enum: `tutor` | `trainer` | `mentor` | `other` · `profession_other` text, nullable
-- `timezone` text, IANA (например `Europe/Moscow`), заполняется из браузера при регистрации
+- `timezone` text, IANA (e.g. `Europe/Moscow`), is filled in from the browser when registering
 - `onboarding_step` enum: `profession` | `services` | `hours` | `telegram` | `done` · `onboarding_completed_at` timestamptz, nullable
 - `digest_channel` enum: `telegram` | `email` | `none`, default `none` · `digest_time` time, default `08:00`
-- `telegram_chat_id` bigint, nullable · `telegram_username` text, nullable · `telegram_prompt_dismissed_at` timestamptz, nullable (плашка на главной)
+- `telegram_chat_id` bigint, nullable · `telegram_username` text, nullable · `telegram_prompt_dismissed_at` timestamptz, nullable
 - `terms_accepted_at` timestamptz · `terms_version` text · `created_at`, `updated_at`
 
-**`invitations`** — приглашения тестировщиков
+**`invitations`**- Tester Invitations
 
 - `id` uuid · `email` text · `first_name` text · `last_name` text
-- `token_hash` text · `expires_at` timestamptz = отправка + 7 дней
-- `status` enum: `sent` | `opened` | `accepted` | `revoked`; истёкшее определяется по `expires_at`, отдельным статусом не хранится
-- `sent_at`, `opened_at`, `accepted_at`, `revoked_at` timestamptz, nullable · `resend_count` int · `user_id` uuid, nullable (после принятия)
-- `beta_request_id` uuid, nullable — если приглашение создано из заявки
+- `token_hash` text · `expires_at` timestamptz = sending + 7 days
+- `status` enum: `sent` | `opened` | `accepted` | `revoked`; expired as determined by `expires_at`, no separate status
+- `sent_at`, `opened_at`, `accepted_at`, `revoked_at` timestamptz, nullable · `resend_count` int · `user_id` uuid, nullable (after acceptance)
+- `beta_request_id` uuid, nullable - if the invitation is created from the application
 
-**`login_tokens`** — ссылки входа
+**`login_tokens`**- entry links
 
-- `id` uuid · `user_id` uuid · `token_hash` text · `expires_at` = создание + 15 минут · `used_at` timestamptz, nullable · `created_at`
+- `id` uuid · `user_id` uuid · `token_hash` text · `expires_at` = creation + 15 minutes · `used_at` timestamptz, nullable · `created_at`
 
 **`sessions`**
 
-- `id` uuid · `user_id` uuid · `expires_at` = создание + 30 дней (продлевается при активности) · `last_seen_at` · `user_agent` text · `created_at`
+- `id` uuid · `user_id` uuid · `expires_at` = creation + 30 days (extended with activity) · `last_seen_at` · `user_agent` text · `created_at`
 
-**`services`** — услуги
+**`services`**- Services
 
-- `id` uuid · `user_id` uuid · `name` text, 1–80 символов · `duration_min` int, 5–480
-- `price_kopecks` int, ≥ 0 (0 = «Бесплатно») · `format` enum: `individual` | `group` · `max_participants` int, nullable, 2–50, только для `group`
+- `id` uuid · `user_id` uuid · `name` text, 1–80 characters · `duration_min` int, 5–480
+- `price_kopecks` int, ≥ 0 (0 = "Free") · `format` enum: `individual` | `group` · `max_participants` int, nullable, 2–50, only for `group`
 - `bookable_online` bool, default false · `archived_at` timestamptz, nullable · `created_at`
 
 **`working_hours`**
 
-- `user_id` uuid · `weekday` int, 1–7 (пн = 1) · `start_time`, `end_time` time, `end_time` > `start_time` · `enabled` bool
+- `user_id` uuid · `weekday` int, 1–7 (pn = 1) · `start_time`, `end_time` time, `end_time` > `start_time` · `enabled` bool
 
 **`telegram_link_tokens`**
 
-- `user_id` uuid · `token_hash` text · `expires_at` = создание + 15 минут · `used_at`
+- `user_id` uuid · `token_hash` text · `expires_at` = creation + 15 minutes · `used_at`
 
-**`beta_requests`** — заявки в бету
+**`beta_requests`**- bids for beta
 
-- `id` uuid · `email` text, уникальный · `profession` enum как у `users` · `clients_range` enum: `lt10` | `10_30` | `gt30`, nullable
+- `id` uuid · `email` text, unique · `profession` enum as `users` · `clients_range` enum: `lt10` | `10_30` | `gt30`, nullable
 - `telegram` text, nullable · `consent_at` timestamptz · `status` enum: `new` | `invited` | `rejected` · `created_at`
 
-**`email_log`** — журнал писем, нужен админке
+**`email_log`**- a journal of letters, you need adminka
 
 - `id` · `to_email` · `kind` enum: `invite` | `login` | `login_unknown` · `status` enum: `queued` | `sent` | `failed` · `provider_message_id` · `created_at`
 
-## Экраны и маршруты
+## Screens and routes
 
-Все страницы, кроме помеченных «публично», требуют сессию; без неё — редирект на `/login`. Пользователь с незавершённым онбордингом с любой внутренней страницы попадает на свой `onboarding_step`.
+All pages, except those marked “publicly”, require a session; without it, a redirect to `/login` is required. A user with unfinished onboarding from any internal page gets to his `onboarding_step`.
 
-| Маршрут | Экран | Доступ |
+| Route. | Screen. | Access. |
 | --- | --- | --- |
-| `/login` | Ввод почты + «Получить ссылку»; ссылка «Нет приглашения? Хочу в бету» раскрывает форму заявки | публично |
-| `/login/sent` | «Проверьте почту», повторная отправка через 60 с, «Изменить почту» | публично |
-| `/auth/verify?token=…` | Страница с кнопкой «Войти»; вход только по нажатию (POST) | публично |
-| `/invite/[token]` | Проверка приглашения → форма регистрации или экран ошибки | публично |
-| `/onboarding/profession` | 4 карточки профессий | сессия |
-| `/onboarding/services` | Список услуг с заготовками | сессия |
-| `/onboarding/hours` | Рабочие часы + часовой пояс, «Пропустить» | сессия |
-| `/onboarding/telegram` | Подключение бота, QR, «По почте», «Позже» | сессия |
-| `/` | Главная; в сценарии 1 — пустое состояние с чек-листом | сессия, онбординг пройден |
-| `/settings/notifications` | Канал и время сводки, подключение / отключение Telegram | сессия |
-| `/settings/profile` | Имя, профессия, часовой пояс; почта только для чтения; «Выйти», «Выйти на всех устройствах» | сессия |
-| `/admin/testers` | Тестировщики: статус приглашения, последний вход, «Отправить снова», «Скопировать ссылку», «Ссылка входа», «Удалить» | `is_admin` |
-| `/admin/requests` | Заявки в бету: «Пригласить», «Отклонить» | `is_admin` |
-| `/privacy`, `/terms` | Политика обработки данных и условия использования с номером версии | публично |
+| `/login` | Email input + "Get a link"; link "No invitation"? I want to go to beta" reveals the application form | publicly |
+| `/login/sent` | "Check Email", resend in 60 seconds, "Change Email" | publicly |
+| `/auth/verify?token=…` | Page with the "Login" button; Entry only by click (POST) | publicly |
+| `/invite/[token]` | Check → Invitation Form or Error Screen | publicly |
+| `/onboarding/profession` | 4 Profession Cards | session |
+| `/onboarding/services` | List of services with blanks | session |
+| `/onboarding/hours` | Working hours + time zone, "Miss" | session |
+| `/onboarding/telegram` | Connecting Bot, QR, “By Mail”, “Later” | session |
+| `/` | Main; in Scenario 1 - an empty state with a checklist | session, boarding passed |
+| `/settings/notifications` | Channel and time of summation, connection / disconnection of Telegram | session |
+| `/settings/profile` | Name, profession, time zone; read-only mail; "Get out," "Get out on all devices" | session |
+| `/admin/testers` | Testers: Invitation Status, Last Entry, Send Again, Copy Link, Login Link, Delete | `is_admin` |
+| `/admin/requests` | Beta applications: "Invite", "Reject" | `is_admin` |
+| `/privacy`, `/terms` | Data Processing Policy and Terms of Use with Version Number | publicly |
 
-## Критерии приёмки
+## Acceptance criteria
 
-Каждый критерий проверяется руками или тестом. Блоки идут в порядке реализации.
+Each criterion is checked by hand or by a test. Blocks are in order of implementation.
 
-### A. Админка и приглашения
+### A. Adminka and invitations
 
-- **AC-1.1** Админ добавляет тестировщика (имя, фамилия, почта) → создаётся `invitations` со статусом `sent`, `expires_at` = сейчас + 7 дней, уходит письмо со ссылкой `/invite/[token]`, в `email_log` появляется запись.
-- **AC-1.2** Повторное добавление той же почты не создаёт второе приглашение, а предлагает «Отправить снова».
-- **AC-1.3** «Отправить снова» выпускает новый токен (старый перестаёт работать), продлевает срок на 7 дней от текущего момента, увеличивает `resend_count`.
-- **AC-1.4** «Скопировать ссылку» копирует действующую ссылку приглашения без отправки письма.
-- **AC-1.5** «Удалить» до регистрации переводит приглашение в `revoked`; после регистрации — блокирует вход пользователя (все сессии закрываются), данные не удаляются.
-- **AC-1.6** «Ссылка входа» для зарегистрированного тестировщика генерирует ссылку `/auth/verify` (15 минут) и показывает её для копирования.
-- **AC-1.7** В списке видно: статус приглашения (отправлено / открыто / принято / истекло / отозвано), статус последнего письма из `email_log`, дату последнего входа.
-- **AC-1.8** Страницы `/admin/*` для пользователя без `is_admin` отвечают 404.
+- **AC-1.1** Admin adds the tester (name, surname, mail) → is created by `invitations` with the status of `sent`, `expires_at` = now + 7 days, the letter with the reference `/invite/[token]` leaves, the entry appears in `email_log`.
+- **AC-1.2** Adding the same email address again offers “Resend” and leaves the existing invitation as the only invitation.
+- **AC-1.3** “Send Again” issues a new token (the old one stops working), extends the term by 7 days from the current moment, increases `resend_count`.
+- **AC-1.4** "Copy Link" copies the valid invitation link without sending an email.
+- **AC-1.5** Before registration, “Remove” marks the invitation as `revoked`. After registration, it blocks sign-in and closes all sessions while retaining the user’s data.
+- The **AC-1.6** Login Link for a registered tester generates a `/auth/verify` link (15 minutes) and shows it for copying.
+- **AC-1.7** : Invitation status (sent/open/accepted/expired/revoked), status of last letter from `email_log`, date of last entry.
+- **AC-1.8** `/admin/*` pages for a user without `is_admin` answer 404.
 
-### B. Регистрация по приглашению
+### B. Registration by invitation
 
-- **AC-1.9** Открытие действующей `/invite/[token]` ставит `opened_at` (если пусто) и показывает форму: почта заблокирована, имя предзаполнено из приглашения, чекбокс согласия со ссылками на `/terms` и `/privacy`.
-- **AC-1.10** Токен истёк → экран «Приглашение устарело» с кнопкой «Запросить новое»; нажатие создаёт уведомление для админа (заявка в `/admin/testers` с пометкой «просит новую ссылку»).
-- **AC-1.11** Приглашение уже принято → экран «Вы уже зарегистрированы» с кнопкой «Войти», ведущей на `/login` с предзаполненной почтой.
-- **AC-1.12** Приглашение отозвано или токен не найден → экран «Приглашение недействительно» с контактом для связи, без кнопки запроса.
-- **AC-1.13** Без имени или без согласия форма не отправляется, ошибки показываются у полей после нажатия кнопки.
-- **AC-1.14** Успешная отправка: создаётся `users` (часовой пояс из браузера, `terms_accepted_at`, `terms_version`, `onboarding_step` = `profession`), приглашение → `accepted`, создаётся сессия, редирект на `/onboarding/profession`. Пароль нигде не запрашивается.
-- **AC-1.15** Повторная отправка той же формы (двойной клик, назад в браузере) не создаёт второго пользователя.
+- **AC-1.9** Opening a valid `/invite/[token]` puts `opened_at` (if empty) and shows the form: mail blocked, name prefilled from the invitation, checkbox consent with links to `/terms` and `/privacy`.
+- **AC-1.10** Token expired → screen “Invitation is outdated” with the button “Request new”; click creates a notification for the admin (the application to `/admin/testers` marked “requests a new link”).
+- **AC-1.11** Invitation has already been accepted by the → “You are already registered” screen with the “Login” button leading to `/login` with pre-filled mail.
+- **AC-1.12** Invitation revoked or token not found → screen “Invitation void” with contact for communication, without request button.
+- **AC-1.13** Without a name or without consent, the form is not sent, errors are shown at the fields after pressing the button.
+- **AC-1.14** Successful sending: `users` is created (time zone from the browser, `terms_accepted_at`, `terms_version`, `onboarding_step` = `profession`), → `accepted` invitation, session is created, redirect to `/onboarding/profession`. No password is requested anywhere.
+- **AC-1.15** Submitting the form again, such as after a double-click or navigating back in the browser, does not create another user.
 
-### C. Онбординг
+### C. onboarding
 
-- **AC-1.16** Профессия: выбор карточки сохраняет `profession` и сразу ведёт дальше; для «Другое» обязательно поле «Чем занимаетесь?» (1–60 символов).
-- **AC-1.17** Услуги: при первом входе на шаг создаются заготовки по профессии (см. «Заготовки услуг для шага 3») с пустой ценой.
-- **AC-1.18** У каждой услуги редактируются название, длительность (чипсы 30 / 45 / 60 / 90 + своё значение 5–480), цена в рублях (целое ≥ 0), формат; для группы — обязательное «до N человек» (2–50).
-- **AC-1.19** «Далее» неактивна, пока нет хотя бы одной услуги с названием, длительностью и ценой; последнюю услугу удалить нельзя (кнопка удаления скрыта).
-- **AC-1.20** «Назад» с шага услуг на профессию и смена профессии заменяют только нетронутые заготовки; изменённые пользователем услуги остаются.
-- **AC-1.21** Рабочие часы: по умолчанию пн–пт 10:00–20:00 включены, сб–вс выключены; конец раньше начала выбрать нельзя; часовой пояс показан текстом с возможностью сменить из списка. «Пропустить» сохраняет только часовой пояс.
-- **AC-1.22** Telegram: «Подключить» открывает `t.me/<bot>?start=<token>` и показывает QR той же ссылки; экран раз в 3 секунды проверяет статус и после Start в боте показывает «Подключено ✓ @username» и кнопку «Далее». `digest_channel` = `telegram`.
-- **AC-1.23** «По почте» ставит `digest_channel` = `email`; «Позже» — `none`. Оба ведут на главную.
-- **AC-1.24** После каждого шага `onboarding_step` сохраняется на сервере; повторный вход в любой момент возвращает на тот же шаг с уже введёнными данными.
-- **AC-1.25** После последнего шага `onboarding_completed_at` заполнено, `onboarding_step` = `done`, пользователь на `/` видит пустое состояние: кнопку «Добавить первого ученика» (или «клиента» — по профессии) и чек-лист из 3 пунктов, который закрывается крестиком.
+- **AC-1.16** Profession: the choice of the card saves `profession` and immediately leads further; for "Other" the field "What do you do?" (1-60 characters) is required.
+- **AC-1.17** Services: when you first enter the step, workpieces by profession are created (see para. “Service procurement for step 3” with an empty price.
+- **AC-1.18** Each service is edited name, duration (chips 30 / 45 / 60 / 90 + its value of 5-480), price in rubles (whole ≥ 0), format; for a group - mandatory "up to N people" (2-50).
+- **AC-1.19** "Next" is inactive until there is at least one service with name, duration and price; the last service cannot be removed (deletion button is hidden).
+- **AC-1.20** "Back" from the step of services to the profession and the change of profession replace only intact workpieces; user-modified services remain.
+- **AC-1.21** Working hours: by default Mon-Fri 10:00-20:00 is on, SB-S is off; the end can not be selected before the start; the time zone is shown by text with the ability to change from the list. “Missing” saves only the time zone.
+- **AC-1.22** Telegram: “Connect” opens `t.me/<bot>?start=<token>` and shows the QR of the same link; the screen checks the status once every 3 seconds and after Start in the bot shows “Connected ✓ @username” and the “Next” button. `digest_channel` = `telegram`.
+- **AC-1.23** "In the Mail" puts `digest_channel` = `email`; "Later" - `none`. Both lead to the main one.
+- **AC-1.24** After each step, `onboarding_step` is stored on the server; re-entry at any time returns to the same step with the data already entered.
+- **AC-1.25** After the last step `onboarding_completed_at` filled, `onboarding_step` = `done`, the user on `/` sees an empty state: the button "Add first student" (or "client" - by profession) and a checklist of 3 points, which is closed with a cross.
 
-### D. Вход по ссылке
+### D. Entrance by link
 
-- **AC-1.26** `/login`: ввод почты → всегда редирект на `/login/sent`, ответ одинаковый для существующей и несуществующей почты.
-- **AC-1.27** Почта зарегистрирована и не заблокирована → письмо со ссылкой `/auth/verify?token=…`, срок 15 минут. Почта неизвестна → письмо `login_unknown` «Аккаунта с этой почтой нет» со ссылкой на форму заявки.
-- **AC-1.28** На `/login/sent` кнопка «Отправить ещё раз» активна через 60 секунд; новый запрос делает прежние неиспользованные ссылки недействительными.
-- **AC-1.29** GET `/auth/verify` ничего не тратит и показывает кнопку «Войти»; токен тратится только при POST по кнопке. Открытие ссылки почтовым сканером не мешает человеку войти.
-- **AC-1.30** Использованный или истёкший токен → экран «Ссылка устарела» с полем почты (предзаполнено, если известно) и кнопкой «Получить новую».
-- **AC-1.31** Успешный вход создаёт сессию на 30 дней и ведёт на `/` или на текущий шаг онбординга.
-- **AC-1.32** «Выйти» закрывает текущую сессию; «Выйти на всех устройствах» — все сессии пользователя.
+- **AC-1.26** `/login`: → mail is always redirected to `/login/sent`, the answer is the same for existing and non-existent mail.
+- **AC-1.27** Mail is registered and not blocked by → email with `/auth/verify?token=…` link, period of 15 minutes. Email unknown → `login_unknown` letter "No account with this mail" with reference to the application form.
+- **AC-1.28** On `/login/sent`, the “Send Again” button is active after 60 seconds; a new request renders previously unused links invalid.
+- **AC-1.29** A GET request to `/auth/verify` displays the “Sign in” button without consuming the token. The token is consumed only when the button submits a POST request, so email scanners cannot prevent the user from signing in.
+- **AC-1.30** Used or expired token → screen “Link is outdated” with the mail field (prefilled, if known) and the button “Get new”.
+- **AC-1.31** Successful sign-in starts a 30-day session and redirects to `/` or the current onboarding step.
+- **AC-1.32** "Exit" closes the current session; "Exit on all devices" - all user sessions.
 
-### E. Заявка в бету
+### E. Application for beta
 
-- **AC-1.33** Форма на `/login`: почта, профессия, необязательные «сколько клиентов в месяц» и Telegram, обязательное согласие.
-- **AC-1.34** После отправки — «Спасибо! Напишем, когда откроем место». Повторная заявка с той же почтой или почтой уже приглашённого тестировщика показывает тот же текст и не создаёт новую запись.
-- **AC-1.35** `/admin/requests`: список заявок, новые сверху. «Пригласить» создаёт приглашение (как AC-1.1), заявка → `invited`; «Отклонить» → `rejected`, без письма.
+- **AC-1.33** Form on `/login`: post, profession, optional "how many customers per month" and Telegram, mandatory consent.
+- **AC-1.34** After sending - "Thank you!" We'll write it when we open the place.” A repeated application with the same mail or mail of an already invited tester shows the same text and does not create a new record.
+- **AC-1.35** `/admin/requests`: list of applications, new at the top. "Invite" creates an invitation (as AC-1.1), → `invited`'s request; "Reject" → `rejected`, without a letter.
 
-### F. Уведомления и Telegram в настройках
+### F. Notifications and Telegram in the settings
 
-- **AC-1.36** `/settings/notifications`: выбор канала (Telegram / почта / выключено) и времени сводки с шагом 30 минут.
-- **AC-1.37** Если Telegram не подключён — кнопка «Подключить» с QR (как AC-1.22); если подключён — «@username · Отключить». Отключение стирает `telegram_chat_id` и переводит канал на почту.
-- **AC-1.38** У пользователя с `digest_channel` ≠ `telegram`, после первого дня с отмеченным занятием, на главной один раз показывается плашка «Получать сводку в Telegram?»; закрытие ставит `telegram_prompt_dismissed_at` и плашка больше не появляется. (Проверяется после сценария с занятиями.)
+- **AC-1.36** `/settings/notifications`: Channel selection (Telegram/mail/off) and summary time in 30 minutes increments.
+- **AC-1.37** If Telegram is not connected – the “Connect” button with QR (like AC-1.22); if connected – “@username · Disable”. The shutdown erases `telegram_chat_id` and transfers the channel to the mail.
+- **AC-1.38** For a user whose `digest_channel` is not `telegram`, show “Get the daily digest in Telegram?” once, after the first day with a marked lesson. Dismissing it sets `telegram_prompt_dismissed_at`, and the banner stays hidden. Verify this after the lesson scenario is implemented.
 
-## Технические требования
+## Technical requirements
 
-Общие для всего продукта; в следующих сценариях на них ссылаемся, а не повторяем.
+Common to the entire product; in the following scenarios, we refer to them rather than repeat them.
 
-- **Токены** (приглашение, вход, Telegram): 32 случайных байта, в ссылке — base64url, в базе — только SHA-256 хеш. Одноразовые: использованный или истёкший токен не работает.
-- **Защита от перебора и спама:** не больше 1 письма входа в 60 секунд на одну почту и 10 запросов в час с одного IP; то же для формы заявки.
-- **Сессия:** httpOnly + Secure + SameSite=Lax cookie; продлевается при активности, не дольше 30 дней с последнего входа.
-- **Письма** уходят через сервис рассылок с отправкой из очереди; результат пишется в `email_log`. Отправитель — свой домен с настроенными SPF, DKIM, DMARC: от этого зависит, дойдёт ли ссылка входа.
-- **Данные** хранятся на серверах в РФ (152-ФЗ). Тексты `/privacy` и `/terms` с номером версии; при принятии сохраняется версия.
-- **Интерфейс** на русском, адаптивный от 360 px. Ошибки форм — у полей, после нажатия кнопки.
-- **Время:** в базе UTC, показывается в часовом поясе пользователя.
-- **Админ** назначается флагом `is_admin` вручную в базе (для вас двоих), интерфейса назначения нет.
+- **Tokens**(invitation, input, Telegram): 32 random bytes, in the link - base64url, in the database - only SHA-256 hash. Disposable: the used or expired token does not work.
+- **Protection against brute force and spam:**is not more than 1 login letter in 60 seconds to one mail and 10 requests per hour from one IP; the same for the application form.
+- **Session:**httpOnly + Secure + SameSite=Lax cookie; extended with activity, no longer than 30 days from the last login.
+- ****letters are sent out of the queue via the mailing service; the result is written in `email_log`. The sender is your domain with SPF, DKIM, DMARC configured: it depends on this whether the login link reaches.
+- **Data** is stored on servers in Russia (152-FZ). Version the text of `/privacy` and `/terms` and record the accepted version.
+- **Interface**in Russian, adaptive from 360 px. Form errors occur in the fields after pressing the button.
+- **Time:**in the UTC database, shown in the user's time zone.
+- **Admin**is assigned by the `is_admin` flag manually in the database (for both of you), there is no destination interface.
 
-### Вне рамок сценария 1
+### Outside of scenario 1
 
-- Пароли, вход через соцсети и Госуслуги.
-- Смена почты самим пользователем — только через базу.
-- Связывание устройств при входе (запросил на ноутбуке — открыл на телефоне).
-- Рабочие часы через полночь.
-- Отправка утренней сводки — делается вместе со сценарием с занятиями; здесь только сохраняем канал и время.
+- Passwords, entrance through social networks and public services.
+- Change mail by the user - only through the database.
+- Linking devices at the entrance (requested on the laptop – opened on the phone).
+- Working hours are midnight.
+- Sending the morning digest is part of the lesson scenario. This scenario saves the channel and time.

@@ -1,304 +1,304 @@
-# Сценарий 3. Расписание
+# Scenario 3. Schedule
 
-Цель — один раз описать регулярные занятия ученика и дальше только отмечать, переносить и отменять, не создавая каждое занятие руками. Здесь индивидуальные занятия; группы — сценарий 7, оплаты и пакеты — сценарий 4.
+The goal is to once describe the regular classes of the student and then only mark, transfer and cancel, without creating each lesson with your hands. Here are individual classes; groups - scenario 7, payments and packages - scenario 4.
 
-## Решения
+## Decisions
 
-Договорились 1 декабря:
+It was agreed on December 1st:
 
-| # | Вопрос | Решение |
+| # | Question | Resolution |
 | --- | --- | --- |
-| 1 | Окончание серии | По умолчанию бессрочно; опции «до даты» и «N занятий». Занятия создаются на 8 недель вперёд и догенерируются автоматически |
-| 2 | «Это и следующие» при ручных правках | Меняются только нетронутые будущие занятия. Изменённые вручную и уже отмеченные (прошло, отменено) не трогаем |
-| 3 | Перенос | Сдвигаем время того же занятия; в ленте клиента — «перенесено с вт 18:00 на ср 17:00» |
-| 4 | Каникулы | Действие «Пропустить период» для серии: занятия в диапазоне отменяются без списания |
-| 5 | Поздняя отмена | При отмене спрашиваем, кто отменил. Если клиент — переключатель «Списать как проведённое», без порога в часах |
-| 6 | «Подтверждено» | Ручная отметка в MVP; автоматическая — когда появится бот |
-| 7 | Автоматическое «прошло» | Нет. Неотмеченные занятия ждут в «Закрыть день» (сценарий 5) |
-| 8 | Перетаскивание в календаре | P1. В MVP перенос через форму |
-| 9 | «Где» | Поле со ссылкой на звонок или адресом; подставляется в шаблоны |
-| 10 | Часовые пояса | Всё в поясе специалиста; в шаблонах — «18:00 по Москве» |
+| 1 | End of the series | By default, indefinite; “until date” and “N classes” options. Classes are created 8 weeks in advance and are automatically regenerated. |
+| 2 | "This and the following" with manual edits | Only untouched future occupations change. Changed manually and already marked (passed, canceled) do not touch |
+| 3 | Rescheduling | We shift the time of the same lesson; in the client’s tape – “transferred from 18:00 to 17:00” |
+| 4 | Vacations | Action "Skipping period" for the series: classes in the range are canceled without writing off |
+| 5 | Late cancellation | When we cancel, we ask who canceled. If the client is a “write off as conducted” switch, without a threshold in the clock |
+| 6 | "Confirmed" | Manual mark in MVP; automatic - when the bot appears |
+| 7 | Automatic "passed." | Nope. Untitled classes await in “Close the Day” (Scenario 5) |
+| 8 | Drag and drop on the calendar | P1. In MVP transfer through the form |
+| 9 | "Where" | Field with reference to the call or address; substituted in templates |
+| 10 | Time zones | Use the specialist’s time zone throughout. Templates show it explicitly, for example “18:00 Moscow time”. |
 
-По умолчанию, без отдельного обсуждения:
+By default, without separate discussion:
 
-- Цена и длительность фиксируются в занятии при создании; смена цены услуги прошлое не меняет.
-- Пересечение по времени — предупреждение, не запрет.
-- Клик по пустому слоту открывает форму с подставленным временем.
-- На телефоне по умолчанию вид «день», на компьютере — «неделя».
-- Рабочие часы — фоном; занятие вне них создать можно.
+- Price and duration are fixed in the lesson at the time of creation; the change in the price of the service does not change the past.
+- Time-crossing is a warning, not a ban.
+- Clicking on an empty slot opens a form with a set time.
+- On the phone, the default view is “day”, on the computer – “week”.
+- Working hours are the background; work outside of them can be created.
 
-## Создание занятия
+## Creating a lesson
 
-Одна форма и для разового занятия, и для серии — разница в переключателе «Повторять». Открывается из четырёх мест:
+One form for a one-time lesson and for a series is the difference in the "Repeat" switch. It opens from four places:
 
-1. «+ Создать → Занятие» в шапке — пустая форма, дата = сегодня, время = ближайший ровный час.
-2. Клик по пустому слоту в календаре — дата и время подставлены.
-3. «Занятие» в шапке карточки клиента — клиент подставлен.
-4. «Назначить расписание» (карточка клиента и кнопка после создания клиента) — клиент подставлен, «Повторять» сразу включено.
+1. "+ Create → Occupation" in the cap is an empty form, date = today, time = the nearest even hour.
+2. Click on the empty slot in the calendar - the date and time are set.
+3. “Occupation” in the header of the client record – the client is framed.
+4. “Appoint a schedule” (client record and button after the creation of the client) – the client is substituted, “Repeat” is immediately turned on.
 
-| Поле | По умолчанию | Как работает |
+| Field. | By default. | How does it work? |
 | --- | --- | --- |
-| Клиент | — | Поиск по активным и клиентам на паузе (архивных нет). В конце списка «+ Новый клиент «запрос»» — создаёт клиента с этим именем, не закрывая форму |
-| Услуга | последняя у этого клиента, иначе первая в списке | Только индивидуальные услуги (групповые — сценарий 7). Смена услуги перезаписывает длительность и цену, если их не правили руками |
-| Дата и время | из слота или ближайший час | Шаг времени 5 минут. Прошедшая дата допустима — чтобы занести занятие задним числом |
-| Длительность | из услуги | Можно изменить, 5–480 минут |
-| Цена | из услуги | Можно изменить — индивидуальная цена для этого занятия или серии |
-| Где | из последнего занятия этого клиента | Ссылка или адрес, до 300 символов; ссылка в карточке занятия кликабельна |
-| Повторять | выключено | См. раздел «Серии» |
+| Client | — | Search for active and customers on pause (no archives). At the end of the list "+ New client "request" - creates a client with this name, without closing the form |
+| Service | The last one is the client, or the first one on the list. | Individual Services Only (Group Scenario 7) Changing the service rewrites the duration and price, if they are not ruled by hands |
+| Date and time | slot-in | Time step 5 minutes. The past date is permissible - to enter the lesson retroactively |
+| Duration | service | You can change it 5-480 minutes. |
+| Price. | service | You can change the individual price for this class or series. |
+| Where | from the client's last session. | Link or address, up to 300 characters; link in lesson details is clickable |
+| Again. | switched off | See “Series” section |
 
-Если время пересекается с другим занятием, под полем времени появляется «Пересекается с Петей, 18:00–19:00». Для серии — «3 занятия из ближайших 8 недель пересекаются · показать». Сохранить можно.
+When a lesson overlaps another one, show a warning under the time field, such as “Overlaps with Petya, 18:00–19:00”. For a series, show “3 lessons in the next 8 weeks overlap · Show”. Saving remains available.
 
-После сохранения — тост «Занятие создано» или «Серия создана: вт, чт 18:00», календарь переходит на неделю первого занятия. Кнопка «Отправить подтверждение» в тосте появится со сценарием шаблонов.
+After saving, show “Lesson created” or “Series created: Tue, Thu at 18:00”. Move the calendar to the week of the first lesson. The “Send confirmation” action will be available when message templates are implemented.
 
-## Серии
+## Recurring series
 
-Серия — это правило (кто, какая услуга, по каким дням и во сколько), из которого автоматически появляются обычные занятия. Дальше каждое занятие живёт своей жизнью: его можно отметить, перенести или отменить, не трогая остальные.
+A series defines the client, service, days, and times and automatically generates individual lessons. Each lesson can be marked, rescheduled, or canceled independently.
 
-### Настройка в форме
+### Customization in form
 
-Переключатель «Повторять» раскрывает:
+The "Repeat" switch reveals:
 
-- **Дни недели** — чипсы пн–вс; день из выбранной даты отмечен сразу.
-- **Время** — одно для всех дней; ссылка «Разное время по дням» показывает поле времени у каждого дня (вт 18:00, чт 17:00).
-- **С даты** — из поля даты формы.
-- **Заканчивается** — «Никогда» (по умолчанию) / «Дата» / «После N занятий».
-- Строка-итог под настройками: «Каждый вт и чт в 18:00, начиная с 2 декабря, бессрочно».
+- **Days of the week**– Mon-Sun chips; the day of the selected date is marked immediately.
+- **TIME**- one for all days; the link "Different time by day" shows the time field of each day (at 18:00, that 17:00).
+- **From the date**– from the form date field.
+- **Ends**- "Never" (default) / "Date" / "After N classes".
+- The final line under the settings: "Each watt and watt at 18:00, starting from December 2, indefinitely."
 
-Занятия создаются на 8 недель вперёд; раз в сутки фоновая задача досоздаёт недостающие, чтобы горизонт всегда был 8 недель. Для пользователя это незаметно: серия просто «идёт».
+Classes are created for 8 weeks in advance; once a day the background task creates the missing ones, so that the horizon is always 8 weeks. For the user, this is imperceptible: the series simply “goes”.
 
-### Изменения: «Только это» или «Это и следующие»
+### Changes: "Only this" or "This and the following"
 
-Любое изменение занятия из серии (время, день, длительность, цена, «Где», отмена) заканчивается вопросом:
+Any change in the class from the series (time, day, duration, price, "Where", cancellation) ends with the question:
 
-- **Только это занятие** — меняется одно занятие, оно помечается как «изменено вручную» и дальше не затрагивается массовыми изменениями серии.
-- **Это и следующие** — серия делится датой этого занятия: старая заканчивается днём раньше, новая начинается с новыми параметрами. Нетронутые будущие занятия старой серии заменяются занятиями новой. Изменённые вручную, отмеченные и отменённые остаются как есть.
+- **This lesson only** — update one lesson and mark it as manually edited. Later changes to the series leave it alone.
+- **This and following lessons** — split the series on this lesson’s date. End the old series the day before and start the new series with the updated settings. Replace future unmodified lessons from the old series with lessons from the new one. Keep manually edited, marked, and canceled lessons as they are.
 
-Пример: серия вт 18:00, одно занятие уже руками перенесено на среду. С 15 декабря серия переезжает на 19:00 → все будущие вторники становятся 19:00, а среда остаётся средой. После сохранения — итог: «Изменено 6 занятий, 1 изменённое вручную оставлено без изменений».
+Example: a series of watts 18:00, one lesson has already been transferred by hand to Wednesday. From December 15, the series moves to 19:00 → all future Tuesdays become 19:00, and Wednesday remains Wednesday. After saving - the result: "Changed 6 classes, 1 manually modified left unchanged."
 
-### Действия с серией целиком
+### Actions with the whole series
 
-Доступны из карточки любого занятия серии и из карточки клиента (строка расписания в сводке):
+Available from the card of any class of the series and from the client record (scheduling line in summary):
 
-- **Пропустить период** — даты «с… по…». Занятия серии в периоде отменяются с причиной «перерыв», без списания; период запоминается, чтобы автогенерация не вернула их обратно. Можно снять перерыв — будущие занятия вернутся.
-- **Изменить расписание** — та же форма серии с вопросом «С какой даты?» (= «это и следующие» от ближайшего занятия после даты).
-- **Завершить серию** — с даты; будущие неотмеченные занятия после неё удаляются (с подтверждением «Удалить 14 будущих занятий?»), прошедшие остаются в истории.
+- **Skip the**period - dates "from ... to ..." Classes of the series in the period are canceled with the cause of a “break”, without writing off; the period is remembered so that the auto generation does not return them back. You can take a break - future classes will return.
+- **Modify the schedule**- the same form of the series with the question "From what date?" (= "this and next" from the nearest class after the date).
+- **Complete the**series - from the date; future unmarked classes after it are deleted (with the confirmation of "Delete 14 future classes?"), past remain in history.
 
-У одного клиента может быть несколько серий (математика по вторникам, физика по пятницам) — в сводке карточки каждая своей строкой.
+One client can have several series (mathematics on Tuesdays, physics on Fridays) - in the summary of the card, each with its own line.
 
-## Календарь
+## Calendar
 
-Раздел «Календарь», два вида:
+Section "Calendar", two types:
 
-- **Неделя** (по умолчанию на компьютере) — пн–вс, сетка по 30 минут. Диапазон часов — от раннего из «начало рабочих часов / первое занятие недели» до позднего из «конец рабочих часов / последнее занятие», без рабочих часов — 8:00–22:00.
-- **День** (по умолчанию на телефоне) — одна колонка, та же сетка; стрелки и свайп между днями.
+- **Week**(default on the computer) - Mon-Sun, a grid of 30 minutes. The range of hours is from the early of the "start of the working hours / first lesson of the week" to the late of the "end of the working hours / last lesson", without working hours - 8:00-22:00.
+- **Day**(default on the phone) - one column, the same grid; hands and swipe between days.
 
-Над сеткой: «← Сегодня →», выбор даты, переключатель «День / Неделя», чекбокс «Показывать отменённые» (выключен). Выбранный вид и неделя сохраняются в адресе. Нерабочие часы — серым фоном, текущее время — горизонтальной линией.
+Above the grid: "Today →", date selection, "Day / Week" switch, checkbox "Show Cancelled" (off). The selected view and week are saved in the address. Non-working hours - a gray background, the current time - a horizontal line.
 
-**Блок занятия** — высота по длительности; внутри время, имя клиента, услуга (если помещается). Состояния визуально различаются:
+**Class Block**- height in duration; inside time, customer name, service (if fit). The conditions are visually different:
 
-| Состояние | Как выглядит (для макета) |
+| Status. | What it looks like (for layout) |
 | --- | --- |
-| Запланировано | обычный блок |
-| Подтверждено | блок с акцентом / значком |
-| Прошло и не отмечено | заметно выделено — просит действия |
-| Прошло | приглушено, галочка |
-| Не пришёл | приглушено, предупреждающий цвет |
-| Отменено | скрыто или, с чекбоксом, зачёркнуто |
-| Из серии | маленький значок повтора |
+| Scheduled. | flatblock |
+| Confirmed. | accent-box |
+| Past and unmarked | noticeably highlighted - asks for action |
+| It's gone. | muffled, checkmark |
+| Didn't come. | subdued, warning color |
+| Cancelled. | covertly or, with a checkbox, crossed out |
+| From the series | repeater |
 
-Пересекающиеся занятия стоят рядом в одной колонке, деля ширину. Клик по блоку открывает карточку занятия, клик по пустому месту — форму создания.
+Intersecting classes stand side by side in one column, dividing the width. Clicking on the block opens the lesson details, clicking on an empty place – the form of creation.
 
-## Карточка занятия
+## Lesson details
 
-Панель справа (на телефоне — нижний лист). Сверху вниз:
+The panel on the right (on the phone - the bottom page). Top down:
 
-1. Имя клиента (ссылка на карточку), статус, услуга, дата и время, длительность, цена, «Где» (ссылка кликабельна, рядом «Скопировать»).
-2. Строка серии, если есть: «Серия: вт, чт 18:00 · бессрочно» и меню действий с серией.
-3. Открытые напоминания клиента (заметки с флажком) — только в ближайшем неотмеченном занятии этого клиента и в том, что идёт сейчас.
-4. Действия — зависят от времени и статуса:
+1. Customer name (link to the card), status, service, date and time, duration, price, "Where" (link is clickable, next to "Copy").
+2. The line of the series, if there is: "Series: W, that 18:00 · indefinite" and the action menu with the series.
+3. Open customer reminders (check notes) are only in the client’s immediate unmarked activity and what’s going on now.
+4. Actions – depending on time and status:
 
-| Когда | Действия |
+| When | Actions |
 | --- | --- |
-| Будущее, запланировано | Подтвердить · Перенести · Отменить |
-| Будущее, подтверждено | Перенести · Отменить · Снять подтверждение (в меню) |
-| Началось или прошло, не отмечено | **Прошло** · **Не пришёл** · Перенести · Отменить |
-| Прошло / не пришёл | Поле «Что прошли, что задали» (заметка к занятию) · Изменить отметку |
-| Отменено | Вернуть (если дата в будущем или сегодня) · Изменить «списать / не списывать» |
+| The future, planned. | Confirm · Transfer · Cancel |
+| The future, confirmed | Remove · Cancel · Remove Confirmation (on the menu) |
+| Started or ended, attendance unmarked | **Completed** · **No-show** · Reschedule · Cancel |
+| It's gone. It's gone. | The field "What passed, what was asked" (note to class) · Change the mark |
+| Cancelled. | Return (if the date is in the future or today) · Change "write off / do not write off" |
 
-В меню «…» всегда: Редактировать (услуга, длительность, цена, «Где»), Удалить — только для разового занятия без отметок (создали по ошибке). Занятие из серии не удаляется, только отменяется.
+In the menu "..." always: Edit (service, duration, price, "Where"), Delete - only for a one-time lesson without marks (created by mistake). Classes from the series are not deleted, only canceled.
 
-### Перенос
+### Rescheduling
 
-Модалка: новая дата, время, длительность (подставлены текущие) + проверка пересечений. Для серии — «Только это занятие / Это и следующие». После переноса подтверждение сбрасывается (клиент согласился на старое время), в ленту клиента пишется «перенесено с … на …». Со сценарием шаблонов появится «Сообщить о переносе».
+The dialog shows a new date, time, and duration, prefilled with the current values, and checks for overlaps. For a series, offer “This lesson only” or “This and following lessons”. Rescheduling clears confirmation because it applied to the old time. Log “Rescheduled from … to …” in the client’s timeline. The message templates scenario will add “Notify about rescheduling”.
 
-### Отмена
+### Cancellation
 
-Модалка:
+Modal:
 
-1. **Кто отменил?** — «Клиент» / «Я».
-2. Если клиент — переключатель **«Списать как проведённое»** (выключен): включён → занятие считается к оплате (долг или списание с пакета — сценарий 4).
-3. Причина — необязательная строка.
-4. Для серии — «Только это занятие» или «Это и следующие» (= завершить серию с этой даты).
+1. **Who canceled?** — “Client” or “Me”.
+2. If the client is the **“Write Off as Conducted” switch** (off): the → lesson is turned on (debt or debit from the package is scenario 4).
+3. The reason is an optional string.
+4. For a series, offer “This lesson only” or “This and following lessons”, which ends the series from that date.
 
-## Статусы занятия
+## Lesson statuses
 
-> Схема «статусы занятия · 5 состояний» — в исходном документе «Мини-CRM: сценарии и MVP».
+> Scheme "Occupation Status · 5 states" - in the source document "Mini CRM: Scenarios and MVP".
 
-«Прошло» и «Не пришёл» можно переключать между собой и снять отметку совсем; «Вернуть» работает только для занятий сегодня и позже. Статус участия (пришёл / не пришёл / отменил) и флаг «списывается» хранятся у человека в занятии — на них опираются оплаты (сценарий 4) и группы (сценарий 7).
+"Past" and "Didn't Come" can be switched between each other and removed altogether; "Return" only works for classes today and later. Participation status (came / didn’t come / canceled) and the flag “write” are stored by the person in the lesson – they are based on fees (scenario 4) and groups (scenario 7).
 
 ## Edge cases
 
-| Где | Ситуация | Решение |
+| Where | Situation | Resolution |
 | --- | --- | --- |
-| Серия | Серия «после 10 занятий», часть отменена | Отменённые не считаются: серия досоздаёт занятия, пока не наберётся 10 неотменённых. Пропуск периода тоже не съедает счёт |
-| Серия | В форме выбрана дата вторник, а дни — только четверг | Первое занятие — ближайший четверг не раньше даты; строка-итог это показывает |
-| Серия | Дата старта в прошлом | Прошедшие занятия создаются и попадают в «не отмечено»; до 8 недель назад, дальше — ошибка «Дата старта не раньше 8 недель назад» |
-| Серия | «Это и следующие» на первом занятии серии | Не делим серию, а меняем её параметры целиком |
-| Серия | Клиента архивируют, у него есть серии | «У Маши 2 серии и 14 будущих занятий. Завершить серии и удалить будущие занятия?» — без этого архивировать нельзя |
-| Серия | Клиента ставят на паузу | Диалог предлагает «Пропустить период» для всех его серий с датами паузы; можно отказаться |
-| Серия | Услугу серии перенесли в архив | Серия продолжает работать с зафиксированными ценой и длительностью; в новых формах услуги нет |
-| Перенос | Перенесли занятие на день, когда у той же серии уже есть занятие | Разрешено, предупреждение о пересечении показывается как обычно |
-| Перенос | Перенос в прошлое (фактически занимались вчера) | Разрешено; занятие попадает в «не отмечено» |
-| Отметка | Нажали «Прошло» до начала занятия | Кнопки «Прошло / Не пришёл» появляются с момента начала занятия; до него — только через «…» с подтверждением |
-| Отметка | Ошиблись отметкой | «Изменить отметку» переключает «прошло ↔ не пришёл» или возвращает в «не отмечено»; в ленте — событие смены отметки |
-| Отметка | «Не пришёл» — списывать ли | По умолчанию да (как в решениях MVP); в карточке занятия переключатель «не списывать» |
-| Отмена | Вернуть отменённое прошедшее занятие | Нельзя — чтобы не сломать историю; можно создать новое разовое |
-| Отмена | Вернуть занятие, отменённое через «Пропустить период» | Разрешено для одного; для всех — «Снять перерыв» |
-| Время | Специалист сменил часовой пояс в профиле | Уже созданные занятия сохраняют момент во времени; серии дальше генерируют «18:00» уже в новом поясе. Перед сменой — предупреждение |
-| Календарь | Занятие через полночь (23:30–00:30) | В MVP нельзя: конец занятия — не позже 23:59 того же дня |
-| Календарь | Несколько занятий в одно время | Делят ширину колонки; на телефоне списком в том же слоте |
+| Series | "After 10 Classes" series, part cancelled | Cancellations do not count: the series recreates classes until 10 uncancelled are recruited. Skipping a period doesn't eat the bill either. |
+| Series | The date on the form is Tuesday and the days are Thursday only. | The first lesson is the next Thursday not earlier than the date; the final line shows this. |
+| Series | Start date in the past | Past classes are created and fall into "not noted"; up to 8 weeks ago, then the error "Start date is not earlier than 8 weeks ago" |
+| Series | "This and the Next" in the First Class of the Series | We do not divide the series, but change its parameters completely. |
+| Series | The client is archived, he has a series. | Masha has 2 episodes and 14 future classes. To complete the series and delete future classes? – without this you can not archive. |
+| Series | The client is on pause. | Dialogue suggests "skip period" for all of its series with pause dates; you can opt out |
+| Series | The service of the series moved to the archive | The series continues to work with fixed price and duration; in the new forms of service there is no |
+| Rescheduling | Rescheduled for the day when the same series already has a lesson | Allowed, the intersection warning is displayed as usual |
+| Rescheduling | Transfer to the past (actually done yesterday) | Allowed; class falls into "not noted" |
+| A mark. | Click "Past" before class begins | “Past/Not Come” buttons appear from the beginning of the class; before it – only through “...” with confirmation. |
+| A mark. | Wrong mark. | “Change the mark” switches “went   did not come” or returns to “not noted”; in the timeline – the event of changing the mark |
+| A mark. | "I didn't come" - write off | By default yes (as in MVP solutions); in the lesson details, the “do not write off” switch |
+| Cancellation | Return the cancelled past class | It is impossible not to break history; it is possible to create a new one-off. |
+| Cancellation | Return an activity canceled through “Skipping a Period” | Allowed for one; for all - "Take a break" |
+| Time. | The specialist changed the time zone in the profile | Already created classes save the moment in time; the series further generate "18:00" in the new belt. Before the shift - a warning |
+| Calendar | Class through midnight (23:30-00:30) | MVP is not allowed: the end of the class is no later than 23:59 of the same day |
+| Calendar | Multiple classes at the same time | Divide the width of the column; on the phone a list in the same slot |
 
-## Задание для агента
+## Implementation notes for agents
 
-Предполагается, что сценарии 1–2 реализованы. Порядок: схема данных → функция генерации серий с юнит-тестами → блоки A–H. Генерация — самое хрупкое место всего продукта: её тесты пишутся до интерфейса.
+Scenarios 1-2 are expected to be implemented. Order: → data schema function of generation of series with unit tests → blocks A–H. Generation is the most fragile part of the whole product: its tests are written before the interface.
 
-### Модель данных сценария 3
+### Scenario data model 3
 
 **`lesson_series`**
 
 - `id` · `user_id` · `client_id` · `service_id`
-- `slots` jsonb — массив `{"weekday":2,"time":"18:00"}`, 1–7 элементов, дни не повторяются; время — локальное в часовом поясе специалиста
+- `slots` jsonb - `{"weekday":2,"time":"18:00"}` array, 1-7 elements, days do not repeat; time - local in the specialist time zone
 - `duration_min` · `price_kopecks` · `location` text, nullable, ≤ 300
 - `starts_on` date · `ends_on` date, nullable · `max_count` int, nullable, 1–200 · `generated_until` date
 - `status` enum: `active` | `ended` · `created_at`, `updated_at`
 
-**`series_skips`** — перерывы
+**`series_skips`**- breaks
 
 - `id` · `series_id` · `from_date` date · `to_date` date, ≥ `from_date` · `created_at`
 
 **`lessons`**
 
-- `id` · `user_id` · `series_id`, nullable · `slot_start` timestamptz, nullable — исходный слот серии, не меняется при переносе; уникальность (`series_id`, `slot_start`)
+- `id` · `user_id` · `series_id`, nullable · `slot_start` timestamptz, nullable – the original slot of the series, does not change during transfer; uniqueness (`series_id`, `slot_start`)
 - `service_id` · `starts_at` timestamptz · `duration_min` · `price_kopecks` · `location`
 - `status` enum: `scheduled` | `confirmed` | `done` | `cancelled`
-- `detached` bool, default false — «изменено вручную», исключает из массовых изменений серии
+- `detached` bool, default false - "manually modified", excludes from the mass changes of the series
 - `cancelled_by` enum: `client` | `specialist`, nullable · `cancel_kind` enum: `manual` | `break`, nullable · `cancel_reason` text, nullable
-- `created_at`, `updated_at` · индекс (`user_id`, `starts_at`)
+- `created_at`, `updated_at` · Index (`user_id`, `starts_at`)
 
-**`lesson_participants`** — у индивидуального занятия ровно одна строка; группы (сценарий 7) и оплаты (сценарий 4) опираются на неё
+**`lesson_participants`** — an individual lesson has exactly one row. Group lessons (Scenario 7) and payments (Scenario 4) build on it.
 
-- `id` · `lesson_id` · `client_id` · уникальность (`lesson_id`, `client_id`)
+- `id` · `lesson_id` · `client_id` · Uniqueness (`lesson_id`, `client_id`)
 - `attendance` enum: `expected` | `attended` | `no_show` | `cancelled`
-- `billable` bool — идёт ли в оплату / списание · `price_kopecks` — копия цены занятия на момент создания
+- `billable` bool – is it paid / written off · `price_kopecks` – a copy of the lesson price at the time of creation
 
-**`lesson_changes`** — история для ленты клиента
+**`lesson_changes`**- a story for the client tape
 
 - `id` · `lesson_id` · `client_id` · `type` enum: `rescheduled` | `cancelled` | `restored` | `marked` | `unmarked` | `confirmed` | `unconfirmed` | `edited` · `from` jsonb · `to` jsonb · `created_at`
 
-Изменения в общих функциях сценария 2: `hasHistory(client)` = есть хотя бы одно участие в занятии любого статуса.
+Changes in the general features of the scenario 2: `hasHistory(client)` = there is at least one participation in any status.
 
-### Генерация серий
+### Generating recurring lessons
 
-Чистая функция `planSeriesSlots(series, skips, timezone, existingSlotStarts, untilDate)` → список новых `slot_start`. Правила:
+The pure function `planSeriesSlots(series, skips, timezone, existingSlotStarts, untilDate)` returns a list of new `slot_start` values. It follows these rules.
 
-1. Перебирает дни от max(`starts_on`, `generated_until` + 1) до min(`untilDate`, `ends_on`).
-2. Для дня, чей день недели есть в `slots`, строит локальное время и переводит в UTC по `timezone`.
-3. Пропускает дни внутри `series_skips` и слоты из `existingSlotStarts`.
-4. Если задан `max_count` — останавливается, когда неотменённых занятий серии станет `max_count`.
+1. Iterate from max(`starts_on`, `generated_until` + 1) to min(`untilDate`, `ends_on`).
+2. For each day with a matching weekday in `slots`, construct the local time and convert it to UTC using `timezone`.
+3. Skip days covered by `series_skips` and start times in `existingSlotStarts`.
+4. If `max_count` is set, stop when the series has `max_count` non-canceled lessons.
 
-Обёртка создаёт занятия и участия в одной транзакции и обновляет `generated_until`; горизонт — сегодня + 56 дней в поясе специалиста. Фоновая задача раз в сутки проходит по всем `active` сериям; серия, у которой `ends_on` в прошлом или набран `max_count`, переводится в `ended`.
+The wrapper creates lessons and participant rows in one transaction and updates `generated_until`. The horizon is today plus 56 days in the specialist’s time zone. A daily background job processes all `active` series. If `ends_on` is in the past or the series reaches `max_count`, set it to `ended`.
 
-Юнит-тесты минимум: вт/чт 18:00 на 8 недель (16 слотов); разное время по дням; `ends_on`; `max_count` = 10 при 2 отменённых; перерыв 30.12–08.01; повторный запуск не создаёт дублей; пояса `Europe/Moscow` и `Asia/Yekaterinburg` дают разный UTC.
+Cover at least these cases in unit tests: Tue/Thu at 18:00 for eight weeks (16 slots), different times by weekday, `ends_on`, `max_count` = 10 with two cancellations, a break from December 30 through January 8, repeat runs without duplicates, and different UTC times for `Europe/Moscow` and `Asia/Yekaterinburg`.
 
-### Маршруты
+### Routes
 
-| Маршрут | Экран |
+| Route. | Screen. |
 | --- | --- |
-| `/calendar?view=week&date=2026-12-07` | Календарь; `view` = `week` \| `day` |
-| `/calendar?…&lesson=<id>` | Открытая карточка занятия (можно дать ссылку) |
-| модалки | Создание занятия · Перенос · Отмена · Редактирование · Изменить расписание · Пропустить период · Завершить серию |
+| `/calendar?view=week&date=2026-12-07` | Calendar; `view` = `week` \| `day` |
+| `/calendar?…&lesson=<id>` | Open lesson details (you can give a link) |
+| modal | Creating a Class · Moving · Cancel · Editing · Modify Schedule · Skip a Period · Finish a Series |
 
-### Критерии приёмки
+### Acceptance criteria
 
-#### A. Создание
+#### A. Creation
 
-- **AC-3.1** Форма открывается из четырёх мест («+ Создать», пустой слот, «Занятие» и «Назначить расписание» в карточке клиента) с предзаполнением из раздела «Создание занятия». Флаги, скрывавшие эти кнопки в сценарии 2, включены.
-- **AC-3.2** В выборе клиента — только `active` и `paused`. «+ Новый клиент «запрос»» создаёт клиента по правилам AC-2.2 и выбирает его, форма не закрывается.
-- **AC-3.3** В выборе услуги — неархивные `individual`. Смена услуги переписывает длительность и цену, только если пользователь их не менял.
-- **AC-3.4** Проверки: длительность 5–480; цена ≥ 0; занятие заканчивается не позже 23:59 того же дня; дата не раньше 8 недель назад; «Где» ≤ 300 символов.
-- **AC-3.5** Разовое занятие создаёт `lessons` (`scheduled`) и одну `lesson_participants` (`expected`, `billable` = true, цена скопирована).
-- **AC-3.6** Пересечение с неотменёнными занятиями показывается предупреждением и не блокирует сохранение; для серии — число пересечений на горизонте 8 недель и раскрывающийся список.
-- **AC-3.7** После сохранения — тост и переход календаря на неделю первого занятия. Повтор запроса не создаёт дублей (ключ идемпотентности).
+- **AC-3.1** The form opens from four places ("+ Create", an empty slot, "Occupation" and "Appoint Schedule" in the client record) with a prefill from the section "Creating a Class". The flags that hid those buttons in Scenario 2 are included.
+- **AC-3.2** In the choice of the client - only `active` and `paused`. A new client “request” creates a client according to the rules of AC-2.2 and selects it, the form is not closed.
+- **AC-3.3** In the choice of service - non-archival `individual`. Changing the service rewrites the duration and price only if the user has not changed them.
+- **AC-3.4** Checks: duration 5-480; price ≥ 0; class ends no later than 23:59 of the same day; date no earlier than 8 weeks ago; "Where" ≤ 300 characters.
+- **AC-3.5** A one-off lesson creates one row in `lessons` (`scheduled`) and one in `lesson_participants` (`expected`, `billable` = true, with the price copied).
+- **AC-3.6** Intersection with uncancelled classes is shown with a warning and does not block saving; for the series, the number of intersections on the horizon of 8 weeks and the drop-down list.
+- **AC-3.7** After saving - toast and switch calendar for the week of the first class. Repeating the query does not create duplicates (idempotence key).
 
-#### B. Серии
+#### B. Series
 
-- **AC-3.8** «Повторять»: чипсы дней (день выбранной даты отмечен), одно время или «Разное время по дням», окончание «Никогда / Дата / После N», строка-итог обновляется при каждом изменении.
-- **AC-3.9** Сохранение создаёт `lesson_series` и занятия до горизонта (по правилам «Генерация серий»); дата старта в прошлом создаёт прошедшие занятия в `scheduled`.
-- **AC-3.10** Фоновая задача ежедневно досоздаёт занятия и закрывает закончившиеся серии; два запуска подряд не создают дублей.
+- **AC-3.8** "Repeat": Day chips (day of selected date marked), one time or "Different time by day", ending "Never / Date / After N", the final line is updated with each change.
+- **AC-3.9** Saving creates `lesson_series` and generates lessons through the horizon using the recurring lesson rules. A past start date creates past lessons with status `scheduled`.
+- **AC-3.10** The daily background job adds due lessons and closes completed series. Two consecutive runs produce no duplicate lessons.
 
-#### C. Изменение серии
+#### C. Modification of series
 
-- **AC-3.11** «Только это занятие» меняет одно занятие и ставит `detached` = true.
-- **AC-3.12** «Это и следующие» от даты D: старая серия получает `ends_on` = D − 1; создаётся новая с новыми параметрами и `starts_on` = D; занятия старой серии с датой ≥ D, `detached` = false и статусом `scheduled` или `confirmed` удаляются и заменяются сгенерированными; остальные не меняются. Тост: «Изменено N, оставлено без изменений M».
-- **AC-3.13** Если D — дата первого занятия серии, серия не делится: меняются её параметры по тем же правилам замены занятий.
-- **AC-3.14** «Пропустить период» создаёт `series_skips`; занятия серии в периоде со статусом `scheduled`/`confirmed` → `cancelled`, `cancelled_by` = `specialist`, `cancel_kind` = `break`, участие `cancelled`, `billable` = false. «Снять перерыв» удаляет `series_skips`, возвращает в `scheduled` занятия с `cancel_kind` = `break` и датой ≥ сегодня и досоздаёт недостающие.
-- **AC-3.15** «Завершить серию» с даты D: `ends_on` = D − 1; занятия с датой ≥ D и статусом `scheduled`/`confirmed` удаляются после подтверждения с их количеством; если D ≤ сегодня — `status` = `ended`.
-- **AC-3.16** «Изменить расписание» спрашивает дату и работает как AC-3.12 от первого занятия серии после этой даты.
+- **AC-3.11** “This lesson only” updates one lesson and sets `detached` to true.
+- **AC-3.12** "This and the following" from date D: the old series gets `ends_on` = D − 1; a new one with new parameters and `starts_on` = D is created; the classes of the old series with the date ≥ D, `detached` = false and the status of `scheduled` or `confirmed` are deleted and replaced by the generated ones; the rest do not change. Toast: "Modified N, left unchanged M."
+- **AC-3.13** If D is the date of the first class of the series, the series is not divided: its parameters change according to the same rules for replacing classes.
+- **AC-3.14** “Skip a period” creates `series_skips`. For lessons in that period, change `scheduled` or `confirmed` to `cancelled`, set `cancelled_by` to `specialist` and `cancel_kind` to `break`, mark participation `cancelled`, and set `billable` to false. “Remove break” deletes `series_skips`, restores to `scheduled` the lessons with `cancel_kind` = `break` and a date on or after today, and generates any missing lessons.
+- **AC-3.15** "Complete the series" from date D: `ends_on` = D − 1; classes with date ≥ D and status `scheduled` / `confirmed` are deleted after confirmation with their number; if D ≤ today - `status` = `ended`.
+- **AC-3.16** "Change Schedule" asks for a date and runs as AC-3.12 from the first class of the series after that date.
 
-#### D. Календарь
+#### D. Calendar
 
-- **AC-3.17** Виды «неделя» и «день»; без `view` в адресе — «день» при ширине меньше 768 px, иначе «неделя». Вид и дата живут в адресе; «Сегодня» и стрелки меняют период.
-- **AC-3.18** Диапазон часов сетки — по правилу из раздела «Календарь»; нерабочие часы — фоном; линия текущего времени на сегодняшнем дне.
-- **AC-3.19** Блок занятия отражает состояние из таблицы состояний, прошедшие неотмеченные выделены; занятия из серии — с иконкой повтора. Отменённые скрыты, пока не включён «Показывать отменённые».
-- **AC-3.20** Пересекающиеся занятия делят ширину колонки и не накладываются.
-- **AC-3.21** Клик по пустому месту открывает форму с началом получасового слота; клик по блоку — карточку занятия (`lesson` в адресе).
-- **AC-3.22** Неделя с 60 занятиями загружается одним запросом и рисуется без заметных задержек.
+- **AC-3.17** Types of "week" and "day"; without `view` in the address - "day" at a width of less than 768 px, otherwise "week". View and date live in the address; "Today" and arrows change the period.
+- **AC-3.18** Grid clock range - according to the rule from the "Calendar" section; non-working hours - in the background; current time line on the present day.
+- **AC-3.19** The class block reflects the state from the table of states, past unmarked highlighted; classes from the series - with a repeat icon. Cancellations are hidden until "Show Uncancelled" is turned on.
+- **AC-3.20** Overlapping lessons share the width of their column and are shown side by side.
+- **AC-3.21** Click on the empty space opens the form with the beginning of the half-hour slot; click on the block - the lesson details (`lesson` in the address).
+- **AC-3.22** Week with 60 classes is loaded with one request and drawn without noticeable delays.
 
-#### E. Карточка занятия и отметки
+#### E. Class card and grades
 
-- **AC-3.23** Карточка показывает данные занятия, строку серии и действия из таблицы «Когда / Действия». «Где» с URL — кликабельная ссылка (только `http`/`https`) и кнопка «Скопировать».
-- **AC-3.24** Открытые напоминания клиента показываются в ближайшем неотмеченном занятии и в текущем (идущем сейчас); галочка закрывает их как в AC-2.27.
-- **AC-3.25** «Прошло»: занятие `done`, участие `attended`, `billable` = true. «Не пришёл»: занятие `done`, участие `no_show`, `billable` = true с переключателем «не списывать». Кнопки видны с `starts_at`; раньше — только через меню с подтверждением. Пишется `lesson_changes` (`marked`).
-- **AC-3.26** После отметки появляется поле «Что прошли, что задали» → `notes` с `lesson_id`; заметка видна в карточке занятия и в ленте клиента под строкой занятия; там же можно поставить флажок «Напомнить перед следующим занятием».
-- **AC-3.27** «Изменить отметку»: «прошло ↔ не пришёл» или «снять отметку» (занятие → `scheduled`, участие → `expected`); пишется `lesson_changes`.
-- **AC-3.28** «Подтвердить» → `confirmed`, «Снять подтверждение» → `scheduled`; оба пишут `lesson_changes`.
-- **AC-3.29** «Редактировать» (услуга, длительность, цена, «Где»): для занятия из серии — с вопросом «Только это / Это и следующие» (AC-3.11–3.13). Смена цены обновляет `price_kopecks` участия, если занятие ещё не оплачено (правило оплаченных — сценарий 4).
-- **AC-3.30** «Удалить» доступно только для разового занятия со статусом `scheduled`/`confirmed`, с подтверждением; у занятия серии пункта нет.
+- The **AC-3.23** Card shows class data, series string and actions from the When/Actions table. “Where” from the URL is the clickable link (`http`/`https` only) and the Copy button.
+- **AC-3.24** The client’s open reminders are displayed in the next unmarked class and in the current one; the tick closes them as in AC-2.27.
+- **AC-3.25** "Past": `done` class, `attended` participation, `billable` = true. “Not coming”: `done` class, `no_show` participation, `billable` = true with the “do not write off” switch. The buttons are visible from `starts_at`; previously only through the confirmation menu. Written by `lesson_changes` (`marked`).
+- **AC-3.26** After attendance is marked, show a “What we covered and assigned” field and save it in `notes` with `lesson_id`. Show the note in the lesson details and in the client timeline below that lesson. Offer “Remind me before the next lesson” in the same place.
+- **AC-3.27** "Change the mark": "Not come" or "Remove the mark" (→ `scheduled`, → `expected`); spelled `lesson_changes`.
+- **AC-3.28** "Confirm" → `confirmed`, "Remove Confirmation" → `scheduled`; both write `lesson_changes`.
+- **AC-3.29** "Edit" (service, duration, price, "Where"): for a class from the series - with the question "Only this / This and the following" (AC-3.11-3.13). The price change updates the `price_kopecks` participation if the class is not yet paid (Payment Rule – Scenario 4).
+- **AC-3.30** "Delete" is available only for a one-time class with the status of `scheduled`/`confirmed`, with confirmation; the class series item is not.
 
-#### F. Перенос и отмена
+#### F. Deferral and cancellation
 
-- **AC-3.31** Перенос: новые дата, время, длительность с проверками AC-3.4 и предупреждением о пересечении; для серии — выбор охвата. Изменяется `starts_at` того же занятия (не новая запись), `confirmed` → `scheduled`, пишется `lesson_changes` (`rescheduled`, from/to).
-- **AC-3.32** Отмена: «Кто отменил» обязателен; «Списать как проведённое» доступен только для «Клиент», по умолчанию выключен. Результат: занятие `cancelled` (+ `cancelled_by`, `cancel_kind` = `manual`, причина), участие `cancelled`, `billable` = значение переключателя.
-- **AC-3.33** Отмена «Это и следующие»: это занятие отменяется по AC-3.32, серия завершается со следующего дня по AC-3.15.
-- **AC-3.34** «Вернуть» доступно для отменённых с датой ≥ сегодня: занятие `scheduled`, участие `expected`, `billable` = true, поля отмены очищены, `lesson_changes` (`restored`). Для прошедших — пункта нет.
-- **AC-3.35** У отменённого клиентом занятия можно изменить «списать / не списывать» в карточке занятия.
+- **AC-3.31** Rescheduling accepts a new date, time, and duration, runs the AC-3.4 checks, and warns about overlaps. For a series, offer a scope choice. Update `starts_at` on the existing lesson, change `confirmed` to `scheduled`, and record `lesson_changes` (`rescheduled`, from/to).
+- **AC-3.32** Cancellation: "Who canceled" is mandatory; "Write off as conducted" is only available for "Customer", by default turned off. Result: `cancelled` (+ `cancelled_by`, `cancel_kind` = `manual`, cause), `cancelled` participation, `billable` = switch value.
+- **AC-3.33** With “This and following lessons”, cancel the current lesson according to AC-3.32 and end the series from the next day according to AC-3.15.
+- **AC-3.34** Offer “Restore” for canceled lessons dated today or later. Set the lesson to `scheduled` and participation to `expected`, set `billable` to true, clear cancellation fields, and record `lesson_changes` (`restored`). Hide this action for past lessons.
+- **AC-3.35** Cancelled by the client class can be changed to "write / do not write off" in the lesson details.
 
-#### G. Связь с карточкой клиента
+#### G. Communication with the client record
 
-- **AC-3.36** Лента клиента: занятия (одна строка: дата · услуга и длительность · статус) с датой ≤ сегодня, события `lesson_changes` и заметки к занятию под строкой. Фильтр «Занятия» показывает только их. Будущие занятия в ленту не попадают.
-- **AC-3.37** Сводка клиента показывает ближайшее занятие и по строке на каждую активную серию («вт, чт 18:00») с меню действий серии; без занятий — кнопка «Назначить расписание».
-- **AC-3.38** Архивация клиента с активными сериями или будущими занятиями требует подтвердить их завершение (AC-3.15 с сегодняшней даты и удаление будущих разовых). Пауза предлагает «Пропустить период» для всех серий клиента, можно отказаться.
+- **AC-3.36** Client Tape: Classes (one line: Date · Service and Duration · Status) with ≤ date today, `lesson_changes` events and lesson notes below the line. The "Occupation" filter only shows them. Future classes are not included in the timeline.
+- **AC-3.37** Client summary shows the nearest lesson and on the line for each active series (“Watt, 18:00”) from the action menu of the series; without classes – the “Appoint a schedule” button.
+- **AC-3.38** Customer archiving with active series or future classes requires confirmation of their completion (AC-3.15 from today and deletion of future one-time ones). A pause suggests a "skip period" for all client series, you can opt out.
 
-#### H. Доступ и время
+#### H. Access and time
 
-- **AC-3.39** Все запросы к занятиям, сериям и перерывам фильтруются по `user_id`; чужой `id` → 404. Есть тест.
-- **AC-3.40** Время в базе — UTC, в интерфейсе — в поясе специалиста. Смена пояса в профиле предупреждает: созданные занятия останутся в тот же момент, серии продолжат создавать занятия по локальному времени нового пояса.
+- **AC-3.39** All requests for classes, series and breaks are filtered by `user_id`; an alien `id` → 404. There's a test.
+- **AC-3.40** Store timestamps in UTC and display times in the specialist’s time zone. When changing the profile time zone, warn that existing lessons keep the same instant and series will generate future lessons at their local time in the new zone.
 
-### Вне рамок сценария 3
+### Outside of scenario 3
 
-- Перетаскивание в календаре (P1).
-- Групповые занятия — сценарий 7; онлайн-запись — сценарий 8.
-- Оплаты, долги и списание с пакетов — сценарий 4; здесь только флаг `billable`.
-- Шаблоны сообщений о записи, переносе и отмене — сценарий 6.
-- Часовой пояс клиента, синхронизация с Google/Яндекс Календарём, занятия через полночь.
-- Повтор «раз в две недели» — открытый вопрос.
+- Drag in Calendar (P1).
+- Group classes - Scenario 7; online recording - Scenario 8.
+- Payments, debts, and package debits are Scenario 4; only the `billable` flag.
+- Recording, postponement and cancellation message templates - Scenario 6.
+- Customer time zone, synchronization with Google/Yandex Calendar, classes through midnight.
+- Repeating “once every two weeks” is an open question.

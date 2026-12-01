@@ -1,171 +1,171 @@
-# Сценарий 5 — главная и «Закрыть день»
+# Scenario 5 – “Close the Day”
 
-Цель — открыть приложение и за 5 секунд понять, что сегодня, кто должен и что требует внимания, а в конце дня отметить все уроки и оплаты за одну минуту.
+The goal is to open the app and in 5 seconds understand what today, who should and what needs attention, and at the end of the day mark all the lessons and payment in one minute.
 
-## Решения
+## Decisions
 
-| Вопрос | Решение |
+| Question | Resolution |
 | --- | --- |
-| Платформа | Сначала десктоп-веб. Адаптив и мобильная версия — отдельным спринтом после экранов MVP |
-| Структура главной | Меню слева; сверху статистика; по центру «Сегодня» с лентой недели; ниже «Требует внимания» |
-| Статистика | Четыре плитки: получено за месяц, должны, уроки на неделе, активные клиенты. Клик ведёт в раздел |
-| Новый пользователь | Пока нет уроков — вместо блоков чек-лист онбординга |
-| Закрыть день | Список сегодняшних уроков без отметки, у всех по умолчанию «Прошло»; правятся исключения, одна кнопка «Готово», затем итог |
-| Оплата при закрытии | В строке урока переключатель «Оплатил», сумма подставлена из цены урока |
-| Когда видна кнопка | После окончания последнего урока дня; до этого — в меню «…» |
-| Прошлые неотмеченные уроки | Копятся в «Требует внимания», закрываются пачкой |
-| Автоотметка | Нет. Вечером напоминание в Telegram, по умолчанию в 21:00; отправка — сценарий 6 |
+| Platform | First, the desktop web. Adaptive and mobile version – a separate sprint after MVP screens |
+| Structure major | Menu left; top statistics; center "Today" with the timeline of the week; below "Requires attention" |
+| Statistics | Four tiles: received in a month, must, lessons in a week, active customers. Click leads to section |
+| New user | No lessons yet - instead of blocks checklist onboarding |
+| Close the day | A list of today's lessons without a mark, all by default "Past"; exceptions are correct, one "Done" button, then the result |
+| Payment at closing | In the lesson line, the “Payed” switch, the amount is substituted from the lesson price |
+| When the button is visible | After the end of the last lesson of the day; before that - in the menu "..." |
+| Past unlearned lessons | They are in need of attention, they are closed with a pack. |
+| Automark | Nope. In the evening reminder in Telegram, by default at 21:00; sending - scenario 6 |
 
-## Схема главной
+## Home dashboard layout
 
-> Схема «главная на десктопе · 4 зоны» — в исходном документе «Мини-CRM: сценарии и MVP».
+> The scheme “main on the desktop · 4 zones” – in the original document “Mini CRM: Scenarios and MVP”.
 
-Цифры на схеме — пример. Ширина рабочей области рассчитана на экраны от 1280 px, на 1024 px всё помещается без горизонтальной прокрутки.
+The numbers on the diagram are an example. The width of the workspace is designed for screens from 1280 px, at 1024 px everything fits without horizontal scrolling.
 
-## Статистика
+## Statistics
 
-Четыре плитки в ряд, у каждой название, крупная цифра и короткая подпись:
+Four tiles in a row, each with a name, a large digit and a short signature:
 
-1. **Получено за месяц** — оплаты минус возвраты с 1-го числа. Подпись: «в ноябре 61 000 ₽». Клик — «Оплаты → Итоги».
-2. **Должны** — общий долг. Подпись: «7 клиентов». Клик — «Оплаты → Должники».
-3. **Уроки на неделе** — «12 из 18»: проведено из всех уроков текущей недели (пн–вс). Клик — календарь.
-4. **Активные клиенты** — не в архиве и с уроком за последние 30 дней или в будущем. Клик — список клиентов.
+1. **Received this month** — payments minus refunds since the first day of the month. Show the prior month below, e.g. “₽61,000 in November”. Open Payments → Summary on click.
+2. **Total owed** — the outstanding balance across clients. Show a caption such as “7 clients”. Open Payments → Debtors on click.
+3. **Week Lessons**– “12 of 18”: conducted from all lessons of the current week (Mon-Sun). Click, calendar.
+4. **Active clients of**are not in the archive and with a lesson in the last 30 days or in the future. Click is a list of customers.
 
-## Сегодня
+## Today.
 
-- Заголовок «Сегодня, вторник 1 декабря», справа кнопки «Закрыть день» (когда доступна) и «+ Урок».
-- **Лента недели** — 7 дней текущей недели с числом уроков; сегодня выделено. Клик по дню показывает его уроки в этом же блоке, кнопка «Сегодня» возвращает назад. Стрелки листают недели, ссылка «Открыть календарь» ведёт в полный календарь.
-- **Уроки дня** по времени: время, клиент, услуга, бейдж статуса. У отмеченного урока — значок оплаты: оплачен, долг или «из пакета».
-- **Быстрые действия** у неотмеченного урока, который уже начался: «Прошло», «Неявка», «Отменить». Первые два отмечают сразу и показывают тост с «Отменить» на 5 секунд; «Отменить» открывает модалку отмены из сценария 3.
-- У будущих уроков быстрых действий нет — перенос и отмена через карточку занятия.
-- Клик по строке открывает карточку занятия (сценарий 3).
-- Пустой день: «Сегодня уроков нет» и кнопка «Поставить урок».
+- The headline is “Today, Tuesday, December 1st”, on the right of the buttons “Close the day” (when available) and “+ Lesson”.
+- **Week strip** — show all seven days of the current week with lesson counts and highlight today. Clicking a day shows its lessons in the same section. “Today” returns to the current day. Arrows move between weeks, and “Open calendar” opens the full calendar.
+- **Lessons of the day**on time: time, client, service, status badge. The lesson marked has a payment icon: paid, debt or "out of the package".
+- **Quick action**at an unmarked lesson that has already begun: "Past", "No Appearance", "Cancel". The first two mark immediately and show a toast with "Cancel" for 5 seconds; "Cancel" opens the cancellation modal from scenario 3.
+- Future lessons have no quick action - transfer and cancel through the lesson details.
+- Clicking on the line opens the lesson details (Scenario 3).
+- Empty day: “Today there are no lessons” and the button “Set a lesson”.
 
-## Требует внимания
+## Needs attention
 
-Три группы, каждая скрыта, если пуста. Если пусто всё — вместо блока строка «Всё в порядке».
+Three groups, each hidden if empty. If everything is empty, instead of a block, the line “Everything is fine.”
 
-1. **Уроки без отметки** — прошедшие уроки прошлых дней, которые никто не отметил. Число и кнопка «Закрыть» — открывает экран закрытия со всеми такими уроками, сгруппированными по дням.
-2. **Должники** — пять самых больших долгов, ссылка «Все должники».
-3. **Пакеты заканчиваются** — осталось 1 занятие или 3 дня и меньше; кнопка «Продать новый».
+1. **Unmarked lessons** lists past lessons from earlier days with no attendance recorded. Show the count and a “Close” button that opens the day-closing screen with the lessons grouped by day.
+2. **Debtors**- the five largest debts, the link "All debtors".
+3. **Packages end with**– 1 lesson or 3 days or less is left; the “Sell New” button.
 
-В каждой группе до 5 строк, дальше ссылка на полный список.
+In each group up to 5 lines, then a link to the full list.
 
-## Закрыть день
+## Close the day
 
-1. Кнопка «Закрыть день» открывает боковую панель «Закрыть день — 1 декабря».
-2. В ней строки сегодняшних уроков без отметки: время, клиент, услуга и переключатель исхода **Прошло / Неявка / Отмена**, по умолчанию «Прошло».
-3. Справа в строке переключатель **«Оплатил»** и сумма, подставленная из цены урока; способ оплаты — последний использованный. Если урок спишется из пакета, вместо переключателя подпись «из пакета, осталось 3». Если аванс клиента покрывает урок — переключатель выключен и подпись «спишется с аванса».
-4. При «Неявке» флаг «оплачиваемый» ставится по настройке из сценария 4, его можно переключить. При «Отмене» нужно выбрать: «клиент отменил заранее», «клиент отменил поздно», «отменил я». Оплачиваемой может быть только поздняя отмена клиентом — по настройке.
-5. Уже отмеченные сегодня уроки свёрнуты в строку «Уже отмечено: 2».
-6. «Готово» применяет всё разом. Итог: «Проведено 5 · неявка 1 · начислено 9 000 ₽ · получено 4 000 ₽» и кнопка «На главную». Ошибку в отдельном уроке потом можно исправить в его карточке.
+1. The “Close the Day” button opens the “Close the Day – December 1” sidebar.
+2. It features today’s unmarked lessons: time, client, service and **outcome switch Past/No-Show/Cancel**, default “Past.”
+3. On the right, show the **“Paid”** switch, prefill the amount from the lesson price, and select the last payment method used. For a lesson covered by a package, show “From package · 3 remaining” in place of the switch. If the client’s prepaid credit covers the lesson, leave the switch off and show “Uses prepaid credit”.
+4. When “No Appearance”, the “paid” flag is set up from scenario 4, it can be switched. When "Cancel" you need to choose: "Cancel customer in advance", "Cancel customer late", "Cancel I". Payable can only be a late cancellation by the client - by setting up.
+5. Collapse lessons already marked today into a row such as “Already marked: 2”.
+6. "Ready" applies everything at once. Bottom line: “A 5 · No Appearance 1 · Accrued 9,000 ₽ · Received 4,000 ₽” and the “Main” button. An error in a separate lesson can then be corrected in his card.
 
-Для прошлых неотмеченных уроков открывается тот же экран, но уроки сгруппированы по дням, старые дни свёрнуты, у каждой группы есть «Все прошли».
+For past unmarked lessons, the same screen opens, but the lessons are grouped by day, the old days are curled up, each group has “Everyone is gone.”
 
-**Напоминание.** В настройках уведомлений — «Напоминать закрыть день» (включено) и время (21:00). Напоминание уходит раз в день, только если сегодня остались уроки без отметки и Telegram подключён. Сам текст и отправка — сценарий 6.
+**Reminder.**In the notification settings - "Reminder to close the day" (on) and time (21:00). A reminder goes away once a day, only if today there are lessons without a mark and Telegram is connected. The text itself and the sending is scenario 6.
 
-## Новый пользователь
+## New user
 
-Пока в кабинете нет ни одного урока, вместо статистики и блоков на главной чек-лист из онбординга: «Добавить клиента», «Поставить первый урок», «Подключить Telegram» (можно пропустить). Пункты отмечаются сами, когда действие выполнено. После первого урока главная переходит в обычный вид.
+While there is not a single lesson in the office, instead of statistics and blocks on the main checklist from onboarding: “Add a client”, “Put the first lesson”, “Connect Telegram” (you can skip). Items are marked themselves when the action is performed. After the first lesson, the main one goes into the usual form.
 
 ## Edge cases
 
-| Ситуация | Поведение |
+| Situation | Behavior |
 | --- | --- |
-| Урок идёт прямо сейчас | В «Сегодня» бейдж «идёт»; в закрытие дня не попадает, пока не закончится |
-| Границы дня и недели | По часовому поясу пользователя |
-| Урок добавили задним числом после закрытия дня | Попадает в «Уроки без отметки» |
-| В закрытии выключили «Оплатил» после ввода суммы | Оплата не создаётся |
-| Сумма оплаты больше цены урока | Разрешено, остаток становится авансом |
-| У клиента долг | Под суммой подсказка «долг 4 000 ₽»; можно внести больше цены урока, чтобы закрыть долг |
-| День закрыли дважды (две вкладки, двойной клик) | Повторных списаний и оплат нет: идемпотентность сценария 4 и ключ формы |
-| «Прошло» поставили по ошибке | Исправляется в карточке занятия, списание аннулируется |
-| Месяц не закрывал дни | Экран группирует уроки по дням, старые свёрнуты, «Все прошли» на группу |
-| Нет ни одного урока | Чек-лист нового пользователя |
+| Lesson's on right now. | In Today, the badge “goes”; it does not fall into the closing of the day until it is over. |
+| Boundaries of day and week | By user time zone |
+| Lesson added retroactively after the close of the day | Gets into "Lessons Without a Mark" |
+| In closing turned off “Payed” after entering the amount | Payment is not created. |
+| The amount of payment is more than the lesson price | Allowed, the remainder becomes an advance |
+| A client owes a debt. | Under the sum of the hint "₽ 4,000 debt"; you can deposit more lesson price to close the debt |
+| The day was closed twice (two tabs, double click) | Repeated deductions and no payments: idempotence of scenario 4 and form key |
+| "Past" was put by mistake. | Corrected in the lesson details, the deduction is canceled |
+| The month didn't close the days | The screen groupes lessons by day, the old ones are folded, "Everybody passed" into a group. |
+| There's no lesson. | Checklist of the new user |
 
-## Задание для агентов
+## Implementation notes for agents
 
-Главная собирает данные сценариев 2–4, новых таблиц нет. Основной экран — десктоп от 1280 px; мобильная вёрстка в этот спринт не входит.
+The main one collects 2-4 scenario data, there are no new tables. The main screen is a desktop from 1280 px; mobile layout is not included in this sprint.
 
-### Модель данных
+### Data model
 
-- **`workspace_settings`** — добавить `close_day_reminder_enabled bool default true`, `close_day_reminder_time time default '21:00'`, `close_day_reminder_last_sent_on date null`.
-- **`payments`** — добавить `idempotency_key text null`, unique `(workspace_id, idempotency_key)`.
+- **`workspace_settings`**— add `close_day_reminder_enabled bool default true`, `close_day_reminder_time time default '21:00'`, `close_day_reminder_last_sent_on date null`.
+- **`payments`**- Add `idempotency_key text null`, unique `(workspace_id, idempotency_key)`.
 
-### Логика
+### Logic
 
-- `getDashboard(workspaceId, today, tz)` → `{ stats, weekStrip, dayLessons, attention }`: один загрузчик, запросы параллельно, без кеша.
-- `getUnmarked(range)` — уроки с `ends_at` < сейчас, не отменённые, у участников не отмечена посещаемость.
-- `isCloseDayAvailable(today)` — есть неотмеченные сегодняшние уроки и последний урок дня закончился.
-- `closeDay(items[])` — элемент: `participantId`, исход (`attended`, `no_show`, `cancelled_client_early`, `cancelled_client_late`, `cancelled_me`), `billable?`, `payment? { amount, method, idempotencyKey }`. В одной транзакции: отметка через функции сценария 3, `settleParticipant` из сценария 4, создание оплат. Возвращает итог. При ошибке не применяется ничего.
-- `quickMark(participantId, outcome)` — то же для одной строки с главной.
-- Напоминание: задача раз в 5 минут находит кабинеты, где местное время прошло `close_day_reminder_time`, сегодня есть неотмеченные уроки и `last_sent_on` ≠ сегодня; ставит сообщение в очередь сценария 6 и записывает дату.
+- `getDashboard(workspaceId, today, tz)` → `{ stats, weekStrip, dayLessons, attention }`. Use one loader, query in parallel, and bypass caching.
+- `getUnmarked(range)` returns lessons whose `ends_at` is before now and that have unmarked attendance and have not been canceled.
+- `isCloseDayAvailable(today)` is true if today has unmarked lessons and the last lesson of the day has ended.
+- Each item in `closeDay(items[])` has `participantId`, an outcome (`attended`, `no_show`, `cancelled_client_early`, `cancelled_client_late`, or `cancelled_me`), `billable?`, and `payment? { amount, method, idempotencyKey }`. In one transaction, mark attendance using the Scenario 3 functions, call `settleParticipant` from Scenario 4, and create payments. Return the result. Roll back all changes on failure.
+- `quickMark(participantId, outcome)` applies the same operation to one row from the home dashboard.
+- Every five minutes, the reminder job finds workspaces where local time is past `close_day_reminder_time`, today has unmarked lessons, and `last_sent_on` does not match today. It queues a message using Scenario 6 and records the date.
 
-### Маршруты
+### Routes
 
-| Маршрут | Что |
+| Route. | What? |
 | --- | --- |
-| `/` | Главная |
-| `/close-day?date=YYYY-MM-DD` | Закрытие дня; без `date` — сегодня |
-| `/close-day?scope=overdue` | Все прошлые неотмеченные уроки |
-| `/settings/notifications` | Напоминание закрыть день |
+| `/` | Mainstream |
+| `/close-day?date=YYYY-MM-DD` | Closing of the day; without `date` - today |
+| `/close-day?scope=overdue` | All past unlearned lessons |
+| `/settings/notifications` | Reminder to close the day |
 
 Server actions: `closeDay`, `quickMark`.
 
-### Критерии приёмки
+### Acceptance criteria
 
-#### A. Структура
+#### A. Structure
 
-- AC-5.1 После входа открывается главная: меню слева, 4 плитки сверху, ниже «Сегодня», ниже «Требует внимания».
-- AC-5.2 Вёрстка рассчитана на ширину от 1280 px; на 1024 px нет горизонтальной прокрутки.
-- AC-5.3 Пока нет ни одного урока — чек-лист вместо плиток и блоков; пункты отмечаются автоматически.
+- AC-5.1 After the entrance, the main one opens: the menu on the left, 4 tiles on top, below “Today”, below “Requires attention”.
+- The AC-5.2 layout is designed to be 1280 px wide; there is no horizontal scrolling at 1024 px.
+- AC-5.3 There is no lesson yet – a checklist instead of tiles and blocks; points are marked automatically.
 
-#### B. Статистика
+#### B. Statistics
 
-- AC-5.4 «Получено за месяц» = оплаты с возвратами по `paid_on` с 1-го числа; подпись — сумма прошлого месяца.
-- AC-5.5 «Должны» = сумма отрицательных балансов и число таких клиентов.
-- AC-5.6 «Уроки на неделе» = проведённые / все не отменённые уроки текущей недели пн–вс.
-- AC-5.7 «Активные клиенты» = не в архиве, с уроком за 30 дней или будущим уроком. Каждая плитка ведёт в свой раздел.
+- AC-5.4 “Received this month” totals payments net of refunds by `paid_on` from the first of the month. The caption shows the previous month’s total.
+- AC-5.5 "Must" = the amount of negative balances and the number of such customers.
+- AC-5.6 "Lessons in the week" = lessons held / all uncancelled lessons of the current week Mon-Sun.
+- AC-5.7 "Active Clients" = not in the archive, with a lesson in 30 days or a future lesson. Each tile leads to its own section.
 
-#### C. Сегодня
+#### C. Today.
 
-- AC-5.8 Лента недели показывает число уроков по дням, сегодня выделено, стрелки листают недели, клик по дню меняет список.
-- AC-5.9 Уроки по времени со статусом и значком оплаты.
-- AC-5.10 «Прошло» и «Неявка» доступны только у начавшихся неотмеченных уроков, отмечают сразу, тост с отменой 5 с; «Отменить» открывает модалку сценария 3.
-- AC-5.11 У будущих уроков быстрых действий нет.
-- AC-5.12 Пустой день — «Сегодня уроков нет» и «Поставить урок».
+- AC-5.8 Tape of the week shows the number of lessons by day, today highlighted, arrows flip weeks, clicking on the day changes the list.
+- AC-5.9 Time lessons with status and payment icon.
+- AC-5.10 "Past" and "No Appearance" are available only at the beginning of unmarked lessons, note immediately, the toast with the cancellation of 5 seconds; "Cancel" opens the modal of scenario 3.
+- AC-5.11 There are no quick action lessons in the future.
+- AC-5.12 Empty Day - "There are no lessons today" and "Set a lesson."
 
-#### D. Требует внимания
+#### D. It needs attention.
 
-- AC-5.13 Три группы, до 5 строк в каждой, пустые скрыты; всё пусто — «Всё в порядке».
-- AC-5.14 «Уроки без отметки» → `/close-day?scope=overdue`, уроки сгруппированы по дням.
+- AC-5.13 Three groups, up to 5 lines in each, are empty hidden; everything is empty - "It's all right."
+- AC-5.14 "Lessons without a mark" → `/close-day?scope=overdue`, lessons are grouped by day.
 
-#### E. Закрыть день
+#### E. Closing the day
 
-- AC-5.15 Кнопка видна, когда `isCloseDayAvailable`; при неотмеченных уроках до конца дня — пункт в меню «…»; без неотмеченных — скрыта.
-- AC-5.16 Строки по умолчанию «Прошло»; идущие уроки не показываются.
-- AC-5.17 «Оплатил» включён с суммой `resolvePrice`, если урок не из пакета и аванса не хватает; при пакете — подпись с остатком; при авансе — выключен с подписью.
-- AC-5.18 «Неявка»: флаг «оплачиваемый» по настройке, можно переключить.
-- AC-5.19 «Отмена»: три варианта; оплачиваемым может быть только «клиент отменил поздно» по настройке.
-- AC-5.20 «Готово» применяет всё в одной транзакции; при ошибке ничего не меняется и показывается сообщение.
-- AC-5.21 Итог: число проведённых и неявок, начислено и получено.
-- AC-5.22 Повторная отправка не создаёт дублей списаний и оплат.
-- AC-5.23 Уже отмеченные уроки свёрнуты в одну строку.
-- AC-5.24 Режим прошлых дней: группы по датам, старые свёрнуты, «Все прошли» на группу.
+- AC-5.15 The button is visible when `isCloseDayAvailable`; with unmarked lessons for the rest of the day - the item in the menu "..."; without unmarked - hidden.
+- AC-5.16 Default lines are "Past"; ongoing lessons are not shown.
+- AC-5.17 "Payed" is included with the amount of `resolvePrice`, if the lesson is not from the package and the advance is not enough; when the package is signed with the remainder; when the advance is turned off with the signature.
+- AC-5.18 "No Appearance": Flag "paid" by setting, you can switch.
+- AC-5.19 "Cancel": three options; paid can only be "Cancel customer late" by setting up.
+- AC-5.20 “Done” applies everything in one transaction; nothing changes when an error occurs and a message is displayed.
+- AC-5.21 Outcome: Number of conducted and non-appearances, accrued and received.
+- AC-5.22 Re-submitting does not create duplicate charges and charges.
+- AC-5.23 Collapse lessons already marked into a single row.
+- AC-5.24 Mode of the past days: bands by dates, old folded, "Everyone passed" on the group.
 
-#### F. Напоминание
+#### F. Reminder
 
-- AC-5.25 Настройка: вкл/выкл и время, по умолчанию включено, 21:00.
-- AC-5.26 Не чаще раза в день, только при неотмеченных уроках сегодня и подключённом Telegram.
+- AC-5.25 Setup: On/off and time, default on, 21:00.
+- AC-5.26 No more than once a day, only with unmarked lessons today and connected Telegram.
 
-#### G. Доступ
+#### G. Access.
 
-- AC-5.27 Данные только своего кабинета; все границы дня и недели — в часовом поясе пользователя.
+- AC-5.27 Data is only your account; all the boundaries of the day and week are in the user's time zone.
 
-### Вне рамок MVP
+### Out of scope for the MVP
 
-- Адаптив и мобильная главная — отдельный спринт.
-- Настраиваемые виджеты и перестановка блоков.
-- Графики на главной.
-- Автоотметка уроков.
-- Текст и отправка напоминания — сценарий 6.
+- Adaptive and mobile main - a separate sprint.
+- Customizable widgets and block permutation.
+- The charts are on the main.
+- Auto-labeled lessons.
+- Texting and sending reminders - Scenario 6.

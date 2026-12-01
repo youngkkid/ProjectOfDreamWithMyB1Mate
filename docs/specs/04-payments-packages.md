@@ -1,273 +1,273 @@
-# Сценарий 4 — оплаты и пакеты
+# Scenario 4. Payments and packages
 
-Цель — одна цифра баланса показывает, кто сколько должен или заплатил вперёд, а отметить оплату или продать пакет можно меньше чем за 15 секунд.
+Purpose – one digit of the balance shows who owes or paid in advance, and you can mark the payment or sell the package in less than 15 seconds.
 
-## Решения
+## Decisions
 
-| Вопрос | Решение |
+| Question | Resolution |
 | --- | --- |
-| Цена урока | Базовая цена услуги в настройках → индивидуальная цена клиента для услуги → правка на конкретном уроке |
-| Валюта | Только рубли, целые суммы |
-| Модель долга | Баланс клиента = оплаты − списания. Минус — долг, плюс — аванс |
-| Когда урок становится долгом | В момент отметки «проведён» и при оплачиваемой поздней отмене или неявке. Запланированные уроки — нет |
-| Оплаты | Вручную: сумма, дата, способ (перевод / наличные / карта / другое), комментарий. Частичные оплаты и переплаты допустимы |
-| Исправления | Оплату можно изменить или удалить, след остаётся в ленте. Возврат денег — оплата с минусом. Снятие «проведён» отменяет списание, баланс растёт на эту сумму |
-| Чеки | Флажок «чек выбит» у оплаты и фильтр «без чека». «Мой налог» — v2 |
-| Пакет | N занятий одной услуги за фиксированную цену. Шаблоны пакетов создаются в услуге, у каждого свой срок действия или «без срока» |
-| Истёкший пакет | Статус «истёк», остаток виден, без автоматических возвратов. Заморозки нет |
-| Пакет закончился | Урок списывается деньгами по обычной цене, в карточке подсказка «продать новый пакет» |
-| Поздняя отмена и неявка | В настройках: порог поздней отмены в часах, списывать / не списывать (по умолчанию не списывать). На конкретном уроке можно поменять |
-| Плательщик | У каждого ученика свой баланс, родитель — контакт. Семейного баланса в MVP нет |
-| Аналитика | Упрощённая: получено, начислено и общий долг за выбранный месяц, разбивка по способам оплаты |
+| The price of a lesson | Basic price of the service in → settings Individual price of the client for → service editing on a specific lesson |
+| Currency | Only rubles, whole sums. |
+| The debt model | Client Balance = − charge charge. Minus is debt, plus an advance. |
+| When a lesson becomes a duty | At the time of marking "held" and with a paid late cancellation or no-show. Lessons planned - no |
+| Payments | Manual: amount, date, method (transfer/cash/card/other), comment. Partial payments and overpayments are permissible |
+| Corrections | Payment can be changed or deleted, the trace remains in the timeline. Return of money - payment with a minus. The withdrawal of “conducted” cancels the deduction, the balance grows by this amount. |
+| Checks. | The check check is knocked out at the payment and the filter “without a check”. "My tax" - v2 |
+| Package | N one service for a fixed price. Package templates are created in the service, each has its own expiration date or "without a deadline" |
+| Exhausted package. | Status "expired", the remainder is visible, without automatic returns. No freeze. |
+| The package's over. | The lesson is written off with money at the usual price, in the card prompt "sell a new package" |
+| Late cancellation and no-show | In settings: the threshold of late cancellation in the hours, write off / do not write off (by default do not write off). In a particular lesson, you can change |
+| Payer | Each student has his own balance, the parent has a contact. There is no family balance in MVP |
+| Analytics. | Simplified: received, accrued and total debt for the selected month, breakdown by payment methods |
 
-## Как устроен баланс
+## How the balance works
 
-Деньги учитываются как в простой бухгалтерии: есть приход (оплаты) и расход (списания). Баланс не хранится отдельным числом — он каждый раз считается из этих двух списков, поэтому не может разойтись с историей.
+Money is accounted for as in simple accounting: there is an arrival (payment) and an expense (deduction). The balance is not stored by a separate number – it is counted from these two lists each time, so it cannot be separated from history.
 
-> Схема «баланс клиента · оплаты и списания» — в исходном документе «Мини-CRM: сценарии и MVP».
+> The “Customer Balance & Payment & Write Off” scheme is in the original “Mini CRM: Scenarios and MVP” document.
 
-Продажа пакета — это списание на цену пакета, а не оплата. Сама оплата вносится отдельно, можно сразу в той же форме. Если клиент взял пакет и ещё не заплатил, он честно уходит в минус. Уроки по пакету деньги уже не списывают — только занятия.
+Selling a package is a deduction on the price of the package, not a payment. The payment itself is made separately, you can immediately in the same form. If the client has taken the package and has not yet paid, he honestly goes into the red. Lessons on a package of money are no longer written off - only classes.
 
-| Событие | Что происходит |
+| Event. | What's happening? |
 | --- | --- |
-| Урок отмечен «проведён», подходящего пакета нет | Списание на цену урока |
-| Урок отмечен «проведён», есть активный пакет этой услуги | −1 занятие из пакета, рубли не трогаем |
-| Поздняя отмена или неявка с флагом «оплачиваемый» | Как проведённый урок: деньги или занятие из пакета |
-| Обычная отмена, перенос | Ничего |
-| Снят «проведён» или выключен флаг «оплачиваемый» | Списание отменяется или занятие возвращается в пакет |
-| Изменена цена проведённого урока | Сумма списания меняется, в ленте запись «цена изменена с … на …» |
-| Групповое занятие (P1) | Каждый участник — отдельное списание по своей цене |
+| Lesson marked "conducted", there is no suitable package | Write-off for lesson price |
+| Lesson marked "conducted", there is an active package of this service | −1 lesson from the package, rubles do not touch |
+| Late cancellation or non-appearance with the "paid" flag | How to teach a lesson: money or a lesson from a package |
+| Regular cancellation, rescheduling | Nothing. |
+| Removed or turned off the “paid” flag | The debit is cancelled or the class is returned to the package. |
+| The price of the lesson has changed | The amount of deduction changes, in the timeline the record "price changed from ... to ..." |
+| Group session (P1) | Each participant - a separate deduction at its own price |
 
-Цена фиксируется в момент проведения: если потом поменять цену услуги, прошлые списания не пересчитываются.
+The price is fixed at the time of carrying out: if you then change the price of the service, past deductions are not recalculated.
 
-## Внести оплату
+## Record payment
 
-Кнопка «Внести оплату» есть в карточке клиента, в разделе «Оплаты», в списке должников и на главной (сценарий 5). Форма:
+The “Make payment” button is in the client record, in the “Payments” section, in the list of debtors and on the main one (scenario 5). Shape:
 
-1. Клиент — подставлен, если форма открыта из карточки.
-2. Сумма — если есть долг, подставляется он; иначе пусто.
-3. Дата — сегодня; можно выбрать прошедшую, будущую нельзя.
-4. Способ — перевод / наличные / карта / другое; запоминается последний выбранный.
-5. Комментарий — необязательно.
-6. Флажок «чек выбит» — необязательно.
+1. The client is substituted if the form is opened from the card.
+2. Amount - if there is debt, it is substituted; otherwise it is empty.
+3. The date is today; you can choose the past, the future can not.
+4. The method is a transfer / cash / card / other; the last selected one is remembered.
+5. A comment is not necessary.
+6. The check check check is knocked out is not necessary.
 
-После сохранения — тост «Оплата 3 000 ₽ внесена» с кнопкой «Отменить» на 5 секунд, баланс обновляется сразу.
+After saving - the toast "Payment 3,000 ₽ is made" with the button "Cancel" for 5 seconds, the balance is updated immediately.
 
-Возврат денег — переключатель «Возврат» в той же форме: сумма сохраняется с минусом после подтверждения «Вернуть клиенту 2 000 ₽?».
+Return of money – the “Return” switch in the same form: the amount is saved with a minus after confirming “Return 2,000 ₽ to the client?”.
 
-## Пакеты
+## Packages.
 
-### Шаблоны в услуге
+### Package templates for a service
 
-В карточке услуги блок «Пакеты»: название (по умолчанию «8 занятий»), количество занятий, цена, срок действия в днях или «без срока». Рядом видна цена одного занятия и выгода против базовой цены. Шаблон можно архивировать — уже проданные пакеты от этого не меняются.
+In the service card, the “Packages” block: the name (by default “8 classes”), the number of classes, the price, the expiration date in days or “without a deadline”. Nearby you can see the price of one lesson and the benefit against the base price. The template can be archived - already sold packages do not change.
 
-### Продать пакет
+### Sell a package
 
-Из карточки клиента: «Продать пакет» → выбор шаблона или «свой пакет» (занятия, цена, срок вручную) → дата начала (сегодня) → переключатель «Клиент оплатил сейчас» (включён, сумма = цена пакета, можно поменять на частичную). Сохранение создаёт пакет, списание на его цену и, если переключатель включён, оплату.
+From the client record: "Sell the package" → template selection or "your package" (classes, price, term manually) → start date (today) → switch "Customer paid now" (included, amount = package price, can be changed to partial). Save creates a package, write off its price and, if the switch is on, pay.
 
-Срок считается от даты начала включительно: пакет на 30 дней, купленный 1 декабря, действует до 30 декабря.
+The term is counted from the start date inclusive: the package for 30 days purchased on December 1 is valid until December 30.
 
-### Как пакет расходуется
+### How a package is used
 
-- У клиента может быть несколько активных пакетов: на разные услуги или купленный заранее. Списывается тот, что истекает раньше; пакеты без срока — после всех со сроком; при равенстве — купленный раньше.
-- Урок должен быть той же услуги, а дата урока (не дата отметки) — в сроке пакета.
-- Занятия закончились — статус «использован», в карточке подсказка «Пакет закончился — продать новый?».
-- Срок истёк — статус «истёк», остаток показан серым. Урок, отмеченный задним числом с датой в сроке, всё равно списывается из пакета.
-- Пакет можно отменить, если ошиблись при продаже, — только пока из него ничего не списано. Списание на цену пакета аннулируется.
+- The client may have several active packages: for different services or purchased in advance. The one that expires earlier is written off; the packages without a term - after all with a term; with equality - bought earlier.
+- The lesson should be the same service, and the lesson date (not the mark date) should be in the package term.
+- Classes are over - the status "used", in the card prompt "The package is over - sell a new one?".
+- The term has expired - the status "expired", the remainder is shown in gray. The lesson, marked retroactively with a date in time, is still written off from the package.
+- The package can be canceled if you made a mistake in the sale - only until nothing is written off from it. The charge on the price of the package is cancelled.
 
-### В карточке клиента
+### In the client record.
 
-Рядом с балансом: «Пакет «8 занятий» · осталось 3 из 8 · до 30 дек». Когда осталось 1 занятие или до конца срока 3 дня и меньше — предупреждающий цвет.
+Next to the balance: "Package "8 lessons" · left 3 of 8 · to 30 dec." When there is 1 lesson left or until the end of the period of 3 days or less - a warning color.
 
-## Отмены и неявки
+## Cancellations and no-shows
 
-Настройки → «Оплаты»:
+→ "Payment" settings:
 
-- «Поздняя отмена — меньше чем за N часов», по умолчанию 24.
-- «Поздняя отмена»: списывать / не списывать, по умолчанию не списывать.
-- «Неявка»: списывать / не списывать, по умолчанию не списывать.
+- “Late cancellation is less than N hours,” default 24.
+- “Late cancellation”: write off / do not write off, by default do not write off.
+- “Not appearing”: write off / do not write off, by default do not write off.
 
-При отмене (модалка из сценария 3) система сама определяет, поздняя ли отмена, и ставит флаг «оплачиваемый» по настройке. Пользователь может переключить флаг в той же модалке. Под флагом подсказка: «Поздняя отмена — спишется 2 000 ₽» или «спишется 1 занятие из пакета».
+In the cancellation dialog from Scenario 3, determine whether the cancellation is late and set the “Billable” switch from the settings. The specialist can change it. Show the applicable hint below the switch, such as “Late cancellation — charge ₽2,000” or “Deduct 1 lesson from the package”.
 
-## Баланс в карточке клиента
+## Balance in the client record
 
-В шапке карточки (сценарий 2) крупная цифра:
+In the header of the card (scenario 2) a large number:
 
-- «Долг 4 000 ₽» — красным;
-- «Аванс 2 000 ₽» — зелёным;
-- «0 ₽» — нейтрально.
+- “Owes ₽4,000” in red.
+- Advance 2,000 ₽ in green.
+- "0 ₽" is neutral.
 
-Рядом кнопки «Внести оплату» и «Продать пакет» и блок активного пакета. В ленте карточки появляются денежные события: оплата, возврат, списание за урок, продажа пакета, занятие из пакета, отмена списания, изменение цены, правка и удаление оплаты. Фильтр ленты «Деньги» показывает только их.
+Show “Record payment” and “Sell package” next to the active package section. Include payments, refunds, lesson charges, package sales, package usage, voided charges, price changes, and payment edits and deletions in the client timeline. The “Money” filter shows those events only.
 
-Индивидуальная цена видна в блоке услуг клиента: «Цена для клиента 1 800 ₽ (базовая 2 000 ₽)».
+The individual price is visible in the customer service block: "Customer price of 1,800 ₽ (Basic 2,000 ₽)".
 
-## Раздел «Оплаты»
+## Section “Payments”
 
-Пункт меню «Оплаты» с тремя вкладками:
+The "Payments" menu item with three tabs:
 
-1. **Должники** — клиенты с отрицательным балансом по убыванию долга: имя, долг, дата последнего проведённого урока, кнопка «Внести оплату». Архивные с долгом остаются с бейджем «архив». Вверху «Всего должны: 23 500 ₽».
-2. **Все оплаты** — список за период: дата, клиент, сумма, способ, отметка чека. Фильтры: месяц (текущий по умолчанию), способ, «без чека». Клик открывает редактирование.
-3. **Итоги** — выбор месяца и три цифры: получено (оплаты минус возвраты), начислено (списания), общий долг на сегодня. Под ними — сколько получено каждым способом. Без графиков.
+1. **Debtors**- customers with a negative balance on the decrease of debt: name, debt, date of the last lesson, the "Make payment" button. Archives with debt remain with the "archive" badge. At the top, "Total must: 23,500 ₽."
+2. **All payment**- list for the period: date, client, amount, method, check mark. Filters: month (current default), method, "no check." Click opens editing.
+3. **Results**- the choice of the month and three figures: received (payment minus returns), accrued (deductions), total debt for today. Under them - how much is received in each way. No schedules.
 
 ## Edge cases
 
-| Ситуация | Поведение |
+| Situation | Behavior |
 | --- | --- |
-| «Проведён» отметили дважды (двойной клик, две вкладки) | Одно списание: уникальность по участнику урока |
-| Снят «проведён» у урока из пакета, а пакет уже истёк | Занятие возвращается в пакет, статус остаётся «истёк» |
-| Снят «проведён», пакет был «использован» | Занятие возвращается, пакет снова «активен», если срок не прошёл |
-| Поменяли базовую цену услуги | Новые уроки по новой цене; проведённые и индивидуальные цены не меняются |
-| У клиента индивидуальная цена и пакет | Пакет важнее: списывается занятие |
-| Пакет на другую услугу | Урок списывается деньгами |
-| Оплата больше долга | Остаток становится авансом, следующие уроки гасят его |
-| Возврат больше баланса | Разрешаем, предупреждение «После возврата клиент будет должен 1 000 ₽» |
-| Оплата будущей датой | Нельзя, ошибка у поля даты |
-| Удалили оплату | Баланс пересчитан, в ленте «Оплата 3 000 ₽ от 12 нояб удалена» |
-| Клиент в архиве с долгом | Остаётся в «Должниках» с бейджем, оплату внести можно |
-| Отмена пакета, из которого уже списаны занятия | Нельзя: «Из пакета уже списано 2 занятия. Отмените их или оставьте пакет» |
-| Пакет продан с оплатой меньше цены | Пакет активен, клиент в минусе на разницу |
-| Урок с ценой 0 (пробный) | Списание 0 ₽ для истории, баланс не меняется |
-| Изменение серии «это и следующие» | На деньги не влияет: списания есть только у проведённых уроков |
-| Границы месяца в итогах | По часовому поясу пользователя |
+| “Conducted” was marked twice (double click, two tabs) | One deduction: uniqueness for the participant of the lesson |
+| Removed from the lesson from the package, and the package has already expired | The class returns to the package, the status remains “expired” |
+| Removed "conducted", the package was "used" | The class returns, the package is again “active” if the deadline has not passed |
+| Changed the basic price of the service | New lessons at a new price; conducted and individual prices do not change |
+| The client has an individual price and package | Package is more important: the lesson is written off |
+| Package for another service | Lesson is written off with money |
+| Paying more debt | The remainder becomes an advance, the following lessons extinguish it. |
+| Returning More Balance | Allowed, the warning "Once refunded, the customer will be owed 1,000 ₽" |
+| Payment by future date | You can't, a mistake on the date field. |
+| Deleted the payment | Balance recalculated, in the timeline "Payment 3,000 ₽ from November 12 removed" |
+| A client in an archive with debt | Remains in the "Debtors" with a badge, payment can be made |
+| Cancellation of a package from which classes have already been written off | You can’t: 2 classes have already been written off from the package. Cancel them or leave the package. |
+| Package sold for less than the price | The package is active, the client is in minus for the difference |
+| Lesson with a price of 0 (trial) | Write-off 0 ₽ for history, balance unchanged |
+| Changing the series "this and the next" | Money is not affected: only lessons are written off |
+| The boundaries of the month in the results | By user time zone |
 
-## Задание для агентов
+## Implementation notes for agents
 
-Расширяет модель сценариев 1–3. Деньги — целые рубли в `integer`. Баланс не хранится, а считается запросом; кеш можно добавить позже, в MVP не нужен.
+Expands the scenario model 1–3. The money is whole rubles in `integer`. The balance is not stored, but is considered a request; cache can be added later, MVP is not needed.
 
-### Модель данных
+### Data model
 
-**`services`** (сценарий 1) — `base_price int not null ≥ 0`.
+**`services`**(Scenario 1) - `base_price int not null ≥ 0`.
 
-**`client_service_prices`** — индивидуальные цены
+**`client_service_prices`**– Individual Prices
 
 - `id, workspace_id, client_id, service_id, price int ≥ 0`; unique `(client_id, service_id)`
 
-**`package_offers`** — шаблоны пакетов в услуге
+**`package_offers`**- package templates in the service
 
-- `id, workspace_id, service_id, name, lessons_count int > 0, price int ≥ 0, validity_days int null` (null — без срока), `archived_at null`
+- `id, workspace_id, service_id, name, lessons_count int > 0, price int ≥ 0, validity_days int null` (null - no term), `archived_at null`
 
-**`client_packages`** — проданные пакеты
+**`client_packages`**- packages sold
 
 - `id, workspace_id, client_id, service_id, offer_id null, name, lessons_total, price, starts_on date, expires_on date null, status (active | used | expired | cancelled), cancelled_at null, created_at`
 - `expires_on = starts_on + validity_days − 1`
 
-**`charges`** — списания в рублях
+**`charges`**- deductions in rubles
 
 - `id, workspace_id, client_id, kind (lesson | package), lesson_participant_id null, client_package_id null, amount int ≥ 0, charged_on date, voided_at null, void_reason null, created_at`
-- `charged_on` — дата урока или дата начала пакета; partial unique `(lesson_participant_id) where voided_at is null`
+- `charged_on` - lesson date or start date; partial unique `(lesson_participant_id) where voided_at is null`
 
-**`package_usages`** — списанные занятия
+**`package_usages`** — lessons deducted from packages
 
 - `id, client_package_id, lesson_participant_id, voided_at null, created_at`; partial unique `(lesson_participant_id) where voided_at is null`
 
 **`payments`**
 
-- `id, workspace_id, client_id, amount int ≠ 0` (минус — возврат), `paid_on date ≤ today, method (transfer | cash | card | other), comment null, receipt_issued bool default false, deleted_at null, created_by, created_at, updated_at`
+- `id, workspace_id, client_id, amount int ≠ 0` (negative for refunds), `paid_on date ≤ today, method (transfer | cash | card | other), comment null, receipt_issued bool default false, deleted_at null, created_by, created_at, updated_at`
 
-**`lesson_participants`** (сценарий 3) — добавить `price int null`: снимок цены при проведении или ручная правка на уроке.
+**`lesson_participants`** (Scenario 3) — add `price int null` for the price captured when a lesson is marked complete or its price is manually edited.
 
 **`workspace_settings`** — `late_cancel_hours int default 24, late_cancel_billable bool default false, no_show_billable bool default false`.
 
-**`client_events`** (сценарий 2) — новые типы: `payment_added, payment_edited, payment_deleted, refund_added, charge_created, charge_voided, price_changed, package_sold, package_used, package_cancelled, package_expired`.
+**`client_events`**(Scenario 2) - new types: `payment_added, payment_edited, payment_deleted, refund_added, charge_created, charge_voided, price_changed, package_sold, package_used, package_cancelled, package_expired`.
 
-### Логика
+### Logic
 
-- `getBalance(clientId)` = сумма `payments.amount` без `deleted_at` − сумма `charges.amount` без `voided_at`.
+- `getBalance(clientId)` = sum of `payments.amount` for rows without `deleted_at` − sum of `charges.amount` for rows without `voided_at`.
 - `resolvePrice(participant)` = `lesson_participants.price` ?? `client_service_prices.price` ?? `services.base_price`.
-- `settleParticipant(participantId)` вызывается при любом изменении `attendance` или `billable`. Участник оплачиваемый (прошло, или поздняя отмена / неявка с `billable = true`) и активного списания нет → `pickPackage` → `package_usage` или `charge` на `resolvePrice` со снимком в `participant.price`. Стал неоплачиваемым → `voided_at` у активного списания или использования и пересчёт статуса пакета. Функция идемпотентна, выполняется в транзакции с блокировкой строки участника.
-- `pickPackage(clientId, serviceId, lessonDate)` — пакеты в статусе `active`, `used` или `expired` с остатком > 0, где `starts_on ≤ lessonDate ≤ expires_on` (или без срока); сортировка `expires_on asc nulls last, created_at asc`.
-- `remaining(pkg)` = `lessons_total` − число активных `package_usages`. Статус: `cancelled` не меняется; остаток 0 → `used`; `expires_on` < сегодня → `expired`; иначе `active`. Пересчёт при каждом использовании и ежедневной задачей.
-- `isLateCancel(lesson, cancelledAt, settings)` = до начала урока осталось меньше `late_cancel_hours`.
+- Call `settleParticipant(participantId)` whenever `attendance` or `billable` changes. If the participant is billable (completed, or a late cancellation or no-show with `billable = true`) and has no active deduction, call `pickPackage` and create either a `package_usage` or a `charge` using `resolvePrice`, with a snapshot in `participant.price`. If the participant becomes non-billable, set `voided_at` on the active charge or usage and recalculate the package status. The function is idempotent and runs in a transaction with the participant row locked.
+- `pickPackage(clientId, serviceId, lessonDate)` selects packages with status `active`, `used`, or `expired` that have a remaining balance > 0 and satisfy `starts_on ≤ lessonDate ≤ expires_on` (or have no expiry date). Sort by `expires_on asc nulls last, created_at asc`.
+- `remaining(pkg)` = `lessons_total` − the number of active `package_usages`. Leave `cancelled` unchanged. Set the status to `used` when the remaining count is 0. If `expires_on` is before today, set it to `expired`. Otherwise use `active`. Recalculate on every use and in a daily job.
+- `isLateCancel(lesson, cancelledAt, settings)` is true if the lesson starts in less than `late_cancel_hours`.
 
-Юнит-тесты: порядок выбора пакета; повторный `settleParticipant` даёт одно списание; флаг «оплачиваемый» туда-обратно; последний день пакета включительно в часовом поясе пользователя; баланс с возвратами и удалёнными оплатами.
+Unit tests cover package selection order, a single deduction after repeated calls to `settleParticipant`, making a participant billable and then non-billable, inclusive expiry in the user’s time zone, and balances with refunds and deleted payments.
 
-### Маршруты
+### Routes
 
-| Маршрут | Что |
+| Route. | What? |
 | --- | --- |
-| `/payments` | Редирект на `/payments/debtors` |
-| `/payments/debtors` | Должники |
-| `/payments/list` | Все оплаты, фильтры в query: `?month=2026-12&method=cash&no_receipt=1` |
-| `/payments/summary?month=` | Итоги месяца |
-| `/clients/[id]` | Баланс, пакет, кнопки, фильтр ленты «Деньги» (дополнение сценария 2) |
-| `/settings/services/[id]` | Блок шаблонов пакетов |
-| `/settings/billing` | Отмены и неявки |
+| `/payments` | Redirect on `/payments/debtors` |
+| `/payments/debtors` | Debtors |
+| `/payments/list` | All payments, filters in query: `?month=2026-12&method=cash&no_receipt=1` |
+| `/payments/summary?month=` | Monthly results |
+| `/clients/[id]` | Balance, package, buttons, filter tape "Money" (Script Supplement 2) |
+| `/settings/services/[id]` | Packet template block |
+| `/settings/billing` | Cancellations and no-shows |
 
 Server actions: `createPayment, updatePayment, deletePayment, sellPackage, cancelPackage, setClientPrice, setLessonPrice, savePackageOffer, saveBillingSettings`.
 
-### Критерии приёмки
+### Acceptance criteria
 
-#### A. Цены
+#### A. Prices
 
-- AC-4.1 Услуга без `base_price` не сохраняется; цена — целое ≥ 0.
-- AC-4.2 Индивидуальная цена клиента перекрывает базовую для новых уроков этой услуги; удаление возвращает базовую.
-- AC-4.3 Цена на конкретном уроке перекрывает обе и сохраняется в `lesson_participants.price`.
-- AC-4.4 Изменение базовой или индивидуальной цены не меняет уже созданные списания.
+- AC-4.1 Service is not saved without `base_price`; the price is a whole ≥ 0.
+- AC-4.2 The individual price of the client exceeds the base price for new lessons of this service; deletion returns the base price.
+- AC-4.3 The price on a particular lesson overlaps both and is saved in `lesson_participants.price`.
+- AC-4.4 A change in the base or individual price does not change the charge-offs already created.
 
-#### B. Баланс и списания
+#### B. Balance and deductions
 
-- AC-4.5 Баланс = оплаты − активные списания; показывается «Долг X ₽» (< 0), «Аванс X ₽» (> 0) или «0 ₽».
-- AC-4.6 Отметка «проведён» без подходящего пакета создаёт ровно одно списание на `resolvePrice`.
-- AC-4.7 Повторная отметка (двойной запрос, вторая вкладка) не создаёт второго списания.
-- AC-4.8 Снятие «проведён» или выключение `billable` аннулирует списание, баланс растёт на его сумму, в ленте `charge_voided`.
-- AC-4.9 Изменение цены проведённого урока меняет сумму списания и пишет `price_changed` со старой и новой ценой.
-- AC-4.10 Запланированные и обычные отменённые уроки не влияют на баланс.
-- AC-4.11 Урок с ценой 0 создаёт списание 0 ₽.
+- AC-4.5 Balance equals payments − active charges. Display “Owes ₽X” (< 0), “Credit ₽X” (> 0), or “₽0”.
+- AC-4.6 Marking “held” without a suitable package creates exactly one deduction to `resolvePrice`.
+- AC-4.7 Repeated mark (double request, second tab) does not create a second deduction.
+- AC-4.8 Withdrawal "conducted" or shutdown of `billable` cancels the deduction, the balance increases by its amount, in the `charge_voided` tape.
+- AC-4.9 Changing the price of a completed lesson updates its charge and records `price_changed` with the old and new prices.
+- AC-4.10 Scheduled and routine cancelled lessons do not affect the balance.
+- AC-4.11 Lesson with a price of 0 creates a deduction of 0 ₽.
 
-#### C. Оплаты
+#### C. Payments.
 
-- AC-4.12 Сумма > 0 обязательна, дата ≤ сегодня, способ из списка; при долге сумма предзаполнена долгом.
-- AC-4.13 Последний выбранный способ подставляется в следующую форму.
-- AC-4.14 После сохранения тост с «Отменить» на 5 с; отмена удаляет оплату без следа в ленте.
-- AC-4.15 Возврат сохраняется с отрицательной суммой после подтверждения; если баланс уйдёт в минус — предупреждение с итоговой суммой.
-- AC-4.16 Правка оплаты пишет `payment_edited` с изменёнными полями; удаление мягкое (`deleted_at`), событие `payment_deleted`.
-- AC-4.17 Флажок «чек выбит» переключается из списка оплат одним кликом.
+- AC-4.12 Amount > 0 is required, date ≤ today, method from the list; for debt the amount is pre-filled with debt.
+- AC-4.13 The last selected method is substituted in the following form.
+- AC-4.14 After saving the toast with "Cancel" for 5 seconds; cancellation removes the payment without a trace in the timeline.
+- AC-4.15 Store a refund as a negative amount after confirmation. If the refund would make the balance negative, show a warning with the resulting amount.
+- AC-4.16 Payment correction writes `payment_edited` with modified fields; Deletion soft (`deleted_at`), `payment_deleted` event.
+- AC-4.17 Check knocked out is switched from the payment list with one click.
 
-#### D. Пакеты
+#### D. Packages.
 
-- AC-4.18 Шаблон: название, занятий > 0, цена ≥ 0, срок в днях > 0 или «без срока»; показана цена занятия и разница с базовой ценой.
-- AC-4.19 Архивный шаблон не предлагается при продаже; проданные по нему пакеты не меняются.
-- AC-4.20 Продажа создаёт `client_package` (копия названия, занятий, цены, срока), списание `kind = package` и, при «Клиент оплатил сейчас», оплату на указанную сумму — в одной транзакции.
-- AC-4.21 Можно продать «свой пакет» без шаблона.
-- AC-4.22 `expires_on = starts_on + validity_days − 1`; пакет действует весь последний день в часовом поясе пользователя.
-- AC-4.23 Проведённый урок той же услуги с датой в сроке пакета списывает 1 занятие вместо денег.
-- AC-4.24 При нескольких подходящих пакетах — ближайший к истечению, без срока — последним, при равенстве — купленный раньше.
-- AC-4.25 Остаток 0 → статус `used` и подсказка «Пакет закончился — продать новый?»; следующий урок списывается деньгами.
-- AC-4.26 Ежедневно и при открытии карточки пакеты с `expires_on` < сегодня переводятся в `expired`; остаток виден.
-- AC-4.27 Снятие «проведён» возвращает занятие; `used` с остатком > 0 снова `active`, если срок не прошёл.
-- AC-4.28 Отмена пакета возможна только без использований и аннулирует его списание; иначе ошибка с числом использованных занятий.
-- AC-4.29 В карточке «осталось N из M · до <дата>»; при N = 1 или ≤ 3 днях до конца — предупреждающий цвет.
+- AC-4.18 Template: title, classes > 0, price ≥ 0, term in days > 0 or "no term"; shows the price of the lesson and the difference with the base price.
+- AC-4.19 Archived template is not offered on sale; packages sold on it do not change.
+- AC-4.20 A sale creates a `client_package` (copying its name, lesson count, price, and expiry), a charge with `kind = package` and, if “Client paid now” is selected, a payment for the stated amount. All operations run in one transaction.
+- AC-4.21 You can sell "your package" without a template.
+- AC-4.22 `expires_on = starts_on + validity_days − 1`; the package is valid for the last day in the user's time zone.
+- AC-4.23 A lesson of the same service with a date in the package term debits 1 lesson instead of money.
+- AC-4.24 With several suitable packages - the closest to expiration, without a term - the last, with equality - purchased earlier.
+- AC-4.25 Residue 0 → status `used` and prompt "Did the package run out - sell a new one?"; the next lesson is written off with money.
+- AC-4.26 Every day and when you open the card, packages with `expires_on` < today are translated into `expired`; the remainder is visible.
+- AC-4.27 Withdrawal "held" returns the lesson; `used` with balance > 0 again `active` if the deadline has not passed.
+- AC-4.28 Cancellation of the package is possible only without use and cancels its deduction; otherwise, an error with the number of classes used.
+- AC-4.29 In the card "N left from M · to <date>"; at N = 1 or ≤ 3 days to the end - a warning color.
 
-#### E. Отмены и неявки
+#### E. Cancellations and omissions
 
-- AC-4.30 Настройки: порог 1–72 ч (по умолчанию 24), «поздняя отмена» и «неявка» — списывать / не списывать (по умолчанию нет).
-- AC-4.31 В модалке отмены флаг «оплачиваемый» предустановлен по настройке и признаку поздней отмены; пользователь может его переключить.
-- AC-4.32 Под флагом подсказка, что спишется: сумма или «1 занятие из пакета».
-- AC-4.33 Изменение настроек не пересчитывает прошлые уроки.
+- AC-4.30 Settings: threshold 1-72 hours (default 24), "late cancellation" and "no-show" - write off / do not write off (default no).
+- AC-4.31 The cancellation dialog initializes the “Billable” switch from the settings and whether the cancellation is late. The specialist can override it.
+- AC-4.32 Under the flag is a hint that will be written off: the amount or "1 lesson from the package".
+- AC-4.33 Setting changes do not recalculate past lessons.
 
-#### F. Раздел «Оплаты»
+#### F. Section “Payments”
 
-- AC-4.34 «Должники»: клиенты с балансом < 0 по убыванию долга, сумма вверху, архивные с бейджем; пустое состояние «Никто не должен».
-- AC-4.35 «Все оплаты»: фильтры месяц, способ, без чека; фильтры хранятся в URL.
-- AC-4.36 «Итоги»: получено (оплаты и возвраты по `paid_on`), начислено (активные списания по `charged_on`), долг на сегодня; разбивка полученного по способам.
-- AC-4.37 Суммы форматируются «23 500 ₽» с неразрывными пробелами.
+- AC-4.34 “Debtors”: Clients with a balance < 0 on the decrease of debt, the amount at the top, archived with a badge; empty state “Nobody should”.
+- AC-4.35 "All Payments": filters month, method, no check; filters are stored in the URL.
+- AC-4.36 "Results": received (payments and returns on `paid_on`), accrued (active deductions on `charged_on`), debt for today; breakdown of received by methods.
+- AC-4.37 Amounts are formatted “23,500 ₽” with indissoluble spaces.
 
-#### G. Карточка клиента
+#### G. Client card
 
-- AC-4.38 В шапке карточки — баланс, кнопки «Внести оплату» и «Продать пакет», блок пакета.
-- AC-4.39 Фильтр ленты «Деньги» показывает только денежные события.
+- AC-4.38 In the header of the card - balance, buttons "Make payment" and "Sell the package", block of the package.
+- AC-4.39 Filter tape "Money" shows only monetary events.
 
-#### H. Доступ и целостность
+#### H. Access and integrity
 
-- AC-4.40 Все новые таблицы с `workspace_id`; чужие данные недоступны (проверки как в сценариях 1–3).
-- AC-4.41 `settleParticipant`, `sellPackage` и операции с оплатами выполняются в транзакциях; конкурентные запросы не дают двойных списаний (есть тест).
+- AC-4.40 All new tables with `workspace_id`; other people's data is not available (checks as in scenarios 1-3).
+- AC-4.41 `settleParticipant`, `sellPackage` and payment transactions are executed in transactions; competitive queries do not give double deductions (there is a test).
 
-### Вне рамок MVP
+### Out of scope for the MVP
 
-- Эквайринг, онлайн-оплата, ссылки на оплату.
-- «Мой налог» и чеки (v2).
-- Семейный баланс на несколько учеников.
-- Заморозка, продление пакетов, перенос остатка.
-- Напоминания должникам (сценарий 6).
-- Графики и аналитика сложнее итогов месяца.
-- Другие валюты и копейки.
+- Acquiring, online payment, links to payment.
+- "My tax" and checks (v2).
+- Family balance for several students.
+- Pausing or extending packages and transferring the remaining balance.
+- Reminders to debtors (Scenario 6)
+- Schedules and analytics are more complicated than the month’s results.
+- Other currencies and pennies.
