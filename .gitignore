@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Node.js dependencies
+/node_modules/
+
 # Personal Claude Code settings
 CLAUDE.local.md
 /.claude/settings.local.json

@@ -74,6 +74,17 @@ The specifications are not in this repository yet. Planned location: `docs/specs
 
 The first visual prototype uses **Next.js**, **TypeScript**, and **Tailwind CSS** with demo data. **shadcn/ui** is a candidate for interactive components.
 
+## Run the Telegram bot locally
+
+Use Node.js 24 or newer. The bot uses Telegram long polling and runs on its own with outbound internet access.
+
+1. Send `/newbot` to [@BotFather](https://t.me/BotFather) and follow its prompts to create a test bot.
+2. Copy `.env.example` to `.env.local` in the repository root and fill in `TELEGRAM_BOT_TOKEN`. Git ignores `.env.local`. An environment variable with the same name takes precedence over the file.
+3. From the repository root, run `npm ci` and then `npm run bot:dev`.
+4. Open the Telegram link printed by the bot. In the private chat, tap **Start** to send `/start`, then send `/help` and `/test`. Expect a short introduction, a list of commands, and `Тестовое напоминание: занятие завтра в 15:00`.
+
+Run `npm run lint` and `npm run typecheck` to check the bot locally.
+
 ## Proposed stack
 
 The options below are proposals for the full application. See [Open questions](#open-questions) for the hosting and sign-in decisions.
