@@ -4,7 +4,7 @@ An invite-only web app for self-employed tutors, trainers, and mentors who run a
 
 Psychologists and other specialists who store sensitive client information are out of scope for now.
 
-**Project status:** MVP specification in progress. Scenarios 1–2 are specified. The [visual prototype stack](#visual-prototype-stack) is agreed, while the options for the full application are still [proposals](#proposed-stack). Design brief: [Figma](https://www.figma.com/design/Ys8EhoUAdMxDfj3uNq3YQB/Untitled?node-id=21-9).
+**Project status:** The visual prototype is available locally. MVP scenarios 1–6 are specified. The [visual prototype stack](#visual-prototype-stack) is agreed, while the options for the full application are still [proposals](#proposed-stack). Design brief: [Figma](https://www.figma.com/design/Ys8EhoUAdMxDfj3uNq3YQB/Untitled?node-id=21-9).
 
 ## Confirmed decisions
 
@@ -53,14 +53,14 @@ Each scenario has a human-readable part (screens, edge cases) and an agent-ready
 | --- | --- | --- |
 | 1 | First login: invitation, sign-in, onboarding, beta requests | Specified (AC-1.1–AC-1.38) |
 | 2 | Client card: creation, duplicates, list, card, notes, statuses | Specified (AC-2.1–AC-2.38) |
-| 3 | Schedule: lessons, series, rescheduling, attendance | Next |
-| 4 | Payments and packages | Planned |
-| 5 | Home screen and "close the day" | Planned |
-| 6 | Message templates and Telegram bot | Planned |
+| 3 | Schedule: lessons, series, rescheduling, attendance | Specified |
+| 4 | Payments and packages | Specified |
+| 5 | Home screen and "close the day" | Specified |
+| 6 | Message templates and Telegram bot | Specified |
 | 7 | Groups (P1) | Planned |
 | 8 | Online booking (P1) | Planned |
 
-The specifications are not in this repository yet. Planned location: `docs/specs/`.
+The scenario files are maintained under `docs/specs/` on the [scenario branch](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/scenario/docs/specs).
 
 ## First pilot workflow
 
@@ -73,6 +73,41 @@ The specifications are not in this repository yet. Planned location: `docs/specs
 ## Visual prototype stack
 
 The first visual prototype uses **Next.js**, **TypeScript**, and **Tailwind CSS** with demo data. **shadcn/ui** is a candidate for interactive components.
+
+### Run the visual prototype locally
+
+Verified with Node.js 24.23.0 and npm 11.21.3. From the repository root, run:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [Уклад](http://127.0.0.1:3000). Use any example email and follow «Открыть ссылку для входа · демо», or choose «Открыть приглашение». The invitation also links to «Приглашение устарело» for the renewal flow.
+
+The dashboard, calendar, and client list start empty in a fresh browser session. Select «Добавить демоданные» to load the shared records. Changes survive reloads in the same tab. On the dashboard, select 17 December to close a four-lesson day or 16 December for the nine-lesson variant. To try both payment flows, open a client card and use «Внести оплату» or «Ещё» → «Продать пакет».
+
+The prototype uses local demo state for sign-in, notifications and payments. See the [design reference](https://claude.ai/artifact/8cXNPY9G4fL1Tr9EWLwJAe#artboard-6d7fc2a70da8) and the [verification and acceptance criteria](docs/prototype-verification.md).
+
+Run the project checks with:
+
+```sh
+npm run lint
+npm run typecheck
+npm run build
+```
+
+### Share the prototype on a local network
+
+The person hosting the preview can unpack the source on their own computer and run the following from the folder containing `package.json`:
+
+```sh
+npm ci
+npm run build
+npm exec -- next start --hostname 0.0.0.0 --port 3000
+```
+
+On the host computer, open <http://127.0.0.1:3000>. Other devices on its network use the host's local IP, for example `http://192.168.1.42:3000`. Keep the server running and allow incoming connections on a trusted local network if the firewall prompts. Each browser tab has its own demo state.
 
 ## Proposed stack
 
