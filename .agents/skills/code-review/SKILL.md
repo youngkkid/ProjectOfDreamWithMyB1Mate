@@ -7,7 +7,7 @@ description: Review a specific diff or pull request for bugs, regressions, and m
 
 1. Identify the intended change and compare the proposed code with the
    correct base. Inspect the changed paths and their callers. Read relevant
-   acceptance criteria in `docs/specs/` on `origin/scenario` when the diff
+   acceptance criteria in `docs/specs/` on `develop` when the diff
    changes scenario behavior.
 2. Trace the behavior from its entry point to its observable outcome.
    Focus the review on failure paths relevant to the change, such as stale

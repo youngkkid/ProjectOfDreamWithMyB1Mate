@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --color-canvas: #f4f5f2;
+  --color-ink: #1f2320;
+  --color-muted: #5c615a;
+  --color-line: #eceee9;
+  --color-accent: #8fe8cf;
+  --color-leaf: #30604a;
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  :where(a, button, summary, input, textarea):focus-visible {
+    outline: 2px solid #587b30;
+    outline-offset: 3px;
+  }
+
+  :where(button:not(:disabled), summary) {
+    cursor: pointer;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply grid items-start gap-4 p-4 lg:grid-cols-[232px_minmax(0,1fr)];
+  }
+
+  .sidebar {
+    @apply flex flex-col gap-1 overflow-y-auto rounded-2xl bg-[#25282c] px-3 py-4 text-[#f2f3ef] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:max-h-[868px];
+  }
+
+  .sidebar-title {
+    @apply mb-1 px-3 py-2 text-base font-bold;
+  }
+
+  .profile {
+    @apply flex min-h-[60px] items-center gap-3 rounded-xl bg-[#2f3337] px-3 py-2.5;
+  }
+
+  .profile-avatar {
+    @apply grid size-8 shrink-0 place-items-center rounded-full bg-accent text-[0.8125rem] font-bold text-ink;
+  }
+
+  .workspace-menu {
+    @apply mt-2 grid grid-cols-2 gap-1 sm:grid-cols-4 lg:mt-7 lg:grid-cols-1;
+  }
+
+  .practice-menu {
+    @apply mt-4 hidden lg:grid lg:gap-1;
+  }
+
+  .account-menu {
+    @apply mt-auto hidden pt-5 lg:grid;
+  }
+
+  .menu-item {
+    @apply flex min-h-10 items-center gap-3 rounded-xl px-3;
+  }
+
+  .menu-item svg {
+    @apply shrink-0;
+  }
+
+  .menu-current {
+    @apply bg-accent font-semibold text-ink;
+  }
+
+  .menu-item:focus-visible {
+    outline-color: #e6ffc0;
+  }
+
+  .client-main {
+    @apply grid min-w-0 gap-6 pb-6 sm:px-2 lg:pt-2;
+  }
+
+  .client-header {
+    @apply grid gap-3;
+  }
+
+  .breadcrumb {
+    @apply flex w-fit items-center gap-1.5 text-[0.8125rem] text-muted;
+  }
+
+  .client-heading {
+    @apply flex flex-wrap items-start justify-between gap-4;
+  }
+
+  .identity {
+    @apply flex min-w-0 items-center gap-4;
+  }
+
+  .client-avatar {
+    @apply grid size-14 shrink-0 place-items-center rounded-full bg-[#dfe2d9] text-lg font-bold text-muted;
+  }
+
+  .client-heading h1 {
+    @apply text-[1.75rem] leading-9 font-bold tracking-[-0.025em];
+  }
+
+  .client-actions,
+  .inline-form {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .client-actions {
+    @apply relative;
+  }
+
+  .client-actions .context-menu {
+    @apply static;
+  }
+
+  .inline-form .text-field {
+    @apply w-auto max-w-full;
+  }
+
+  .action {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[0.8125rem] font-semibold;
+  }
+
+  .action:not(:disabled):hover,
+  .icon-action:hover {
+    @apply bg-line;
+  }
+
+  .action-secondary {
+    @apply bg-line;
+  }
+
+  .action-primary,
+  .action-primary:not(:disabled):hover {
+    @apply bg-accent;
+  }
+
+  .action-small {
+    @apply min-h-8 px-3;
+  }
+
+  .icon-action {
+    @apply grid size-6 shrink-0 place-items-center rounded-lg;
+  }
+
+  .tag {
+    @apply inline-flex min-h-6 w-fit items-center rounded-md bg-line px-2 text-xs leading-4 text-ink;
+  }
+
+  .tag-green {
+    @apply bg-[#e7f2d5] text-leaf;
+  }
+
+  .tag-blue {
+    @apply min-h-5 bg-[#e7edfc] text-[#3d558c];
+  }
+
+  .tag-red {
+    @apply bg-[#f7e9e3] text-[#963b2a];
+  }
+
+  .panel {
+    @apply min-w-0 rounded-2xl bg-white;
+  }
+
+  .overview {
+    @apply grid grid-cols-2 gap-4 xl:grid-cols-4;
+  }
+
+  .metric {
+    @apply flex min-h-[139px] flex-col gap-1.5 p-3 sm:p-5;
+  }
+
+  .metric h2 {
+    @apply text-[0.8125rem] text-muted;
+  }
+
+  .metric-value {
+    @apply text-xl leading-8 font-bold sm:text-2xl;
+  }
+
+  .metric-caption,
+  .caption {
+    @apply text-xs text-muted;
+  }
+
+  .metric-caption {
+    @apply mt-auto;
+  }
+
+  .package-progress {
+    @apply grid grid-cols-8 gap-1 py-0.5;
+  }
+
+  .package-progress span {
+    @apply h-1.5 rounded-full bg-line;
+  }
+
+  .package-progress [data-used="true"] {
+    @apply bg-[#ddecac];
+  }
+
+  .client-content {
+    @apply grid items-start gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)];
+  }
+
+  .activity-column,
+  .details-column {
+    @apply grid min-w-0 gap-4;
+  }
+
+  .reminder {
+    @apply grid min-h-[68px] grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl bg-[#fdf8ec] px-4 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto];
+  }
+
+  .reminder-action {
+    @apply col-start-2 justify-self-start sm:col-start-auto;
+  }
+
+  .timeline {
+    @apply flex flex-col gap-4 px-4 py-5 sm:px-6;
+  }
+
+  .timeline-header {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+
+  .timeline-header h2 {
+    @apply text-xl leading-7 font-bold;
+  }
+
+  .filters {
+    @apply flex max-w-full flex-wrap gap-1 rounded-[20px] bg-line p-1;
+  }
+
+  .filters button {
+    @apply min-h-8 rounded-full px-2.5 text-[0.8125rem] font-semibold text-muted sm:px-3;
+  }
+
+  .filters button[aria-pressed="true"] {
+    @apply bg-white text-ink;
+  }
+
+  .note-form {
+    @apply grid gap-2;
+  }
+
+  .text-field {
+    @apply block min-h-10 w-full rounded-[10px] border border-[#969b92] bg-white px-3 py-2.5 leading-[18px] text-ink placeholder:text-muted;
+  }
+
+  textarea.text-field {
+    @apply resize-y;
+  }
+
+  .note-form textarea[rows="1"] {
+    @apply resize-none;
+  }
+
+  .history-group h3 {
+    @apply py-1 text-xs font-semibold text-muted;
+  }
+
+  .history-group ul {
+    @apply mt-1.5 divide-y divide-line;
+  }
+
+  .history-entry {
+    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 py-3 sm:gap-3;
+  }
+
+  .entry-icon {
+    @apply grid size-8 place-items-center rounded-[10px] bg-line text-muted;
+  }
+
+  .entry-body {
+    @apply mt-0.5 text-[0.8125rem] whitespace-pre-wrap text-muted wrap-anywhere;
+  }
+
+  .entry-result {
+    @apply grid justify-items-end gap-1.5 text-right text-[0.8125rem];
+  }
+
+  .context-menu {
+    @apply relative;
+  }
+
+  .menu-popover {
+    @apply absolute end-0 top-full z-10 mt-1 grid w-max max-w-[14rem] rounded-xl border border-line bg-white p-1 text-left shadow-lg;
+  }
+
+  .menu-popover button {
+    @apply rounded-lg px-3 py-2 text-left enabled:hover:bg-line disabled:text-muted;
+  }
+
+  .detail-panel {
+    @apply grid gap-2.5 p-5;
+  }
+
+  .detail-panel h2 {
+    @apply text-base leading-6 font-bold;
+  }
+
+  .contact-panel {
+    @apply gap-3.5 xl:min-h-[309px];
+  }
+
+  .contact-block {
+    @apply grid gap-1.5 wrap-anywhere;
+  }
+}

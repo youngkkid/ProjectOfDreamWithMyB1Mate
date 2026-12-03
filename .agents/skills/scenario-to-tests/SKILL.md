@@ -6,7 +6,7 @@ description: Map numbered MVP scenario acceptance criteria to manual or automate
 # Scenario to tests
 
 1. Open the scenario and related definitions in `docs/specs/` on
-   `origin/scenario`. Use the scenario index to find the specification.
+   `develop`. Use the scenario index to find the specification.
    Read the requested criteria and any criteria they explicitly reference.
 2. Inspect existing tests and map each requested AC ID to the behavior
    already covered. Capture the starting state, action, and observable

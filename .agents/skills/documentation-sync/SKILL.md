@@ -10,7 +10,7 @@ description: Reconcile project documentation with a confirmed change to requirem
    revision or acceptance criterion when available.
 2. Find where the affected statement is maintained. Use `README.md` for
    project context and the scenario index in `docs/specs/` on
-   `origin/scenario` to locate scenario details. Check related references
+   `develop` to locate scenario details. Check related references
    for stale summaries or links.
 3. Compare the documented statement with the evidence. Call out conflicts
    that require a decision, for example when behavior differs from an
