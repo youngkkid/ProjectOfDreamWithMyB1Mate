@@ -2,6 +2,12 @@
 
 The goal is to bring the client in 10 seconds and then see everything in one place: money, classes, notes. The card begins almost empty and is filled in the course of work, without becoming heavy. The schedule is the following scenario; from here, the “Appoint Schedule” button leads to it.
 
+## First server client record
+
+The first slice covers the authenticated list, the create dialog, opening a single record, and editing its basic fields. Only the name is required. The server normalizes the optional phone and Telegram fields and saves the optional text to `about_note`. A successful create records one `created` event and repeated requests with the same creation key open the same client. Every list, read and edit uses the owner from the server session. Direct access to a foreign client ID returns 404.
+
+This covers the basic-field portions of AC-2.1, AC-2.12, AC-2.17 and AC-2.23, and AC-2.2–AC-2.4, AC-2.6, AC-2.8–AC-2.11 and AC-2.37 for client records. Contacts through another person, tags, duplicate hints, search, archive actions, and timeline notes follow separately. Real client data still requires the approved terms in AC-2.38.
+
 ## Decisions
 
 It was agreed on November 30:

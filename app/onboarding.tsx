@@ -1,39 +1,16 @@
 "use client";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Send, QrCode } from "lucide-react";
+import { Brand } from "./ui";
 import {
-  BookOpen,
-  Dumbbell,
-  Compass,
-  Shapes,
-  Check,
-  ChevronDown,
-  Plus,
-  Send,
-  QrCode,
-} from "lucide-react";
-import { Brand, Choice } from "./ui";
+  ProfessionFields,
+  ServiceFields,
+  WorkingHoursFields,
+} from "./onboarding-fields";
 import { steps } from "./routes";
 import { initialProfile, type Service } from "./model";
 import { useDemo } from "./store";
 
-const names = ["Репетитор", "Тренер", "Ментор", "Другое"];
-const icons = [BookOpen, Dumbbell, Compass, Shapes];
-const subtitles = [
-  "Уроки, ученики, домашние задания",
-  "Тренировки, персональные и групповые",
-  "Консультации и сопровождение",
-  "Напишете, чем занимаетесь",
-];
-const weekdays = [
-  "Понедельник",
-  "Вторник",
-  "Среда",
-  "Четверг",
-  "Пятница",
-  "Суббота",
-  "Воскресенье",
-];
 const stepLabels = ["Профессия", "Услуги", "Рабочие часы", "Сводка дня"];
 const headings = [
   "Чем вы занимаетесь?",
@@ -43,8 +20,7 @@ const headings = [
 ];
 export function Onboarding({ step }: { step: number }) {
   const { profile, setProfile } = useDemo(),
-    router = useRouter(),
-    [open, setOpen] = useState(0);
+    router = useRouter();
   function move(i: number) {
     setProfile({ step: i });
     router.push(steps[i]);
@@ -109,159 +85,37 @@ export function Onboarding({ step }: { step: number }) {
           }
         </p>
         {step === 0 && (
-          <>
-            <div className="profession-grid">
-              {names.map((n, i) => {
-                const Icon = icons[i];
-                return (
-                  <button
-                    key={n}
-                    aria-pressed={profile.profession === n}
-                    onClick={() => setProfile({ profession: n })}
-                  >
-                    <Icon />
-                    <b>{n}</b>
-                    <span>{subtitles[i]}</span>
-                    {profile.profession === n && (
-                      <Check className="chosen" size={18} />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {profile.profession === "Другое" && (
-              <label>
-                Ваша профессия
-                <input
-                  value={profile.other}
-                  maxLength={60}
-                  onChange={(e) => setProfile({ other: e.target.value })}
-                />
-              </label>
-            )}
-          </>
+          <ProfessionFields
+            profession={profile.profession}
+            other={profile.other}
+            selectProfession={(profession) => setProfile({ profession })}
+            selectOther={(other) => setProfile({ other })}
+          />
         )}
         {step === 1 && (
-          <div className="stack">
-            {profile.services.map((s, i) => (
-              <section className="box" key={i}>
-                <button
-                  className="row-between full"
-                  aria-expanded={open === i}
-                  onClick={() => setOpen(open === i ? -1 : i)}
-                >
-                  <b>{s.name || "Новая услуга"}</b>
-                  <span>
-                    {s.minutes} мин · {s.price || 0} ₽ <ChevronDown size={14} />
-                  </span>
-                </button>
-                {open === i && (
-                  <div className="form-grid">
-                    <label>
-                      Название
-                      <input
-                        value={s.name}
-                        onChange={(e) => service(i, { name: e.target.value })}
-                      />
-                    </label>
-                    <div className="pair">
-                      <label>
-                        Длительность, мин
-                        <input
-                          type="number"
-                          min="5"
-                          max="480"
-                          value={s.minutes || ""}
-                          onChange={(e) =>
-                            service(i, { minutes: Number(e.target.value) })
-                          }
-                        />
-                      </label>
-                      <label>
-                        Цена, ₽
-                        <input
-                          type="number"
-                          min="0"
-                          value={s.price}
-                          onChange={(e) =>
-                            service(i, { price: e.target.value })
-                          }
-                        />
-                      </label>
-                    </div>
-                    <div className="chips">
-                      {[30, 45, 60, 90].map((t) => (
-                        <button
-                          type="button"
-                          aria-pressed={s.minutes === t}
-                          key={t}
-                          onClick={() => service(i, { minutes: t })}
-                        >
-                          {t} мин
-                        </button>
-                      ))}
-                    </div>
-                    <Choice
-                      label="Формат"
-                      options={["Индивидуально", "В группе"]}
-                      value={s.group ? "В группе" : "Индивидуально"}
-                      onChange={(v) => service(i, { group: v === "В группе" })}
-                    />
-                    {s.group && (
-                      <label>
-                        Количество участников
-                        <input
-                          type="number"
-                          min="2"
-                          max="50"
-                          value={s.capacity || ""}
-                          onChange={(e) =>
-                            service(i, { capacity: Number(e.target.value) })
-                          }
-                        />
-                      </label>
-                    )}
-                    {profile.services.length > 1 && (
-                      <button
-                        className="text-button"
-                        onClick={() => {
-                          setProfile({
-                            services: profile.services.filter(
-                              (_, idx) => idx !== i,
-                            ),
-                          });
-                          setOpen(0);
-                        }}
-                      >
-                        Удалить услугу
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
-            ))}
-            <button
-              className="add-service"
-              onClick={() => {
-                setOpen(profile.services.length);
-                setProfile({
-                  services: [
-                    ...profile.services,
-                    {
-                      name: "",
-                      minutes: 60,
-                      price: "",
-                      group: false,
-                      capacity: 2,
-                    },
-                  ],
-                });
-              }}
-            >
-              <Plus size={16} />
-              Ещё услуга
-            </button>
-          </div>
+          <ServiceFields
+            services={profile.services}
+            service={service}
+            remove={(index) =>
+              setProfile({
+                services: profile.services.filter((_, n) => n !== index),
+              })
+            }
+            add={() =>
+              setProfile({
+                services: [
+                  ...profile.services,
+                  {
+                    name: "",
+                    minutes: 60,
+                    price: "",
+                    group: false,
+                    capacity: 2,
+                  },
+                ],
+              })
+            }
+          />
         )}
         {step === 2 && (
           <section className="box stack">
@@ -280,46 +134,16 @@ export function Onboarding({ step }: { step: number }) {
                 ))}
               </select>
             </label>
-            {profile.hours.map((h, i) => {
-              function patch(p: Partial<typeof h>) {
+            <WorkingHoursFields
+              days={profile.hours}
+              update={(index, patch) =>
                 setProfile({
-                  hours: profile.hours.map((a, n) =>
-                    i === n ? { ...a, ...p } : a,
+                  hours: profile.hours.map((day, i) =>
+                    i === index ? { ...day, ...patch } : day,
                   ),
-                });
+                })
               }
-              return (
-                <div className="hour-row" key={i}>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={h.active}
-                      onChange={(e) => patch({ active: e.target.checked })}
-                    />
-                    {weekdays[i]}
-                  </label>
-                  {h.active ? (
-                    <div className="time-pair">
-                      <input
-                        type="time"
-                        aria-label={weekdays[i] + " с"}
-                        value={h.from}
-                        onChange={(e) => patch({ from: e.target.value })}
-                      />{" "}
-                      —{" "}
-                      <input
-                        type="time"
-                        aria-label={weekdays[i] + " до"}
-                        value={h.to}
-                        onChange={(e) => patch({ to: e.target.value })}
-                      />
-                    </div>
-                  ) : (
-                    <small>Выходной</small>
-                  )}
-                </div>
-              );
-            })}
+            />
           </section>
         )}
         {step === 3 && (

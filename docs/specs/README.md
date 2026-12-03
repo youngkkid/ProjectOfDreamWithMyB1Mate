@@ -11,6 +11,8 @@ This directory on `develop` is the current implementation specification. Start w
 | 5 | [Home and close day](05-home-close-day.md) | AC-5.1–AC-5.34 |
 | 6 | [Message templates and Telegram](06-templates-telegram.md) | AC-6.1–AC-6.31 |
 
+The [first server milestone](01-first-login.md#first-server-milestone) covers invitation, sign-in, and saving and reloading the first service. It uses a subset of Scenario 1.
+
 ## Release scope
 
 - **P0, before the beta.** Invitations and passwordless sign-in, onboarding and services, client records, individual and recurring lessons, attendance, manual payments and packages, balances and basic monthly totals, Home and Close day, client message templates, and the specialist’s digest.
@@ -25,14 +27,24 @@ This directory on `develop` is the current implementation specification. Start w
 | Should the late charge toggle start on as shown in the December artboard, or follow the source policy with a default of off? Are the threshold and policies per service or per workspace? | Cancellation panel, settings, close-day prefill and any resulting deduction or debt (AC-3.43, AC-4.30–AC-4.32). |
 | Which Payments tabs ship with P0 and which are later? | Sidebar and home links, Debtors, All Payments and Summary (AC-4.34–AC-4.37, AC-5.28–AC-5.29). |
 | Should the December package checkout accept a partial payment directly? The earlier model supports partial payment and the new UI specifies Paid now or Pay later. | Package sale form and amount validation (AC-4.20, AC-4.47–AC-4.48). |
-| Should storage use kopecks as in scenarios 1 and 3, or integer rubles as in scenario 4? The UI uses whole ruble amounts. | Service and participation prices, ledger, refunds, templates, and conversions (AC-1.18, AC-3.29 and scenario 4 data model). |
+| Should payments and package amounts follow the service price storage unit? | Ledger, refunds, templates and conversions in scenarios 3–4. Service prices use integer kopecks. |
 | When can a specialist close today, and when do quick marks become available? The original close-day criteria gate the primary button until the last lesson ends. The December artboards show future lessons and the demo opens earlier. | Dashboard entry points and eligibility/time-zone tests (AC-5.10, AC-5.15–AC-5.16). |
 | Should the client-note reminder be in the card header or above the timeline, and how many entries load in the first page? | Client details layout and timeline pagination (AC-2.27–AC-2.29). |
 | Which loading animation should accompany the approved B app mark? | First-load splash, motion design, and the asset used on the QR tile (AC-1.39, AC-1.49). |
 | Which Telegram capabilities beyond templates and the specialist digest are beta requirements? Client reminders are P1. | Per-lesson automatic sending, account linking and confirmation transitions (scenario 6). |
-| Which server, database, auth and hosting options satisfy the product and personal-data requirements? Which email provider, legal texts and first beta cohort are approved? | Data residency and access controls, single-use link redemption after explicit action, delivery, invitations and cohort readiness. |
+| Will trainers join the first beta cohort or wait for group scheduling? | Invitations and pilot readiness. |
 
-The earlier full-application proposals were a Next.js API, Supabase Postgres and Auth, Resend for email, Supabase Cron with a Postgres jobs table, Vercel for hosting, and Playwright for workflow checks. Provider selection and data residency remain open. The existing frontend stack and standalone Telegram Bot API demo are already in use.
+The earlier full-application proposals were a Next.js API, Supabase Postgres and Auth, Resend for email, Supabase Cron with a Postgres jobs table, Vercel for hosting, and Playwright for workflow checks. Hosting, email provider selection and data location remain open. The existing frontend stack and standalone Telegram Bot API demo are already in use.
+
+### First server milestone dependencies
+
+The invite-only, passwordless email flow is confirmed: seven-day invitations, single-use 15-minute sign-in links, explicit POST redemption, and 30-day sessions. Scenario 1 specifies the session cookie attributes, token storage and delivery logging. The milestone uses PostgreSQL, versioned SQL migrations via `node-pg-migrate`, service prices in integer kopecks with whole-ruble input, application-owned link redemption and sessions, and a session-protected operator form at `/operator/invitations`.
+
+| Decision still open | Effect on the first server milestone |
+| --- | --- |
+| Email provider and verified sending domain | Needed to send to a real test mailbox and check delivery of invitations and sign-in links, sender DNS, and provider message status. The controlled SMTP inbox exercises the application flow while this is pending. |
+| Hosting and approved HTTPS test origin | Needed for links opened outside the developer's machine, Secure cookie checks on the shared stand, and the project's data location requirements before using real specialist data. |
+| Approved Terms and Privacy versions | Needed for real invitations and recorded consent. Use test data and clearly marked test text only in an isolated verification environment until the real versions are approved. |
 
 ## Prototype differences
 

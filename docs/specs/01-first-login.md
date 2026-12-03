@@ -2,6 +2,53 @@
 
 The specialist should be able to go from the email to the home dashboard in three minutes, with at least one service configured. Steps that are optional for the first lesson can be skipped and completed later.
 
+## First server milestone
+
+**Outcome.** An invited specialist receives an email, confirms sign-in, saves a profession and first service, signs out, and signs in again to find the same service in their own workspace. The milestone ends once this service and progress survive a fresh session. The rest of Scenario 1 remains part of the MVP.
+
+### Operator and specialist flow
+
+1. An authorized operator uses a protected internal operation to issue an invitation for a test specialist's first name, last name and email. Use the existing operator authorization model (`is_admin`), store the invitation and seven-day expiry, and send the invitation email. Record delivery status in `email_log`. The internal operator form at `/operator/invitations` shows the result from `email_log`. The full tester dashboard and public beta request workflow follow later.
+2. The specialist opens `/invite/[token]` from the email. Show the confirmation form with the invited email locked and the name prefilled and editable. A GET can record the first open time. It must leave the invitation redeemable and create neither an account nor an authenticated session. On «Войти», submit the name and required consent by POST. The server verifies the token, records the consent version, accepts the invitation and creates the first session as one successful redemption. An invalid, expired, used or revoked invitation must leave the visitor signed out.
+3. Save the profession via Next and save at least one valid service on the server. Validate the existing service rules, including a nonblank name of 1–80 characters, an integer duration of 5–480 minutes and an explicit whole-ruble price of zero or more. Apply the existing conditional group-capacity validation if the group format is selected. Persist the saved progress. The workspace at `/onboarding/hours` displays the saved services and identifies working hours as the next step. Keep unfinished onboarding resumable. Saving the service alone does not set `onboarding_completed_at` or `onboarding_step = done`.
+4. Sign out of the current session. Request a new sign-in email from `/login` using the same address. Open the link to `/auth/verify?token=…`, then click «Войти». GET displays confirmation. POST consumes the link once, creates a 30-day session under the existing cookie policy, and returns the specialist to the saved step or their workspace as appropriate. Sign-in links expire in 15 minutes. A resend after the existing cooldown invalidates outstanding unused sign-in links.
+
+### Existing acceptance criteria in this milestone
+
+| Scope | Criteria |
+| --- | --- |
+| Operator invitation and authorization | AC-1.1 for creation, expiry, email and delivery record. Apply the authorization intent of AC-1.8 to the protected operation. The admin pages and their routing are deferred. |
+| First redemption | AC-1.9, AC-1.11–AC-1.15. Cover the expired-invitation rejection in AC-1.10. The admin notification for a new invitation is deferred. |
+| Profession, service and progress | AC-1.16–AC-1.20. Apply AC-1.24 to the included steps. AC-1.25 remains for complete onboarding. |
+| Returning sign-in and logout | AC-1.26–AC-1.31, including the same public response for known and unknown emails, the registered-account email path, resend and single-use redemption. The unknown-email beta-request letter in AC-1.27 follows the beta request workflow. Apply AC-1.32 to the current session. Sign-out on all devices is deferred. |
+
+### Observable acceptance checks
+
+| Test | Expected result |
+| --- | --- |
+| Operator issues an invitation for specialist A. Repeat the request without operator authorization. | The authorized action queues an invitation email for A. The controlled inbox receives a link and the delivery result is recorded. The unauthorized request creates no invitation and sends no email. |
+| In a fresh browser session, open the invitation link twice before confirmation. Try opening a returning sign-in link the same way. | The confirmation remains usable. Each GET leaves the token unconsumed and the visitor unauthenticated. A protected page still requires sign-in. |
+| With a valid invitation, enter the required name and consent, then click «Войти». Confirm a valid returning sign-in link separately. | The first POST accepts the invitation and creates exactly one account/session. The returning sign-in POST starts a session for the same account. Each successful redemption makes its link unusable. Missing name or consent prevents invitation redemption. |
+| Try an expired invite, an expired sign-in link, a used link, and two concurrent confirmations of one valid link. | Expiry at seven days for invitations or 15 minutes for sign-in is enforced on the server. Expired and used links create no new session. At most one concurrent confirmation succeeds. |
+| A saves a profession and a named service with a duration and price. Try a blank price and a zero price. A signs out, then follows a fresh sign-in link in a clean browser context. | The blank price is rejected and zero is accepted. The old session loses access after sign-out. The saved profession, service fields and onboarding progress are loaded from the server with no demo data in the new browser context. |
+| Sign in as a different specialist B, then use the real service ID to make direct read and update requests for A's service. Recheck as A. | The server derives ownership from the authenticated session, rejects both requests and exposes no service data to B. The record remains unchanged for A. This is a milestone access check based on the `services.user_id` ownership model. |
+
+### Later roadmap stages
+
+- Finish the remaining Scenario 1 onboarding steps, settings, dashboard and full invitation and tester administration, including beta requests and revocation.
+- Add a client and a one-off lesson, then recurring scheduling, attendance, Close day and payment/package workflows. See Scenarios 2–5 in the [specification index](README.md).
+- Add message templates and the specialist's digest, then the P1 automatic client reminders. See [Scenario 6](06-templates-telegram.md). The standalone bot has its own existing demo.
+
+The mail worker reads queued entries from `email_log`. It re-creates each 32-byte link token from a random message ID and a server-only key, and checks its SHA-256 hash against the current invitation or login token. The queue stores no URL or bearer credential. A session is capped at 30 days from sign-in, and the server records activity separately.
+
+See the [server decisions and affected checks](README.md#first-server-milestone-dependencies) and the [local and test environment prerequisites](../../README.md#first-server-milestone).
+
+## Working hours follow-up
+
+AC-1.21 extends the server onboarding after the first service. `/onboarding/hours` starts with Monday–Friday, 10:00–20:00, and the time zone saved at registration. The specialist can adjust the week and select a time zone. The server validates clock times and requires each active interval to end later than it starts.
+
+Saving writes one row per weekday and the time zone in the same transaction. Skipping writes the time zone and advances progress without changing stored working hours. Both actions set `onboarding_step = telegram`. Returning sign-in opens the digest step, with access to edit working hours and the saved services. Digest setup remains a separate step.
+
 ## Flow diagram
 
 > The original “Mini CRM: Scenarios and MVP” document contains the “First sign-in: six steps and three link-error paths” diagram.
@@ -189,7 +236,7 @@ All pages, except those marked “publicly”, require a session; without it, a 
 
 ## Acceptance criteria
 
-Each criterion is checked by hand or by a test. Blocks are in order of implementation.
+Check each criterion by hand or by a test. The blocks below cover the full MVP. Use the [milestone scope](#existing-acceptance-criteria-in-this-milestone) for the first server implementation.
 
 ### A. Adminka and invitations
 

@@ -18,3 +18,8 @@ CLAUDE.local.md
 
 # Telegram bot dependencies
 /bot/node_modules/
+
+# Local HTTPS and integration test artifacts
+/certificates/
+/playwright-report/
+/test-results/
