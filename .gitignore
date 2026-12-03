@@ -9,3 +9,12 @@ CLAUDE.local.md
 
 # macOS Finder metadata
 .DS_Store
+
+# Next.js and TypeScript build output
+/node_modules/
+/.next/
+/next-env.d.ts
+*.tsbuildinfo
+
+# Telegram bot dependencies
+/bot/node_modules/
