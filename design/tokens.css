@@ -1,0 +1,46 @@
+/* Токены дизайн-системы «Уклад» (Мини-CRM). Источник правды — design/tokens.json.
+   Не менять значения здесь вручную: при изменении системы файл обновляется целиком. */
+:root{
+  --bg:#f4f5f2;
+  --surface:#fff;
+  --surface-sunken:#eceee9;
+  --surface-pressed:#dcdfd7;
+  --line:#e2e4de;
+  --control-border:#8a8e86;
+  --ink:#1f2320;
+  --ink-muted:#5c615a;
+  --graphite:#25282c;
+  --graphite-raised:#2f3337;
+  --on-graphite:#f2f3ef;
+  --on-graphite-muted:#a9ada6;
+  --accent:#8fe8cf;
+  --accent-hover:#76dcbf;
+  --accent-pressed:#5fcfae;
+  --accent-soft:#e6f8f1;
+  --accent-ink:#0f6b55;
+  --success-soft:#e6f4d7;
+  --success-ink:#2f6b12;
+  --danger-soft:#fde8e4;
+  --danger-soft-hover:#fbd9d2;
+  --danger-soft-pressed:#f8cbc1;
+  --danger-ink:#a3321d;
+  --warning-soft:#fdf0d2;
+  --warning-ink:#855600;
+  --info-soft:#e7eefc;
+  --info-ink:#2d4f9e;
+  --neutral-ink:#4b5049;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-6:24px;
+  --space-8:32px;
+  --radius-sm:6px;
+  --radius-md:10px;
+  --radius-lg:16px;
+  --radius-pill:999px;
+  --shadow-card:0 1px 2px rgba(31,35,32,.06);
+  --shadow-pop:0 12px 32px rgba(31,35,32,.14);
+  --focus-ring:0 0 0 3px rgba(37,40,44,.14);
+  --font-sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif
+}

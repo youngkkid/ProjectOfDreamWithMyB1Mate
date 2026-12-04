@@ -49,3 +49,11 @@
 - Distinguish confirmed decisions from proposals.
 - Keep shared project instructions independent of specific AI tools whenever possible.
 - Avoid duplicating shared instructions in tool-specific configuration files.
+
+
+## Design
+
+- UI follows the Uklad design system in `design/`: import `design/tokens.css`, use the classes from `design/bundle.css`, and read the rules in `design/README.md`. Do not introduce colors, spacing, radii or shadows outside the tokens.
+- Every screen has a reference board in `design/boards/` (1440 px PNG). Build the screen to match its board; when the board and an acceptance criterion disagree, follow the criterion and list the difference in `docs/prototype-verification.md` instead of guessing.
+- Before reporting a UI task as done, take a 1440×900 screenshot of the screen and compare it with its board (layout, colors, selected states, panels). Report remaining differences.
+- Open design fixes are tracked in `docs/design-sync.md`.
