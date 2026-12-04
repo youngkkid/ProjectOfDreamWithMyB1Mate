@@ -1,13 +1,15 @@
 @import "tailwindcss";
+@import "../design/tokens.css";
+@import "../design/bundle.css";
 
 @theme {
   --font-sans: "Manrope Variable", system-ui, sans-serif;
-  --color-canvas: #f4f5f2;
-  --color-ink: #1f2320;
-  --color-muted: #5c615a;
-  --color-line: #eceee9;
-  --color-accent: #8fe8cf;
-  --color-leaf: #30604a;
+  --color-canvas: var(--bg);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--surface-sunken);
+  --color-accent: var(--accent);
+  --color-leaf: var(--accent-ink);
 }
 
 @layer base {
@@ -20,7 +22,8 @@
   }
 
   :where(a, button, summary, input, textarea):focus-visible {
-    outline: 2px solid #587b30;
+    outline: 2px solid var(--graphite);
+    box-shadow: var(--focus-ring);
     outline-offset: 3px;
   }
 
@@ -289,6 +292,10 @@
 
   .entry-body {
     @apply mt-0.5 text-[0.8125rem] whitespace-pre-wrap text-muted wrap-anywhere;
+  }
+
+  .entry-body.entry-note-preview {
+    @apply truncate;
   }
 
   .entry-result {

@@ -180,7 +180,7 @@ export function ClientHistory({ client }: { client: Client }) {
           />
           <div className="min-w-0">
             <h2 className="font-semibold">Перед следующим занятием</h2>
-            <p className="text-[0.8125rem] text-muted wrap-anywhere">
+            <p className="text-[0.8125rem] text-muted whitespace-pre-wrap wrap-anywhere">
               {reminder.body}
             </p>
           </div>
@@ -299,6 +299,12 @@ export function ClientHistory({ client }: { client: Client }) {
             <ul>
               {items.map((entry) => {
                 const Icon = icons[entry.kind];
+                const isNote = entry.kind === "note";
+                const lineBreak = isNote ? entry.body.search(/[\r\n]/) : -1;
+                const preview =
+                  lineBreak < 0
+                    ? entry.body
+                    : entry.body.slice(0, lineBreak) + "…";
                 return (
                   <li key={entry.id} className="history-entry">
                     <span className="entry-icon">
@@ -306,7 +312,15 @@ export function ClientHistory({ client }: { client: Client }) {
                     </span>
                     <div className="min-w-0">
                       <p className="font-semibold">{entry.title}</p>
-                      <p className="entry-body">{entry.body}</p>
+                      <p
+                        className={
+                          isNote
+                            ? "entry-body entry-note-preview"
+                            : "entry-body"
+                        }
+                      >
+                        {preview}
+                      </p>
                     </div>
                     <div className="entry-result">
                       {entry.status && (

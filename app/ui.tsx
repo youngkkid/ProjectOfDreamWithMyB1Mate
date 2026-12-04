@@ -8,10 +8,35 @@ import {
   type RefObject,
 } from "react";
 import { X } from "lucide-react";
-export function Brand() {
+export function Brand({ animated = false }: { animated?: boolean } = {}) {
   return (
     <span className="brand">
-      <Image src="/icon.svg" width={32} height={32} alt="" />
+      {animated ? (
+        <svg className="splash-mark" viewBox="0 0 132 132" aria-hidden="true">
+          <rect width="132" height="132" rx="35.6" fill="var(--graphite)" />
+          <g fill="var(--accent)">
+            <rect
+              x="60.72"
+              y="37.62"
+              width="39.6"
+              height="13.2"
+              rx="5.94"
+              opacity=".33"
+            />
+            <rect
+              x="42.24"
+              y="59.4"
+              width="58.08"
+              height="13.2"
+              rx="5.94"
+              opacity=".67"
+            />
+            <rect x="26.4" y="81.18" width="73.92" height="13.2" rx="5.94" />
+          </g>
+        </svg>
+      ) : (
+        <Image src="/icon.svg" width={32} height={32} alt="" />
+      )}
       Уклад
     </span>
   );
@@ -21,9 +46,11 @@ export function Panel({
   close,
   children,
   centered = false,
+  nonModal = false,
   opener,
 }: {
   centered?: boolean;
+  nonModal?: boolean;
   opener?: RefObject<HTMLElement | null>;
   title: string;
   close: () => void;
@@ -31,13 +58,48 @@ export function Panel({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     id = useId();
+  const closeRef = useRef(close);
+  useLayoutEffect(() => {
+    closeRef.current = close;
+  }, [close]);
   useLayoutEffect(() => {
     const dialog = ref.current!;
     const trigger = opener?.current ?? document.activeElement;
-    dialog.showModal();
+    const phone = window.matchMedia("(max-width: 600px)");
+    function syncMode() {
+      if (dialog.open) dialog.close();
+      if (!nonModal || centered || phone.matches) dialog.showModal();
+      else dialog.show();
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        dialog.open &&
+        !document.querySelector("dialog:modal") &&
+        nonModal &&
+        !centered &&
+        !phone.matches
+      ) {
+        event.preventDefault();
+        closeRef.current();
+      }
+    }
+    syncMode();
+    phone.addEventListener("change", syncMode);
+    document.addEventListener("keydown", handleEscape);
     return () => {
+      phone.removeEventListener("change", syncMode);
+      document.removeEventListener("keydown", handleEscape);
+      const restoreFocus =
+        dialog.contains(document.activeElement) ||
+        document.activeElement === document.body;
       dialog.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) {
+      if (
+        restoreFocus &&
+        trigger instanceof HTMLElement &&
+        trigger.isConnected
+      ) {
         trigger.focus({ preventScroll: true });
       }
       requestAnimationFrame(() => {
@@ -49,7 +111,7 @@ export function Panel({
         }
       });
     };
-  }, [opener]);
+  }, [centered, nonModal, opener]);
   return (
     <dialog
       ref={ref}
@@ -60,7 +122,8 @@ export function Panel({
         close();
       }}
       onClick={(e) => {
-        if (e.target !== e.currentTarget) return;
+        if (e.target !== e.currentTarget || !e.currentTarget.matches(":modal"))
+          return;
         const { left, right, top, bottom } =
           e.currentTarget.getBoundingClientRect();
         if (

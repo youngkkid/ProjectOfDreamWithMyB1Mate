@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { ClientList } from "./client-list";
 import { useDemo } from "./store";
 import { steps } from "./routes";
 import { Auth } from "./auth";
@@ -44,20 +44,7 @@ export function PrototypeRoute({ path }: { path: string }) {
       ) : client ? (
         <ClientCard key={client.id} client={client} />
       ) : (
-        <section className="panel box">
-          <h1>Клиенты</h1>
-          {records.clients.length ? (
-            records.clients.map((c) => (
-              <Link className="list-link" href={"/clients/" + c.id} key={c.id}>
-                {c.name} <span>Открыть карточку →</span>
-              </Link>
-            ))
-          ) : (
-            <p>
-              Пока нет клиентов. <Link href="/home">На главную</Link>
-            </p>
-          )}
-        </section>
+        <ClientList missing={path !== "/clients"} />
       )}
     </Workspace>
   );
