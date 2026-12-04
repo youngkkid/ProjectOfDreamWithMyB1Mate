@@ -280,7 +280,7 @@ Server actions: `createPayment, updatePayment, deletePayment, sellPackage, cance
 - **AC-4.43** Use an editable amount and shortcuts for the whole debt, debt plus 4 lessons, and debt plus 8 lessons. Calculate the lesson estimate at the client’s individual price. Show the selected shortcut in graphite.
 - **AC-4.44** Show bank transfer, cash and card, payer selection defaulting to the designated payer, date defaulting to today, optional comment and receipt flag.
 - **AC-4.45** Show the balance after payment and update the amount on the submit button as the amount changes.
-- **AC-4.46** Package offer cards show name, per-lesson price, duration, discount relative to the individual price and total. Use a pale-lime selection without a border and a graphite radio indicator.
+- **AC-4.46** Package offer cards show name, per-lesson price, duration, discount relative to the individual price and total. Use a pale-mint selection without a border and a graphite radio indicator.
 - **AC-4.47** Offer Start after current when there is an active package, or Start today. Show the current balance and expiry. Offer Paid now or Pay later. Paid now shows method, payer and receipt flag.
 - **AC-4.48** When there is debt and Paid now is selected, offer a checked-by-default toggle to settle prior debt. Total equals package price plus selected debt. Record the sale with one payment and allocate it to debt first, with the remainder applied to the package. With Pay later, hide the debt toggle and offer Sell for the package price. Keep the operation atomic (AC-4.20, AC-4.41).
 

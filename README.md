@@ -4,6 +4,8 @@ This branch is the development base for «Уклад», an invite-only workspace
 
 The [MVP specification](docs/specs/README.md) is the current source for the six scenarios, acceptance criteria, release scope, and open decisions. It consolidates the scenario and December design branches. The [prototype verification report](docs/prototype-verification.md) records the earlier demo checks.
 
+The [design system](design/README.md) contains the desktop and mobile references. [Design comparison](docs/design-sync.md) tracks changes to the prototype.
+
 ## Run the web prototype
 
 From the repository root:

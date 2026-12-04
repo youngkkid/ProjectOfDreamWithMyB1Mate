@@ -107,7 +107,7 @@ Lines are one-line, details - by click. First 20 recordings, then "Show more."
 Three species, all are one entity with different properties:
 
 - **Ordinary**- from the field "New Note..." above the timeline. Enter - line transfer, "Save" or Ctrl/Cmd+Enter - save.
-- **With “Remind me before the next lesson” selected** — the checkbox is below the field. The note appears in the client record header. Once the schedule scenario is implemented, it also appears in the next lesson’s details and in the morning digest. After it is resolved, it stays in the timeline like a regular note.
+- **With “Remind me before the next lesson” selected** — the checkbox is below the field. The note appears below the client summary and above the timeline. Once the schedule scenario is implemented, it also appears in the next lesson’s details and in the morning digest. After it is resolved, it stays in the timeline like a regular note.
 - **K class**(“what was passed, what was asked”) – is written at the mark of the lesson, is done in the schedule scenario; here we only lay the communication field with the lesson.
 
 The note can be edited and deleted from the menu "..." on the line; deleted with the cancellation of "Return" within 5 seconds.
@@ -213,8 +213,8 @@ Common functions to be used by the following scenarios:
 
 - **AC-2.17** Line: name; priority detail @telegram → phone → "via <role> <name>" → "no contact" (gray); up to 2 tags + "+N"; client on pause muffled with the tag.
 - **AC-2.18** Search by name, nick, phone (from 3 digits, by rowing numbers) and contact name; excluding register and e/e.
-- **AC-2.19** Filters: "Active" (active + pause, by default), "Archive", "No contact" (no phone and Telegram neither the client nor the contact), tags (any of the selected). Filters and search live in the address of the page.
-- **AC-2.20** When searched in "Active" archival matches are shown at the end with the label "in the archive".
+- **AC-2.19** Show All, Active, and Archive status segments with counts. Active includes paused clients and is the default. Put No contact and tags in the Filters panel. No contact means neither the client nor their contact person has a phone or Telegram. Multiple tags match any selected tag. Show active filters as removable chips and a count on the trigger. Store search, status and filters in the URL.
+- **AC-2.20** Search across all client statuses. While the query is nonempty, select All and show matching counts for each group. Put archived matches at the end with an archive label. Clearing the query restores the prior status.
 - **AC-2.21** Alphabetical sorting with Russian collation; server loading of 50 when scrolling; 500 clients work without noticeable delays.
 - **AC-2.22** Empty states: no customers / search found nothing (with the button "Create "<request>", name is substituted) / empty archive.
 
@@ -224,12 +224,12 @@ Common functions to be used by the following scenarios:
 - **AC-2.24** "Write" takes the recipient from `getRecipient`: there is a Telegram → opens `https://t.me/<ник>` in a new tab; only the phone → menu "Open Telegram by number" (`https://t.me/+79001234567`), "Copy number", "Call" (`tel:`); the recipient no → button is inactive with a hint.
 - **AC-2.25** "Create a Class", "Claim Payment", "Appoint a Schedule" and the summary block are hidden until the relevant scenarios (function flags in the config) are implemented.
 - **AC-2.26** There is no contact → plaque "Add Telegram or phone..." with the button opening the edit with a focus in the Telegram field.
-- **AC-2.27** Open reminders (`remind_next` = true, `resolved_at` is empty, not deleted) are shown above the summary; ticks `resolved_at`, the reminder disappears, in the timeline the note is marked "completed".
+- **AC-2.27** Open reminders (`remind_next` = true, `resolved_at` is empty, not deleted) are shown below the summary and above the timeline; ticks `resolved_at`, the reminder disappears, in the timeline the note is marked "completed".
 - **AC-2.28** “About the Client”: editing by click on the spot, saving by loss of focus or Ctrl/Cmd+Enter, Esc – cancellation; longer than 3 lines – folded with “Deploy”; empty – the link “Add a note about the client”.
 
 #### E. Tape and notes
 
-- **AC-2.29** Ribbon = `client_events` + undeleted `notes`, decreasing by `created_at`, 20 entries with "Show more" (pagination by cursor).
+- **AC-2.29** Ribbon = `client_events` + undeleted `notes`, decreasing by `created_at`, five entries on the first page with "Show more" (pagination by cursor).
 - **AC-2.30** Filters tape "All / Occupations / Payments / Notes"; "Occupations" and "Payments" so far show the empty state of "No Occupations yet" / "No Payment yet."
 - **AC-2.31** New note: field above the timeline, Enter - transfer, Ctrl / Cmd + Enter or "Save" - saving; checkbox "Remind before the next lesson"; empty (from spaces) can not be saved; saved immediately appears first in the timeline.
 - **AC-2.32** Notes Menu: "Edit" (including checkbox), "Delete" - puts `deleted_at` and shows the toast "Return" for 5 seconds.

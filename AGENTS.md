@@ -49,3 +49,9 @@
 - Distinguish confirmed decisions from proposals.
 - Keep shared project instructions independent of specific AI tools whenever possible.
 - Avoid duplicating shared instructions in tool-specific configuration files.
+
+## Design
+
+- Use the shared [design tokens](design/tokens.css), [component styles](design/bundle.css), and [reference boards](design/boards/).
+- Follow the acceptance criteria when a board and specification disagree. Record the discrepancy in [prototype verification](docs/prototype-verification.md).
+- Compare affected views with their desktop and mobile reference boards. Report remaining gaps and keep [design comparison](docs/design-sync.md) current.
