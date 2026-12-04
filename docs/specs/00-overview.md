@@ -192,9 +192,17 @@ One contact person per client is supported in the MVP. Attendance and billabilit
 
 ## Design rules from 2 December
 
-- Lime marks the primary action, graphite marks selection, pale lime (`#eaf4d0`) marks a selected option card, muted lime (`#d6ec9f`) marks past periods in mini charts, and warm backgrounds (`#fdf8ec`) mark reminders and attention items.
+- Mint marks the primary action and active navigation. Graphite marks selected controls. Use `accent-faint` for selected cards, `accent-muted` for historical chart values, and the warning surface for attention items. The [design tokens](../../design/tokens.css) define the values.
 - Page cards use flat surfaces. Overlays can use a shadow. Lesson, payment and package panels sit on the right without dimming the page. “Close the day” is a centered modal with a dimmed background.
 - Use badges for status and an overflow menu for row actions. Keep one primary action and at most a few secondary actions.
 - The desktop reference is 1440 × 900 with a fixed navigation rail, with a desktop layout from 1280 px. Preserve the responsive states specified in the scenarios.
 
 A month view as a workload heat map remains a future idea. The place field already accepts an address or a call link. See AC-3.44 for the confirmed location treatment.
+
+## Design refinements from 4 December
+
+Use the [design system](../../design/README.md), [state reference](../../design/boards/States.png), and [screen comparisons](../design-sync.md). The name is «Уклад» in the product and Uklad in Latin script. The right-aligned strokes of «Укладка» grow from top to bottom, with 33%, 67%, and 100% accent opacity. On the splash they extend from the right edge, with reduced motion respected. Use the same mark on the digest QR.
+
+Use token-based hover, pressed, keyboard focus, selected, and disabled styles. For saves, preserve button width and prevent duplicate submission. Give field errors a recovery hint, keep focus visible, and make each empty state explain the next available action. Use layout-shaped skeletons for slower loads. Offline queuing for attendance and payments affects persisted data and remains a separate engineering decision.
+
+At widths up to 600 px use the [mobile reference](../../design/README.md#телефон-адаптив-до-600-px). Navigation is at the bottom, calendar defaults to Day, and contextual panels open as bottom sheets. On desktop, contextual panels keep the workspace available and Close day uses a modal. The separate Payments destination follows the release decision in the [specification index](README.md).

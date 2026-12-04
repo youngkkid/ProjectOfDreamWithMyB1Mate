@@ -142,7 +142,7 @@ Server actions: `closeDay`, `quickMark`.
 
 #### E. Closing the day
 
-- AC-5.15 The button is visible when `isCloseDayAvailable`; with unmarked lessons for the rest of the day - the item in the menu "..."; without unmarked - hidden.
+- AC-5.15 The primary Close day action for today is available once the last lesson of the day ends and past unmarked lessons remain. Preserve the overflow entry described above for earlier eligible lessons. Hide the action when there are no eligible lessons.
 - AC-5.16 Default lines are "Past"; ongoing lessons are not shown.
 - AC-5.17 Show package balance or prepaid coverage when applicable. Otherwise, “Record payment” prefills `resolvePrice` and the last payment method, with editing available (AC-5.32).
 - AC-5.18 Initialize no-show billability from its billing policy and allow an override. The row payment stays a separate action.
@@ -182,4 +182,4 @@ Server actions: `closeDay`, `quickMark`.
 - **AC-5.33** Show daily assessed charges as Paid plus Awaiting payment, including billable no-shows and late cancellations. Paid is covered by package, advance or recorded payment. Awaiting payment becomes debt. Cash received today remains a separate dashboard or Payments figure.
 - **AC-5.34** Keep the header, totals and actions fixed while a long lesson list scrolls. Aim to fit 8–9 unmarked lessons at the desktop reference size. Show the unpaid-to-debt explanation, Later, and Close day.
 
-The first-run checklist coexists with the empty stat tiles (AC-1.50–AC-1.53). Keep the original close-day eligibility in AC-5.15–AC-5.16 as the baseline pending the open decision in the index. The demo uses different dates for the 4- and 9-lesson cases and permits closing on demo dates with unmarked lessons.
+The first-run checklist coexists with the empty stat tiles (AC-1.50–AC-1.53). The 4 December reference confirms the primary close-day gate in AC-5.15. The 4- and 9-lesson fixtures are 17 and 16 December respectively. Follow the mobile reference for the responsive web layout.
