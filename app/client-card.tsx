@@ -128,7 +128,9 @@ function ClientDetails({ client }: { client: Client }) {
             </p>
           </>
         ) : (
-          <p className="caption">Контакты пока не указаны</p>
+          <p className="caption">
+            {client.contact || "Контакты пока не указаны"}
+          </p>
         )}
       </section>
 

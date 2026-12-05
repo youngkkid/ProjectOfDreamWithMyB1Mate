@@ -97,7 +97,12 @@ export function Auth({ path }: { path: string }) {
             </span>
           )}
         </div>
-        <div className="auth-form" key={path}>
+        <div
+          className={
+            "auth-form" + (sent || expired || verify ? " auth-state" : "")
+          }
+          key={path}
+        >
           {path === "/login" && (
             <>
               <h1>Вход</h1>
@@ -132,8 +137,12 @@ export function Auth({ path }: { path: string }) {
               <Mail className="state-icon" />
               <h1>Проверьте почту</h1>
               <p>
-                Демоссылка для <b>{profile.email || "указанной почты"}</b>{" "}
-                действует 15 минут.
+                Отправили демоссылку на{" "}
+                <b>{profile.email || "указанную почту"}</b>.
+              </p>
+              <p className="auth-expiry">
+                <Clock3 size={16} aria-hidden="true" /> Ссылка действует 15
+                минут.
               </p>
               <button disabled={wait > 0} onClick={send}>
                 Отправить ещё раз
@@ -151,8 +160,9 @@ export function Auth({ path }: { path: string }) {
               >
                 Открыть ссылку для входа · демо
               </Link>
-              <small role="status">
-                {notice || "В деморежиме письмо остаётся здесь."}
+              <small className="mc-hint" role="status">
+                {notice ||
+                  "Не нашли письмо? Проверьте папку «Спам». В деморежиме воспользуйтесь ссылкой выше."}
               </small>
             </>
           )}
@@ -242,7 +252,7 @@ export function Auth({ path }: { path: string }) {
           )}
           {expired && (
             <>
-              <Clock3 className="state-icon" />
+              <Clock3 className="state-icon state-icon-muted" />
               <h1>Приглашение устарело</h1>
               <p>
                 Ссылка действовала 7 дней. Запросите новую — в деморежиме она

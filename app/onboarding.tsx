@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Brand, Choice } from "./ui";
 import { steps } from "./routes";
-import { initialProfile, type Service } from "./model";
+import { initialProfile, servicePresets, type Service } from "./model";
 import { useDemo } from "./store";
 
 const names = ["Репетитор", "Тренер", "Ментор", "Другое"];
@@ -45,6 +45,23 @@ export function Onboarding({ step }: { step: number }) {
   const { profile, setProfile } = useDemo(),
     router = useRouter(),
     [open, setOpen] = useState(0);
+  const [profession, setProfession] = useState(profile.profession);
+  const [other, setOther] = useState(profile.other);
+  function saveProfession() {
+    const changed = profession !== profile.profession;
+    const edited = profile.services.filter(
+      (service) => service.edited ?? service.price !== "",
+    );
+    setProfile({
+      profession,
+      other: other.trim(),
+      services: changed
+        ? [...edited, ...servicePresets(profession)]
+        : profile.services,
+    });
+    setOpen(0);
+    move(1);
+  }
   function move(i: number) {
     setProfile({ step: i });
     router.push(steps[i]);
@@ -56,32 +73,29 @@ export function Onboarding({ step }: { step: number }) {
   function service(i: number, patch: Partial<Service>) {
     setProfile({
       services: profile.services.map((s, n) =>
-        n === i ? { ...s, ...patch } : s,
+        n === i ? { ...s, ...patch, edited: true } : s,
       ),
     });
   }
+  const validService = (s: Service) =>
+    Boolean(s.name.trim()) &&
+    Number.isInteger(s.minutes) &&
+    s.minutes >= 5 &&
+    s.minutes <= 480 &&
+    /^\d+$/.test(s.price) &&
+    (!s.group ||
+      (Number.isInteger(s.capacity) && s.capacity >= 2 && s.capacity <= 50));
   const valid =
     step === 0
-      ? profile.profession !== "Другое" || !!profile.other.trim()
+      ? profession !== "Другое" || !!other.trim()
       : step === 1
-        ? profile.services.length > 0 &&
-          profile.services.every(
-            (s) =>
-              s.name.trim() &&
-              s.minutes >= 5 &&
-              s.minutes <= 480 &&
-              Number.isInteger(s.minutes) &&
-              /^\d+$/.test(s.price) &&
-              (!s.group ||
-                (Number.isInteger(s.capacity) &&
-                  s.capacity >= 2 &&
-                  s.capacity <= 50)),
-          )
+        ? profile.services.some(validService) &&
+          profile.services.every((s) => !s.edited || validService(s))
         : step === 2
           ? profile.hours.every(
               (h) => !h.active || (h.from && h.to && h.from < h.to),
             )
-          : true;
+          : !!profile.channel;
   return (
     <div className="onboarding">
       <header className="on-top">
@@ -96,7 +110,14 @@ export function Onboarding({ step }: { step: number }) {
         </button>
       </header>
       <main className="on-content">
-        <small>Шаг {step + 1} из 4</small>
+        <div className="mobile-on-progress">
+          <div>
+            {steps.map((route, i) => (
+              <span key={route} data-state={i <= step ? "filled" : "empty"} />
+            ))}
+          </div>
+          <small>Шаг {step + 1} из 4</small>
+        </div>
         <h1>{headings[step]}</h1>
         <p>
           {
@@ -116,26 +137,24 @@ export function Onboarding({ step }: { step: number }) {
                 return (
                   <button
                     key={n}
-                    aria-pressed={profile.profession === n}
-                    onClick={() => setProfile({ profession: n })}
+                    aria-pressed={profession === n}
+                    onClick={() => setProfession(n)}
                   >
                     <Icon />
                     <b>{n}</b>
                     <span>{subtitles[i]}</span>
-                    {profile.profession === n && (
-                      <Check className="chosen" size={18} />
-                    )}
+                    {profession === n && <Check className="chosen" size={18} />}
                   </button>
                 );
               })}
             </div>
-            {profile.profession === "Другое" && (
+            {profession === "Другое" && (
               <label>
                 Ваша профессия
                 <input
-                  value={profile.other}
+                  value={other}
                   maxLength={60}
-                  onChange={(e) => setProfile({ other: e.target.value })}
+                  onChange={(e) => setOther(e.target.value)}
                 />
               </label>
             )}
@@ -152,7 +171,9 @@ export function Onboarding({ step }: { step: number }) {
                 >
                   <b>{s.name || "Новая услуга"}</b>
                   <span>
-                    {s.minutes} мин · {s.price || 0} ₽ <ChevronDown size={14} />
+                    {s.minutes} мин ·{" "}
+                    {s.price !== "" ? s.price + " ₽" : "цена не указана"}{" "}
+                    <ChevronDown size={14} />
                   </span>
                 </button>
                 {open === i && (
@@ -183,10 +204,16 @@ export function Onboarding({ step }: { step: number }) {
                           type="number"
                           min="0"
                           value={s.price}
+                          placeholder="например, 1 500"
                           onChange={(e) =>
                             service(i, { price: e.target.value })
                           }
                         />
+                        {s.price === "" && (
+                          <small className="mc-help">
+                            Без цены услуга не будет сохранена
+                          </small>
+                        )}
                       </label>
                     </div>
                     <div className="chips">
@@ -253,6 +280,7 @@ export function Onboarding({ step }: { step: number }) {
                       price: "",
                       group: false,
                       capacity: 2,
+                      edited: true,
                     },
                   ],
                 });
@@ -323,24 +351,26 @@ export function Onboarding({ step }: { step: number }) {
           </section>
         )}
         {step === 3 && (
-          <div className="box digest">
-            <div className="qr">
-              <QrCode size={84} />
-              <small>Демо</small>
-            </div>
-            <div>
-              <h2>Подключите Telegram</h2>
-              <p>Откройте бота и нажмите «Старт».</p>
-              <button
-                className="secondary"
-                onClick={() => setProfile({ channel: "Telegram" })}
-              >
-                <Send size={15} />
-                {profile.channel === "Telegram"
-                  ? "Telegram подключён ✓"
-                  : "Открыть бота · демо"}
-              </button>
-            </div>
+          <div className="digest">
+            <section className="box digest-connection">
+              <div className="qr">
+                <QrCode size={96} aria-hidden="true" />
+                <small>Демо</small>
+              </div>
+              <div>
+                <h2>Подключите Telegram</h2>
+                <p>Откройте бота и нажмите «Старт».</p>
+                <button
+                  className="mc-btn mc-btn-primary"
+                  onClick={() => setProfile({ channel: "Telegram" })}
+                >
+                  <Send size={15} />
+                  {profile.channel === "Telegram"
+                    ? "Telegram подключён ✓"
+                    : "Открыть бота · демо"}
+                </button>
+              </div>
+            </section>
             <div className="digest-preview">
               <b>Доброе утро, {profile.first}!</b>
               <p>Сегодня 4 занятия:</p>
@@ -366,17 +396,28 @@ export function Onboarding({ step }: { step: number }) {
         )}
       </main>
       <footer className="on-footer">
+        {step > 0 ? (
+          <button
+            className="on-back mc-btn mc-btn-ghost"
+            onClick={() => move(step - 1)}
+          >
+            Назад
+          </button>
+        ) : (
+          <span className="on-back" />
+        )}
         <div className="step-track" aria-label={"Шаг " + (step + 1) + " из 4"}>
           {steps.map((s, i) => (
-            <span key={s} data-lit={i <= step}>
+            <span
+              key={s}
+              data-stage={i < step ? "done" : i === step ? "current" : "future"}
+            >
               <i>{i < step ? "✓" : i + 1}</i>
               {stepLabels[i]}
             </span>
           ))}
         </div>
         <div className="on-buttons">
-          {step > 0 && <button onClick={() => move(step - 1)}>Назад</button>}
-          <span />
           {step === 2 && (
             <button
               onClick={() => {
@@ -392,7 +433,11 @@ export function Onboarding({ step }: { step: number }) {
             className="primary"
             disabled={!valid}
             onClick={() =>
-              step === 3 ? finish(profile.channel) : move(step + 1)
+              step === 0
+                ? saveProfession()
+                : step === 3
+                  ? finish(profile.channel)
+                  : move(step + 1)
             }
           >
             {step === 3 ? "Готово" : "Далее"}
