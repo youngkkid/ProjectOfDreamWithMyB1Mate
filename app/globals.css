@@ -21,12 +21,6 @@
     line-height: 1.25rem;
   }
 
-  :where(a, button, summary, input, textarea):focus-visible {
-    outline: 2px solid var(--graphite);
-    box-shadow: var(--focus-ring);
-    outline-offset: 3px;
-  }
-
   :where(button:not(:disabled), summary) {
     cursor: pointer;
   }
@@ -46,7 +40,7 @@
   }
 
   .sidebar {
-    @apply flex flex-col gap-1 overflow-y-auto rounded-2xl bg-[#25282c] px-3 py-4 text-[#f2f3ef] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:max-h-[868px];
+    @apply flex flex-col gap-1 overflow-y-auto rounded-2xl bg-[var(--graphite)] px-3 py-4 text-[var(--on-graphite)] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:max-h-[868px];
   }
 
   .sidebar-title {
@@ -54,7 +48,7 @@
   }
 
   .profile {
-    @apply flex min-h-[60px] items-center gap-3 rounded-xl bg-[#2f3337] px-3 py-2.5;
+    @apply flex min-h-[60px] items-center gap-3 rounded-xl bg-[var(--graphite-raised)] px-3 py-2.5;
   }
 
   .profile-avatar {
@@ -83,10 +77,6 @@
 
   .menu-current {
     @apply bg-accent font-semibold text-ink;
-  }
-
-  .menu-item:focus-visible {
-    outline-color: #e6ffc0;
   }
 
   .client-main {

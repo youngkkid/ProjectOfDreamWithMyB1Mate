@@ -1,12 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   CircleHelp,
   CreditCard,
   House,
-  Ellipsis,
   LogOut,
   Send,
   SlidersHorizontal,
@@ -17,16 +15,15 @@ import { Brand } from "./ui";
 export function Workspace({
   path,
   children,
+  signOut,
 }: {
   path: string;
   children: React.ReactNode;
+  signOut: () => void;
 }) {
-  const { records, profile, setProfile } = useDemo(),
-    router = useRouter();
-  function signOut() {
-    setProfile({ signed: false, sentAt: 0 });
-    router.replace("/login");
-  }
+  const { records, profile } = useDemo();
+  const initials = profile.first.charAt(0) + profile.last.charAt(0);
+  const onProfile = path === "/profile";
   const links = [
     { href: "/home", name: "Главная", icon: House },
     { href: "/calendar", name: "Календарь", icon: CalendarDays },
@@ -41,10 +38,13 @@ export function Workspace({
         <div className="sidebar-title">
           <Brand />
         </div>
-        <div className="profile">
-          <span className="profile-avatar">
-            {profile.first[0]}
-            {profile.last[0]}
+        <Link
+          className="profile"
+          href="/profile"
+          aria-current={onProfile ? "page" : undefined}
+        >
+          <span className="profile-avatar" aria-hidden="true">
+            {initials}
           </span>
           <div>
             <b>
@@ -52,7 +52,7 @@ export function Workspace({
             </b>
             <p>{profile.profession}</p>
           </div>
-        </div>
+        </Link>
         <div className="workspace-menu">
           {links.map(({ href, name, icon: Icon }) => (
             <Link
@@ -101,10 +101,15 @@ export function Workspace({
       </nav>
       <header className="phone-brand">
         <Brand />
-        <span className="profile-avatar">
-          {profile.first[0]}
-          {profile.last[0]}
-        </span>
+        {onProfile ? (
+          <span className="profile-avatar" aria-hidden="true">
+            {initials}
+          </span>
+        ) : (
+          <Link href="/profile" className="profile-avatar" aria-label="Профиль">
+            {initials}
+          </Link>
+        )}
       </header>
       <nav className="phone-nav" aria-label="Основное меню">
         {links.map(({ href, name, icon: Icon }) => (
@@ -125,20 +130,12 @@ export function Workspace({
           </span>
           Оплаты
         </span>
-        <details key={path}>
-          <summary>
-            <span>
-              <Ellipsis size={20} aria-hidden="true" />
-            </span>
-            Ещё
-          </summary>
-          <div className="phone-nav-more">
-            <span aria-disabled="true">Услуги и цены</span>
-            <span aria-disabled="true">Сообщения клиентам</span>
-            <span aria-disabled="true">Поддержка</span>
-            <button onClick={signOut}>Выйти</button>
-          </div>
-        </details>
+        <Link href="/profile" aria-current={onProfile ? "page" : undefined}>
+          <span aria-hidden="true">
+            <span className="nav-avatar">{initials}</span>
+          </span>
+          Профиль
+        </Link>
       </nav>
       <main id="work" className="client-main" tabIndex={-1}>
         {children}

@@ -9,10 +9,11 @@ import { Onboarding } from "./onboarding";
 import { Workspace } from "./workspace";
 import { Dashboard, Calendar } from "./schedule";
 import { ClientCard } from "./client-card";
+import { ProfilePage } from "./profile-page";
 import { Brand } from "./ui";
 
 export function PrototypeRoute({ path }: { path: string }) {
-  const { ready, profile, records } = useDemo(),
+  const { ready, profile, records, setProfile } = useDemo(),
     router = useRouter();
   const isAuth = /^\/(login|invite|auth)(\/|$)/.test(path),
     step = steps.indexOf(path);
@@ -34,13 +35,19 @@ export function PrototypeRoute({ path }: { path: string }) {
     );
   if (isAuth) return <Auth path={path} />;
   if (step >= 0) return <Onboarding step={step} />;
+  function signOut() {
+    setProfile({ signed: false, sentAt: 0 });
+    router.replace("/login");
+  }
   const client = records.clients.find((c) => "/clients/" + c.id === path);
   return (
-    <Workspace path={path}>
+    <Workspace path={path} signOut={signOut}>
       {path === "/home" ? (
         <Dashboard />
       ) : path === "/calendar" ? (
         <Calendar />
+      ) : path === "/profile" ? (
+        <ProfilePage profile={profile} signOut={signOut} />
       ) : client ? (
         <ClientCard key={client.id} client={client} />
       ) : (
