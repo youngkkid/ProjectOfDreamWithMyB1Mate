@@ -1,5 +1,6 @@
 export type HistoryEntry = {
   id: string;
+  lessonId?: string;
   date: string;
   day?: string;
   kind: "lesson" | "payment" | "package" | "note";

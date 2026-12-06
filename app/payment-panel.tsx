@@ -17,29 +17,46 @@ export function PaymentPanel({
   client,
   initial,
   close,
+  lessonPayment,
 }: {
   client: Client;
   initial: FinanceTab;
   close: () => void;
+  lessonPayment?: {
+    amount: number;
+    draft?: Payment;
+    lastMethod?: string;
+    save: (payment: Payment) => void;
+  };
 }) {
   const { records, change } = useDemo(),
     current = balance(records, client.id),
     debt = Math.max(0, -current);
   const [tab, setTab] = useState<FinanceTab>(initial),
-    [amount, setAmount] = useState(String(debt || client.price)),
+    [amount, setAmount] = useState(
+      String(
+        lessonPayment?.draft?.amount ??
+          lessonPayment?.amount ??
+          (debt || client.price),
+      ),
+    ),
     [count, setCount] = useState(8),
     [when, setWhen] = useState("Сегодня"),
     [collect, setCollect] = useState("Сразу"),
     [cover, setCover] = useState(false),
     [method, setMethod] = useState(
-      records.payments.at(-1)?.method ?? "Перевод",
+      lessonPayment?.draft?.method ??
+        lessonPayment?.lastMethod ??
+        records.payments.at(-1)?.method ??
+        "Перевод",
     ),
     [payer, setPayer] = useState(
-      client.id === "demo-0" ? "Ольга · мама" : "Клиент",
+      lessonPayment?.draft?.payer ??
+        (client.id === "demo-0" ? "Ольга · мама" : "Клиент"),
     ),
-    [date, setDate] = useState(TODAY),
-    [comment, setComment] = useState(""),
-    [receipt, setReceipt] = useState(false);
+    [date, setDate] = useState(lessonPayment?.draft?.date ?? TODAY),
+    [comment, setComment] = useState(lessonPayment?.draft?.comment ?? ""),
+    [receipt, setReceipt] = useState(lessonPayment?.draft?.receipt ?? false);
   const formId = useId();
   const submitted = useRef(false);
   const sale = tab === "Продать пакет",
@@ -71,7 +88,7 @@ export function PaymentPanel({
     if (submitted.current) return;
     submitted.current = true;
     const payment: Payment = {
-      id: newRecordId(),
+      id: lessonPayment?.draft?.id ?? newRecordId(),
       clientId: client.id,
       date: sale ? TODAY : date,
       amount: collected,
@@ -80,6 +97,11 @@ export function PaymentPanel({
       comment: comment.trim() || (sale ? "Оплата пакета" : ""),
       receipt,
     };
+    if (lessonPayment) {
+      lessonPayment.save(payment);
+      close();
+      return;
+    }
     const pack = {
       id: newRecordId(),
       clientId: client.id,
@@ -98,7 +120,7 @@ export function PaymentPanel({
     close();
   }
   return (
-    <Panel title={tab} close={close}>
+    <Panel nonModal={!lessonPayment} title={tab} close={close}>
       <div className="drawer-body finance">
         <div className="finance-client">
           <span className="avatar">
@@ -120,12 +142,14 @@ export function PaymentPanel({
             {money(Math.abs(current))}
           </strong>
         </div>
-        <Choice
-          label="Операция"
-          options={["Внести оплату", "Продать пакет"]}
-          value={tab}
-          onChange={(v) => setTab(v as FinanceTab)}
-        />
+        {!lessonPayment && (
+          <Choice
+            label="Операция"
+            options={["Внести оплату", "Продать пакет"]}
+            value={tab}
+            onChange={(v) => setTab(v as FinanceTab)}
+          />
+        )}
 
         {sale ? (
           <>
@@ -190,17 +214,23 @@ export function PaymentPanel({
                 onChange={(e) => setAmount(e.target.value)}
               />
             </label>
-            <div className="chips">
-              {[
-                ["Весь долг", debt],
-                ["Долг + 4 занятия", debt + 4 * client.price],
-                ["Долг + 8 занятий", debt + 8 * client.price],
-              ].map(([label, n]) => (
-                <button key={label} onClick={() => setAmount(String(n))}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            {!lessonPayment && (
+              <div className="chips">
+                {[
+                  ["Весь долг", debt],
+                  ["Долг + 4 занятия", debt + 4 * client.price],
+                  ["Долг + 8 занятий", debt + 8 * client.price],
+                ].map(([label, n]) => (
+                  <button
+                    key={label}
+                    aria-pressed={String(n) === amount}
+                    onClick={() => setAmount(String(n))}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
         {(!sale || collect === "Сразу") && (
@@ -257,8 +287,16 @@ export function PaymentPanel({
           </>
         )}
         <div className="balance-line">
-          <span>{sale ? "Итого к оплате" : "Баланс после оплаты"}</span>
-          <strong>{money(sale ? collected : current + collected)}</strong>
+          <span>
+            {lessonPayment
+              ? "Будет сохранено при закрытии дня"
+              : sale
+                ? "Итого к оплате"
+                : "Баланс после оплаты"}
+          </span>
+          <strong>
+            {money(lessonPayment || sale ? collected : current + collected)}
+          </strong>
         </div>
       </div>
       <form

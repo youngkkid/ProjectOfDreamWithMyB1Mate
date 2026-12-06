@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Ellipsis,
   Layers3,
   UsersRound,
   Wallet,
@@ -21,13 +22,19 @@ import {
   monday,
   money,
   seed,
+  settle,
+  type Lesson,
+  type Outcome,
   shift,
   TODAY,
   DEMO_TIME,
+  demoLessonEnded,
+  minutes,
   WEEK,
 } from "./model";
 import { useDemo } from "./store";
 import { Choice } from "./ui";
+import { DemoLessonEditor } from "./demo-lesson-editor";
 import { CloseDay, LessonPanel } from "./lesson-panels";
 
 const seven = Array.from({ length: 7 }, (_, i) => i);
@@ -76,25 +83,76 @@ function useScheduleQuery() {
       Number.isFinite(Date.parse(input + "T12:00Z"))
         ? input
         : TODAY;
-  const panelTrigger = useRef<HTMLButtonElement>(null);
+  const [panelAction, setPanelAction] = useState<{
+    id: string;
+    action: string;
+  } | null>(null);
+  const panelTrigger = useRef<HTMLElement>(null);
   function openPanel(
-    trigger: HTMLButtonElement,
+    trigger: HTMLElement,
     key: "lesson" | "close",
     value: string,
+    action?: string,
   ) {
-    panelTrigger.current = trigger;
-    patch({ [key]: value });
+    panelTrigger.current =
+      trigger.closest("details")?.querySelector("summary") ?? trigger;
+    setPanelAction(action ? { id: value, action } : null);
+    patch({ [key]: value, action: null });
   }
-  return { search, patch, date, panelTrigger, openPanel };
+  const time = search.get("time");
+  const now = time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : DEMO_TIME;
+  const lessonAction =
+    panelAction?.id === search.get("lesson") ? panelAction?.action : undefined;
+  return { search, patch, date, now, panelTrigger, openPanel, lessonAction };
 }
 
 export function Dashboard() {
   const { profile, records, change } = useDemo(),
-    { date, patch, search, panelTrigger, openPanel } = useScheduleQuery(),
+    { date, now, patch, search, panelTrigger, openPanel, lessonAction } =
+      useScheduleQuery(),
     [notice, announce] = useState("");
+  const [recentMark, setRecentMark] = useState<{
+    lesson: Lesson;
+    outcome: Outcome;
+  } | null>(null);
+  useEffect(() => {
+    if (!recentMark) return;
+    const timer = window.setTimeout(() => setRecentMark(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [recentMark]);
+  function quickMark(lesson: Lesson, outcome: Outcome) {
+    change((previous) =>
+      settle(previous, [
+        { id: lesson.id, outcome, billable: outcome === "Прошло" },
+      ]),
+    );
+    setRecentMark({ lesson, outcome });
+  }
+  function undoMark() {
+    if (!recentMark) return;
+    const { lesson, outcome } = recentMark;
+    change((previous) => {
+      const current = previous.lessons.find((item) => item.id === lesson.id);
+      if (!current || current.status !== outcome) return previous;
+      return {
+        ...previous,
+        lessons: previous.lessons.map((item) =>
+          item.id === lesson.id ? lesson : item,
+        ),
+        packages: previous.packages.map((pack) =>
+          pack.id === current.packageId
+            ? { ...pack, left: pack.left + 1 }
+            : pack,
+        ),
+      };
+    });
+    setRecentMark(null);
+  }
   const start = monday(date),
     week = seven.map((i) => shift(start, i)),
-    today = records.lessons.filter((l) => l.date === date);
+    today = records.lessons
+      .filter((l) => l.date === date)
+      .sort((a, b) => a.time.localeCompare(b.time));
   const lesson = records.lessons.find((l) => l.id === search.get("lesson")),
     closeDate = search.get("close");
   const debtors = records.clients
@@ -112,14 +170,13 @@ export function Dashboard() {
     active = records.clients.filter(
       (c) =>
         c.status !== "archived" &&
-        records.lessons.some(
-          (l) => l.clientId === c.id && l.date >= shift(TODAY, -30),
-        ),
+        (!records.lessons.length ||
+          records.lessons.some(
+            (l) => l.clientId === c.id && l.date >= shift(TODAY, -30),
+          )),
     ).length;
   const overdue = records.lessons.filter(
-      (l) =>
-        !finalLesson(l) &&
-        (l.date < TODAY || (l.date === TODAY && l.time < DEMO_TIME)),
+      (l) => !finalLesson(l) && demoLessonEnded(l, now),
     ),
     low = records.packages.filter(
       (p) =>
@@ -134,17 +191,42 @@ export function Dashboard() {
       records.seeded ? "Демоданные уже добавлены" : "Демоданные добавлены",
     );
   }
+  const eligibleToday = today.some(
+    (l) => !finalLesson(l) && demoLessonEnded(l, now),
+  );
+  const canClose =
+    eligibleToday &&
+    today.every((l) => l.status === "Отменено" || demoLessonEnded(l, now));
+  const receivedBefore = monthTotal("2026-11");
+  const setup = [
+    records.clients.length > 0,
+    records.lessons.length > 0,
+    !!records.demoInvitePrepared,
+  ];
+  const nextSetup = setup.indexOf(false);
+  const setupComplete = records.seeded || nextSetup < 0;
   const stats = [
     {
       label: "Получено в декабре",
       value: money(received),
-      caption: "В ноябре · " + money(monthTotal("2026-11")),
+      caption: receivedBefore
+        ? new Intl.NumberFormat("ru", {
+            style: "percent",
+            signDisplay: "exceptZero",
+            maximumFractionDigits: 0,
+          }).format((received - receivedBefore) / receivedBefore) +
+          " к прошлому месяцу"
+        : received
+          ? "За ноябрь · " + money(0)
+          : "Появится после первой оплаты",
       icon: ArrowDownLeft,
     },
     {
       label: "Должны",
-      value: money(-debtors.reduce((n, d) => n + d.sum, 0)),
-      caption: "Клиентов с долгом · " + debtors.length,
+      value: money(debtors.reduce((n, d) => n - d.sum, 0)),
+      caption: debtors.length
+        ? "Клиентов с долгом · " + debtors.length
+        : "Никто не должен",
       icon: Wallet,
     },
     {
@@ -159,7 +241,7 @@ export function Dashboard() {
     {
       label: "Активные клиенты",
       value: active,
-      caption: "С занятиями за 30 дней",
+      caption: active ? "С занятиями за 30 дней" : "Пока никого",
       icon: UsersRound,
     },
   ];
@@ -178,10 +260,41 @@ export function Dashboard() {
             })}
           </small>
         </div>
-        <div className="head-actions">
-          <button className="secondary" onClick={loadData}>
-            Добавить демоданные
-          </button>
+        <div className="head-actions dashboard-actions">
+          <details className="demo-menu">
+            <summary className="mc-btn mc-btn-secondary">Демо</summary>
+            <div className="demo-menu-body">
+              <button className="mc-btn mc-btn-secondary" onClick={loadData}>
+                Добавить демоданные
+              </button>
+              <label>
+                Время в демо
+                <select
+                  className="mc-input"
+                  value={now === "19:00" ? "19:00" : DEMO_TIME}
+                  onChange={(e) => patch({ time: e.target.value, close: null })}
+                >
+                  <option value={DEMO_TIME}>{DEMO_TIME} · до конца дня</option>
+                  <option value="19:00">
+                    19:00 · после последнего занятия
+                  </option>
+                </select>
+              </label>
+            </div>
+          </details>
+          {setupComplete && (
+            <>
+              <Link className="mc-btn mc-btn-secondary" href="/clients?new=1">
+                + Ученик
+              </Link>
+              <Link
+                className="mc-btn mc-btn-primary"
+                href={"/calendar?new=1&date=" + date}
+              >
+                + Урок
+              </Link>
+            </>
+          )}
         </div>
       </header>
       {notice && (
@@ -189,129 +302,196 @@ export function Dashboard() {
           {notice}
         </p>
       )}
-      {!records.lessons.length ? (
-        <>
+      {recentMark && (
+        <p className="mc-toast" role="status">
+          Отметка сохранена
+          <button className="text-button" onClick={undoMark}>
+            Отменить отметку
+          </button>
+        </p>
+      )}
+      {!setupComplete && (
+        <div className="first-run">
           <section className="welcome box">
             <div className="row-between">
               <small>Настройка кабинета</small>
-              <span className="pill">0 из 3</span>
+              <div className="setup-progress">
+                {setup.map((done, i) => (
+                  <i key={i} data-done={done} />
+                ))}
+                <b>{setup.filter(Boolean).length} из 3</b>
+              </div>
             </div>
             <h2>Три шага — и кабинет заработает</h2>
             <p>Около пяти минут. Можно делать в любом порядке.</p>
             <ol>
               {[
-                [
-                  "Добавьте первого ученика",
-                  "Открыть список клиентов",
-                  "/clients",
-                ],
-                ["Поставьте расписание", "Открыть календарь", "/calendar"],
-                [
-                  "Отправьте приглашение в Telegram",
-                  "Доступно в полной версии",
-                  "",
-                ],
-              ].map(([title, label, href], i) => (
+                {
+                  title: "Добавьте первого ученика",
+                  description: setup[0]
+                    ? records.clients[0].name + " добавлен(а)"
+                    : "Имя и контакт — остальное можно заполнить потом",
+                  label: setup[0] ? "Открыть список" : "Добавить ученика",
+                  href: setup[0] ? "/clients" : "/clients?new=1",
+                },
+                {
+                  title: "Поставьте расписание",
+                  description: setup[1]
+                    ? "Первое занятие добавлено"
+                    : "Добавьте первое занятие в календарь",
+                  label: setup[1]
+                    ? "Открыть календарь"
+                    : "Поставить расписание",
+                  href: setup[1] ? "/calendar" : "/calendar?new=1",
+                },
+                {
+                  title: "Отправьте приглашение в Telegram",
+                  description: setup[2]
+                    ? "Шаблон приглашения готов"
+                    : "Ученик или родитель смогут подтвердить занятие",
+                  label: "Посмотреть шаблон",
+                  href: "/clients?template=1",
+                },
+              ].map(({ title, description, label, href }, i) => (
                 <li key={title}>
-                  <span className="tick">{i + 1}</span>
-                  <b>{title}</b>
-                  {href ? (
-                    <Link href={href}>{label} →</Link>
-                  ) : (
-                    <small>{label}</small>
-                  )}
+                  <span
+                    className="tick"
+                    data-done={setup[i]}
+                    data-next={nextSetup === i}
+                  >
+                    {setup[i] ? "✓" : i + 1}
+                  </span>
+                  <div>
+                    <b>{title}</b>
+                    <p>{description}</p>
+                  </div>
+                  <Link
+                    className={
+                      "mc-btn " +
+                      (nextSetup === i ? "mc-btn-primary" : "mc-btn-secondary")
+                    }
+                    href={href}
+                  >
+                    {label}
+                  </Link>
                 </li>
               ))}
             </ol>
           </section>
-          <div className="empty-columns">
-            <section className="box">
-              <h2>Сегодня</h2>
-              <div className="week-strip">
-                {week.map((d) => (
-                  <span key={d} className={d === TODAY ? "active-day" : ""}>
-                    {dayName(d)} {Number(d.slice(-2))}
+          <section className="box first-run-today">
+            <small>Сегодня</small>
+            <div className="week-strip">
+              {week.map((d) => (
+                <span key={d} className={d === TODAY ? "active-day" : ""}>
+                  {dayName(d)} <b>{Number(d.slice(-2))}</b>
+                </span>
+              ))}
+            </div>
+            {today.length ? (
+              <div className="today-empty">
+                <b>Занятий сегодня · {today.length}</b>
+                <Link href={"/calendar?date=" + date + "&time=" + now}>
+                  Открыть календарь
+                </Link>
+              </div>
+            ) : (
+              <div className="today-empty">
+                <b>Занятий пока нет</b>
+                <p>
+                  Как только появится ученик с расписанием, здесь будет ваш
+                  день.
+                </p>
+              </div>
+            )}
+            {profile.channel !== "Telegram" && (
+              <Link href="/onboarding/telegram">
+                Получать сводку дня в Telegram →
+              </Link>
+            )}
+          </section>
+        </div>
+      )}
+      <section className="overview home-stats">
+        {stats.map(({ label, value, caption, icon: Icon }, i) => (
+          <article className="metric panel" key={label}>
+            <h2>
+              <Icon size={16} />
+              {label}
+            </h2>
+            <p
+              className={
+                "metric-value " + (i === 1 && debtors.length ? "negative" : "")
+              }
+            >
+              {value}
+            </p>
+            {i === 0 && (
+              <div
+                className="mini-chart"
+                aria-label="Оплаты по неделям декабря"
+              >
+                {[0, 1, 2, 3].map((n) => {
+                  const sum = records.payments
+                    .filter(
+                      (p) =>
+                        p.date.slice(0, 7) === TODAY.slice(0, 7) &&
+                        Math.min(
+                          3,
+                          Math.floor((Number(p.date.slice(-2)) - 1) / 7),
+                        ) === n,
+                    )
+                    .reduce((a, p) => a + p.amount, 0);
+                  return (
+                    <i
+                      key={n}
+                      title={money(sum)}
+                      style={{
+                        height: Math.max(3, (24 * sum) / Math.max(1, received)),
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            )}
+            {i === 1 && (
+              <div className="mini-avatars">
+                {debtors.slice(0, 3).map(({ c }) => (
+                  <span key={c.id}>
+                    {c.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")}
                   </span>
                 ))}
+                {debtors.length > 3 && <span>+{debtors.length - 3}</span>}
               </div>
-              <b>Занятий пока нет</b>
-              <p>
-                Как только появится ученик с расписанием, здесь будет ваш день.
-              </p>
-            </section>
-            <section className="box">
-              <h2>Требует внимания</h2>
-              <p>Всё в порядке.</p>
-            </section>
-          </div>
-        </>
-      ) : (
+            )}
+            {i === 2 && (
+              <div
+                className="mini-chart week-chart"
+                aria-label="Занятия по дням недели"
+              >
+                {seven.map((i) => {
+                  const date = shift(WEEK, i);
+                  const count = weekLessons.filter(
+                    (lesson) => lesson.date === date,
+                  ).length;
+                  return (
+                    <i
+                      key={date}
+                      title={dayName(date) + " · " + count}
+                      style={{ height: Math.min(24, 3 + count * 3) }}
+                    />
+                  );
+                })}
+              </div>
+            )}
+            <p className="metric-caption">{caption}</p>
+          </article>
+        ))}
+      </section>
+      {records.lessons.length > 0 && (
         <>
-          <section className="overview home-stats">
-            {stats.map(({ label, value, caption, icon: Icon }, i) => (
-              <article className="metric panel" key={label}>
-                <h2>
-                  <Icon size={16} />
-                  {label}
-                </h2>
-                <p className={"metric-value " + (i === 1 ? "negative" : "")}>
-                  {value}
-                </p>
-                {i === 0 && (
-                  <div
-                    className="mini-chart"
-                    aria-label="Оплаты по неделям декабря"
-                  >
-                    {[0, 1, 2, 3].map((n) => {
-                      const sum = records.payments
-                        .filter(
-                          (p) =>
-                            p.date.slice(0, 7) === TODAY.slice(0, 7) &&
-                            Math.min(
-                              3,
-                              Math.floor((Number(p.date.slice(-2)) - 1) / 7),
-                            ) === n,
-                        )
-                        .reduce((a, p) => a + p.amount, 0);
-                      return (
-                        <i
-                          key={n}
-                          title={money(sum)}
-                          style={{
-                            height: Math.max(
-                              3,
-                              (24 * sum) / Math.max(1, received),
-                            ),
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-                {i === 1 && (
-                  <div className="mini-avatars">
-                    {debtors.slice(0, 3).map(({ c }) => (
-                      <span key={c.id}>
-                        {c.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {i === 2 && (
-                  <progress
-                    value={
-                      weekLessons.filter((l) => l.status === "Прошло").length
-                    }
-                    max={weekLessons.length || 1}
-                  />
-                )}
-                <p className="metric-caption">{caption}</p>
-              </article>
-            ))}
-          </section>
           <section className="box agenda">
             <header className="row-between">
               <div>
@@ -325,10 +505,13 @@ export function Dashboard() {
                 </h2>
               </div>
               <div className="head-actions">
-                <Link className="secondary" href={"/calendar?date=" + date}>
+                <Link
+                  className="secondary"
+                  href={"/calendar?date=" + date + "&time=" + now}
+                >
                   Открыть календарь
                 </Link>
-                {today.some((l) => !finalLesson(l)) && (
+                {canClose && (
                   <button
                     className="primary"
                     onClick={(e) => openPanel(e.currentTarget, "close", date)}
@@ -336,6 +519,22 @@ export function Dashboard() {
                     <CalendarCheck size={16} />
                     Закрыть день
                   </button>
+                )}
+                {eligibleToday && !canClose && (
+                  <details className="agenda-more">
+                    <summary
+                      className="mc-btn mc-btn-secondary"
+                      aria-label="Действия на сегодня"
+                    >
+                      ···
+                    </summary>
+                    <button
+                      className="mc-btn mc-btn-secondary"
+                      onClick={(e) => openPanel(e.currentTarget, "close", date)}
+                    >
+                      Отметить прошедшие
+                    </button>
+                  </details>
                 )}
               </div>
             </header>
@@ -364,29 +563,92 @@ export function Dashboard() {
             {today.length ? (
               today.map((l) => {
                 const c = records.clients.find((c) => c.id === l.clientId)!;
+                const started =
+                  l.date < TODAY || (l.date === TODAY && l.time <= now);
                 return (
-                  <button
+                  <div
                     key={l.id}
-                    className="agenda-row"
-                    onClick={(e) => openPanel(e.currentTarget, "lesson", l.id)}
+                    className={
+                      "agenda-entry" +
+                      (l.status === "Не отмечен" ? " agenda-unmarked" : "")
+                    }
                   >
-                    <time>{l.time}</time>
-                    <div>
-                      <b>{c.name}</b>
-                      <small>
-                        {c.subject} · {l.duration} мин
-                      </small>
-                    </div>
-                    <State value={l.status} />
-                    <span className="muted">
-                      {l.packageId
-                        ? "Из пакета"
-                        : l.status === "Отменено" && !l.charge
-                          ? "Без списания"
-                          : money(l.price)}
-                    </span>
-                    <ChevronRight size={15} />
-                  </button>
+                    <button
+                      className="agenda-row"
+                      onClick={(e) =>
+                        openPanel(e.currentTarget, "lesson", l.id)
+                      }
+                    >
+                      <time>{l.time}</time>
+                      <div>
+                        <b>{c.name}</b>
+                        <small>
+                          {l.subject ?? c.subject} · {l.duration} мин
+                        </small>
+                      </div>
+                      <State value={l.status} />
+                      <span className="muted">
+                        {l.packageId
+                          ? "Из пакета"
+                          : l.status === "Отменено" && !l.charge
+                            ? "Без списания"
+                            : money(l.price)}
+                      </span>
+                    </button>
+                    {!finalLesson(l) && (
+                      <details className="context-menu">
+                        <summary
+                          className="icon-action"
+                          aria-label={"Действия: " + c.name}
+                        >
+                          <Ellipsis size={17} />
+                        </summary>
+                        <div
+                          className="menu-popover"
+                          onClick={(e) =>
+                            e.currentTarget
+                              .closest("details")
+                              ?.removeAttribute("open")
+                          }
+                        >
+                          {started && (
+                            <>
+                              <button onClick={() => quickMark(l, "Прошло")}>
+                                Прошло
+                              </button>
+                              <button onClick={() => quickMark(l, "Не пришёл")}>
+                                Неявка
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={(e) =>
+                              openPanel(
+                                e.currentTarget,
+                                "lesson",
+                                l.id,
+                                "reschedule",
+                              )
+                            }
+                          >
+                            Перенести
+                          </button>
+                          <button
+                            onClick={(e) =>
+                              openPanel(
+                                e.currentTarget,
+                                "lesson",
+                                l.id,
+                                "cancel",
+                              )
+                            }
+                          >
+                            Отменить урок
+                          </button>
+                        </div>
+                      </details>
+                    )}
+                  </div>
                 );
               })
             ) : (
@@ -455,18 +717,25 @@ export function Dashboard() {
       )}
       {lesson && (
         <LessonPanel
-          key={lesson.id}
+          key={lesson.id + (lessonAction ?? "")}
           lesson={lesson}
+          now={now}
           trigger={panelTrigger}
-          close={() => patch({ lesson: null }, true)}
+          initialAction={lessonAction}
+          moved={(day) => patch({ date: day, action: null }, true)}
+          close={() => patch({ lesson: null, action: null }, true)}
         />
       )}
       {!lesson &&
         closeDate &&
-        records.lessons.some((l) => l.date === closeDate) && (
+        records.lessons.some(
+          (l) =>
+            l.date === closeDate && !finalLesson(l) && demoLessonEnded(l, now),
+        ) && (
           <CloseDay
             key={closeDate}
             date={closeDate}
+            now={now}
             trigger={panelTrigger}
             close={() => patch({ close: null }, true)}
           />
@@ -480,16 +749,38 @@ function subscribeWidth(notify: () => void) {
   return () => m.removeEventListener("change", notify);
 }
 const isNarrow = () => window.matchMedia("(max-width:767px)").matches;
-const minutes = (t: string) =>
-  Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+function positionLessons(lessons: Lesson[]) {
+  const positioned: { lesson: Lesson; lane: number; lanes: number }[] = [];
+  let ends: number[] = [];
+  let groupStart = 0;
+  function finishGroup() {
+    for (const item of positioned.slice(groupStart)) item.lanes = ends.length;
+    groupStart = positioned.length;
+    ends = [];
+  }
+  for (const lesson of lessons.sort((a, b) => a.time.localeCompare(b.time))) {
+    const start = minutes(lesson.time);
+    if (ends.length && ends.every((end) => end <= start)) finishGroup();
+    const free = ends.findIndex((end) => end <= start);
+    const lane = free < 0 ? ends.length : free;
+    ends[lane] = start + lesson.duration;
+    positioned.push({ lesson, lane, lanes: 1 });
+  }
+  finishGroup();
+  return positioned;
+}
 export function Calendar() {
   const { records, profile } = useDemo(),
-    { search, patch, date, panelTrigger, openPanel } = useScheduleQuery(),
+    { search, patch, date, now, panelTrigger, openPanel, lessonAction } =
+      useScheduleQuery(),
     small = useSyncExternalStore(subscribeWidth, isNarrow, () => false);
   const view = search.get("view") ?? (small ? "day" : "week"),
     week = view === "week",
     dates = week ? seven.map((i) => shift(monday(date), i)) : [date],
     showCancelled = search.get("cancelled") === "1";
+  const cancelledCount = records.lessons.filter(
+    (lesson) => dates.includes(lesson.date) && lesson.status === "Отменено",
+  ).length;
   const all = records.lessons.filter(
       (l) =>
         dates.includes(l.date) && (showCancelled || l.status !== "Отменено"),
@@ -503,7 +794,7 @@ export function Calendar() {
         .map((h) => Math.floor(minutes(h.from) / 60)),
     ),
     end = Math.max(
-      20,
+      Math.max(20, Math.ceil(minutes(now) / 60)),
       ...all.map((l) => Math.ceil((minutes(l.time) + l.duration) / 60)),
       ...profile.hours
         .filter((h) => h.active)
@@ -511,11 +802,13 @@ export function Calendar() {
     );
   const hours = Array.from({ length: end - begin }, (_, i) => begin + i),
     delta = week ? 7 : 1;
+  const nowOffset = (minutes(now) / 60 - begin) * 64;
+  const showNow =
+    dates.includes(TODAY) && nowOffset >= 0 && nowOffset < hours.length * 64;
   return (
     <>
       <header className="page-head">
         <div>
-          <small>Календарь</small>
           <h1>
             {dateLabel(dates[0], {
               day: "numeric",
@@ -524,16 +817,7 @@ export function Calendar() {
             {week ? "–" + dateLabel(dates[6]) : ""}
           </h1>
         </div>
-        <Choice
-          label="Вид календаря"
-          options={["Неделя", "День"]}
-          value={week ? "Неделя" : "День"}
-          onChange={(v) => patch({ view: v === "Неделя" ? "week" : "day" })}
-        />
-      </header>
-      <section className="box calendar">
         <div className="calendar-tools">
-          <h2>Расписание</h2>
           <DateArrows
             prev={() => patch({ date: shift(date, -delta) })}
             next={() => patch({ date: shift(date, delta) })}
@@ -541,17 +825,40 @@ export function Calendar() {
           <button className="secondary" onClick={() => patch({ date: TODAY })}>
             Сегодня
           </button>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={showCancelled}
-              onChange={(e) =>
-                patch({ cancelled: e.target.checked ? "1" : null })
-              }
-            />
-            Показать отменённые
-          </label>
         </div>
+        <div className="head-actions">
+          <Choice
+            label="Вид календаря"
+            options={["День", "Неделя"]}
+            value={week ? "Неделя" : "День"}
+            onChange={(v) => patch({ view: v === "Неделя" ? "week" : "day" })}
+          />
+          <button
+            className="mc-btn mc-btn-primary calendar-add"
+            onClick={() => patch({ new: "1", lesson: null })}
+          >
+            + Занятие
+          </button>
+        </div>
+      </header>
+      {!week && (
+        <div className="week-strip calendar-day-strip" aria-label="Дни недели">
+          {seven
+            .map((index) => shift(monday(date), index))
+            .map((day) => (
+              <button
+                key={day}
+                aria-pressed={date === day}
+                aria-label={dateLabel(day)}
+                onClick={() => patch({ date: day })}
+              >
+                <small>{dayName(day)}</small>
+                <b>{day.slice(-2)}</b>
+              </button>
+            ))}
+        </div>
+      )}
+      <section className="box calendar">
         {all.some((l) => l.status === "Не отмечен") && (
           <div className="cal-alert">
             <Clock3 size={16} />
@@ -585,6 +892,20 @@ export function Calendar() {
               {v}
             </span>
           ))}
+          <span className="calendar-event-count">
+            {all.length} занятий ·{" "}
+            {all.filter((l) => l.status === "Не отмечен").length} не отмечены
+          </span>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={showCancelled}
+              onChange={(e) =>
+                patch({ cancelled: e.target.checked ? "1" : null })
+              }
+            />
+            Показать отменённые · {cancelledCount}
+          </label>
         </div>
         {!all.length && <p className="feedback">На этот период занятий нет.</p>}
         <div
@@ -594,7 +915,11 @@ export function Calendar() {
           aria-label="Сетка расписания"
         >
           <div
-            className={"calendar-grid " + (week ? "week" : "day")}
+            className={
+              "calendar-grid " +
+              (week ? "week" : "day") +
+              (selected ? " has-selection" : "")
+            }
             style={{
               gridTemplateColumns:
                 "48px repeat(" + dates.length + ", minmax(0, 1fr))",
@@ -611,6 +936,8 @@ export function Calendar() {
               {dates.map((d) => (
                 <button
                   key={d}
+                  aria-current={d === TODAY ? "date" : undefined}
+                  data-selected={d === date}
                   className={d === TODAY ? "is-today" : ""}
                   onClick={() => patch({ date: d, view: "day" })}
                 >
@@ -622,6 +949,11 @@ export function Calendar() {
               {hours.map((h) => (
                 <small key={h}>{h}:00</small>
               ))}
+              {showNow && (
+                <span className="cal-time-label" style={{ top: nowOffset }}>
+                  {now}
+                </span>
+              )}
             </div>
             {dates.map((d) => {
               const h =
@@ -632,6 +964,7 @@ export function Calendar() {
                   key={d}
                   style={{ height: hours.length * 64 }}
                 >
+                  {!h.active && <span className="day-off-label">Выходной</span>}
                   {hours.map((hour) => (
                     <div
                       key={hour}
@@ -645,12 +978,12 @@ export function Calendar() {
                       }
                     />
                   ))}
-                  {all
-                    .filter((l) => l.date === d)
-                    .map((l) => (
+                  {positionLessons(all.filter((l) => l.date === d)).map(
+                    ({ lesson: l, lane, lanes }) => (
                       <button
                         key={l.id}
                         className={"event " + tone(l.status)}
+                        aria-pressed={selected?.id === l.id}
                         aria-label={
                           (week ? dateLabel(l.date) + ", " : "") +
                           l.time +
@@ -663,25 +996,37 @@ export function Calendar() {
                         style={{
                           top: (minutes(l.time) / 60 - begin) * 64,
                           height: (l.duration / 60) * 64 - 3,
+                          left: "calc(" + (lane / lanes) * 100 + "% + 2px)",
+                          right:
+                            "calc(" +
+                            ((lanes - lane - 1) / lanes) * 100 +
+                            "% + 2px)",
                         }}
                         onClick={(e) =>
                           openPanel(e.currentTarget, "lesson", l.id)
                         }
                       >
-                        <small>{l.time}</small>
                         <b>
                           {
                             records.clients.find((c) => c.id === l.clientId)
                               ?.name
                           }
                         </b>
-                        <span>{l.status}</span>
+                        <span>
+                          {l.time} ·{" "}
+                          {l.subject ??
+                            records.clients.find((c) => c.id === l.clientId)
+                              ?.subject}
+                        </span>
                       </button>
-                    ))}
-                  {d === TODAY && (
+                    ),
+                  )}
+                  {showNow && (
                     <i
-                      className="now-line"
-                      style={{ top: (minutes(DEMO_TIME) / 60 - begin) * 64 }}
+                      className={
+                        "now-line" + (d === TODAY ? "" : " now-line-other")
+                      }
+                      style={{ top: nowOffset }}
                     />
                   )}
                 </div>
@@ -690,15 +1035,25 @@ export function Calendar() {
           </div>
         </div>
       </section>
-      <Link className="text-button" href="/home">
+      <Link className="text-button" href={"/home?time=" + now}>
         На главную <ArrowUpRight size={14} />
       </Link>
+      {search.get("new") === "1" && (
+        <DemoLessonEditor
+          date={date}
+          close={() => patch({ new: null }, true)}
+          saved={(day) => patch({ new: null, date: day }, true)}
+        />
+      )}
       {selected && (
         <LessonPanel
-          key={selected.id}
+          key={selected.id + (lessonAction ?? "")}
           lesson={selected}
+          now={now}
           trigger={panelTrigger}
-          close={() => patch({ lesson: null }, true)}
+          initialAction={lessonAction}
+          moved={(day) => patch({ date: day, action: null }, true)}
+          close={() => patch({ lesson: null, action: null }, true)}
         />
       )}
     </>

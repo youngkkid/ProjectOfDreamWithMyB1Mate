@@ -34,7 +34,7 @@ export default function Splash() {
           <span key={v}>{v}</span>
         ))}
       </div>
-      <Brand />
+      <Brand animated />
       <p role="status">Собираем ваше расписание…</p>
       <small>Закрытая бета</small>
     </main>

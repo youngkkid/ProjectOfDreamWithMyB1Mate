@@ -3,6 +3,15 @@ import type { HistoryEntry } from "./client-demo";
 export const TODAY = "2026-12-17";
 export const WEEK = "2026-12-14";
 export const DEMO_TIME = "14:10";
+export const minutes = (time: string) =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+export function demoLessonEnded(lesson: Lesson, time = DEMO_TIME) {
+  return (
+    lesson.date < TODAY ||
+    (lesson.date === TODAY &&
+      minutes(lesson.time) + lesson.duration <= minutes(time))
+  );
+}
 // LAN previews over HTTP can use getRandomValues without a secure context.
 export function newRecordId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -30,6 +39,7 @@ export type Client = {
   id: string;
   name: string;
   subject: string;
+  contact?: string;
   price: number;
   about: string;
   tags: string[];
@@ -41,6 +51,7 @@ export type Outcome = "Прошло" | "Не пришёл" | "Отменено";
 export type Lesson = {
   id: string;
   clientId: string;
+  subject?: string;
   date: string;
   time: string;
   duration: number;
@@ -48,6 +59,8 @@ export type Lesson = {
   status: Outcome | "Не отмечен" | "Подтвердил" | "Запланирован";
   charge: number;
   packageId?: string;
+  location?: string;
+  reschedules?: { id: string; day: string; from: string; to: string }[];
   reason?: string;
 };
 export type Payment = {
@@ -59,6 +72,7 @@ export type Payment = {
   payer: string;
   comment: string;
   receipt: boolean;
+  lessonId?: string;
 };
 export type Pack = {
   id: string;
@@ -76,6 +90,7 @@ export type Records = {
   payments: Payment[];
   packages: Pack[];
   seeded: boolean;
+  demoInvitePrepared?: boolean;
 };
 export type Service = {
   name: string;
@@ -83,6 +98,7 @@ export type Service = {
   price: string;
   group: boolean;
   capacity: number;
+  edited?: boolean;
 };
 export type Profile = {
   email: string;
@@ -101,6 +117,57 @@ export type Profile = {
   renewed: boolean;
   acceptedInvite?: boolean;
 };
+export function servicePresets(profession: string): Service[] {
+  switch (profession) {
+    case "Тренер":
+      return [
+        {
+          name: "Персональная тренировка",
+          minutes: 60,
+          price: "",
+          group: false,
+          capacity: 2,
+        },
+        {
+          name: "Групповая тренировка",
+          minutes: 60,
+          price: "",
+          group: true,
+          capacity: 10,
+        },
+      ];
+    case "Ментор":
+      return [
+        {
+          name: "Консультация",
+          minutes: 60,
+          price: "",
+          group: false,
+          capacity: 2,
+        },
+        {
+          name: "Вводный звонок",
+          minutes: 30,
+          price: "",
+          group: false,
+          capacity: 2,
+        },
+      ];
+    case "Другое":
+      return [{ name: "", minutes: 60, price: "", group: false, capacity: 2 }];
+    default:
+      return [
+        { name: "Занятие", minutes: 60, price: "", group: false, capacity: 2 },
+        {
+          name: "Пробное занятие",
+          minutes: 30,
+          price: "",
+          group: false,
+          capacity: 2,
+        },
+      ];
+  }
+}
 export const initialProfile: Profile = {
   email: "",
   first: "Анна",
@@ -110,22 +177,7 @@ export const initialProfile: Profile = {
   step: 0,
   profession: "Репетитор",
   other: "",
-  services: [
-    {
-      name: "Английский",
-      minutes: 60,
-      price: "1500",
-      group: false,
-      capacity: 2,
-    },
-    {
-      name: "Пробное занятие",
-      minutes: 30,
-      price: "0",
-      group: false,
-      capacity: 2,
-    },
-  ],
+  services: servicePresets("Репетитор"),
   hours: Array.from({ length: 7 }, (_, i) => ({
     active: i < 5,
     from: "10:00",
@@ -315,16 +367,20 @@ export function seed(data: Records): Records {
 export type Mark = {
   id: string;
   outcome: Outcome;
-  paid: boolean;
+  payment?: Payment;
   billable?: boolean;
   reason?: string;
 };
 export function settle(data: Records, marks: Mark[]): Records {
   const packages = data.packages.map((p) => ({ ...p })),
     payments = [...data.payments];
-  const lessons = data.lessons.map((l) => {
+  const replacements = new Map<string, Lesson>();
+  const ordered = [...data.lessons].sort((a, b) =>
+    (a.date + a.time).localeCompare(b.date + b.time),
+  );
+  for (const l of ordered) {
     const mark = marks.find((m) => m.id === l.id);
-    if (!mark || finalLesson(l)) return l;
+    if (!mark || finalLesson(l)) continue;
     const billed = mark.billable ?? mark.outcome !== "Отменено";
     const pack = billed
       ? packages
@@ -342,26 +398,82 @@ export function settle(data: Records, marks: Mark[]): Records {
       : undefined;
     if (pack) pack.left--;
     const charge = billed && !pack ? l.price : 0;
-    if (charge && mark.paid)
-      payments.push({
-        id: "pay-" + l.id,
-        clientId: l.clientId,
-        date: l.date,
-        amount: charge,
-        method: "Перевод",
-        payer: "Клиент",
-        comment: "За занятие",
-        receipt: false,
-      });
-    return {
+    if (
+      charge &&
+      mark.payment &&
+      !payments.some((p) => p.id === mark.payment?.id)
+    ) {
+      payments.push({ ...mark.payment, clientId: l.clientId, lessonId: l.id });
+    }
+    replacements.set(l.id, {
       ...l,
       status: mark.outcome,
       charge,
       packageId: pack?.id,
       reason: mark.reason,
-    };
-  });
-  return { ...data, lessons, payments, packages };
+    });
+  }
+  return {
+    ...data,
+    lessons: data.lessons.map((l) => replacements.get(l.id) ?? l),
+    payments,
+    packages,
+  };
+}
+
+// Recorded lesson payments cover their own charge first. Remaining credit
+// covers each client's outstanding lessons oldest first, after package sales.
+export function dailySettlement(data: Records, date: string) {
+  const charged = data.lessons.filter((l) => l.charge > 0);
+  const result = new Map<
+    string,
+    { price: number; paid: number; direct: number }
+  >();
+  for (const client of data.clients) {
+    const lessons = charged
+      .filter((l) => l.clientId === client.id)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const payments = data.payments.filter((p) => p.clientId === client.id);
+    const packages = data.packages.filter((p) => p.clientId === client.id);
+    let credit =
+      payments.reduce((sum, p) => sum + p.amount, 0) -
+      packages.reduce((sum, p) => sum + p.price, 0);
+    const direct = new Map<string, number>();
+    for (const lesson of lessons) {
+      const assigned = Math.min(
+        lesson.charge,
+        payments
+          .filter(
+            (p) =>
+              p.lessonId === lesson.id ||
+              (!p.lessonId && p.id === "pay-" + lesson.id),
+          )
+          .reduce((sum, p) => sum + p.amount, 0),
+      );
+      direct.set(lesson.id, assigned);
+      credit -= assigned;
+    }
+    for (const lesson of lessons) {
+      const assigned = direct.get(lesson.id) ?? 0;
+      const advance = Math.min(lesson.charge - assigned, Math.max(0, credit));
+      credit -= advance;
+      if (lesson.date === date)
+        result.set(lesson.id, {
+          price: lesson.charge,
+          paid: assigned + advance,
+          direct: assigned,
+        });
+    }
+  }
+  for (const lesson of data.lessons) {
+    if (lesson.date === date && lesson.packageId)
+      result.set(lesson.id, {
+        price: lesson.price,
+        paid: lesson.price,
+        direct: 0,
+      });
+  }
+  return result;
 }
 export function clientHistory(data: Records, client: Client): HistoryEntry[] {
   const events = [
@@ -371,11 +483,27 @@ export function clientHistory(data: Records, client: Client): HistoryEntry[] {
         id: l.id,
         date: l.date,
         kind: "lesson" as const,
-        title: "Занятие · " + client.subject + ", " + l.duration + " мин",
+        title:
+          "Занятие · " +
+          (l.subject ?? client.subject) +
+          ", " +
+          l.duration +
+          " мин",
         body: l.reason || l.time,
         status: l.status,
         detail: l.packageId ? "из пакета" : money(l.charge),
       })),
+    ...data.lessons
+      .filter((l) => l.clientId === client.id)
+      .flatMap((l) =>
+        (l.reschedules ?? []).map((change) => ({
+          id: change.id,
+          date: change.day,
+          kind: "lesson" as const,
+          title: "Занятие перенесено",
+          body: change.from + " → " + change.to,
+        })),
+      ),
     ...data.payments
       .filter((p) => p.clientId === client.id)
       .map((p) => ({

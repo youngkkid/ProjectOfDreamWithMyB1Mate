@@ -6,6 +6,7 @@ import {
   CircleHelp,
   CreditCard,
   House,
+  Ellipsis,
   LogOut,
   Send,
   SlidersHorizontal,
@@ -22,10 +23,14 @@ export function Workspace({
 }) {
   const { records, profile, setProfile } = useDemo(),
     router = useRouter();
+  function signOut() {
+    setProfile({ signed: false, sentAt: 0 });
+    router.replace("/login");
+  }
   const links = [
     { href: "/home", name: "Главная", icon: House },
     { href: "/calendar", name: "Календарь", icon: CalendarDays },
-    { href: "/clients", name: "Клиенты", icon: UsersRound },
+    { href: "/clients", name: "Ученики", icon: UsersRound },
   ];
   return (
     <div className="app-shell">
@@ -60,7 +65,7 @@ export function Workspace({
             >
               <Icon size={16} />
               {name}
-              {name === "Клиенты" && <small>{records.clients.length}</small>}
+              {name === "Ученики" && <small>{records.clients.length}</small>}
             </Link>
           ))}
           <span
@@ -88,17 +93,52 @@ export function Workspace({
             <CircleHelp size={16} />
             Поддержка
           </span>
-          <button
-            className="menu-item"
-            onClick={() => {
-              setProfile({ signed: false, sentAt: 0 });
-              router.replace("/login");
-            }}
-          >
+          <button className="menu-item" onClick={signOut}>
             <LogOut size={16} />
             Выйти
           </button>
         </div>
+      </nav>
+      <header className="phone-brand">
+        <Brand />
+        <span className="profile-avatar">
+          {profile.first[0]}
+          {profile.last[0]}
+        </span>
+      </header>
+      <nav className="phone-nav" aria-label="Основное меню">
+        {links.map(({ href, name, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={path.startsWith(href) ? "page" : undefined}
+          >
+            <span>
+              <Icon size={20} aria-hidden="true" />
+            </span>
+            {name}
+          </Link>
+        ))}
+        <span aria-disabled="true" title="Оплаты доступны в карточке ученика">
+          <span>
+            <CreditCard size={20} aria-hidden="true" />
+          </span>
+          Оплаты
+        </span>
+        <details key={path}>
+          <summary>
+            <span>
+              <Ellipsis size={20} aria-hidden="true" />
+            </span>
+            Ещё
+          </summary>
+          <div className="phone-nav-more">
+            <span aria-disabled="true">Услуги и цены</span>
+            <span aria-disabled="true">Сообщения клиентам</span>
+            <span aria-disabled="true">Поддержка</span>
+            <button onClick={signOut}>Выйти</button>
+          </div>
+        </details>
       </nav>
       <main id="work" className="client-main" tabIndex={-1}>
         {children}
