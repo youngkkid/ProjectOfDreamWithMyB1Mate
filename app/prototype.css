@@ -32,8 +32,7 @@ button:disabled {
   cursor: default;
 }
 :where(button, a, summary, input, select, textarea):focus-visible {
-  outline: 2px solid var(--graphite);
-  outline-offset: 2px;
+  outline: none;
   box-shadow: var(--focus-ring);
 }
 .brand {
@@ -2233,6 +2232,25 @@ input[type="checkbox"] {
     padding: var(--space-3);
     display: grid;
     gap: var(--space-2);
+  }
+  .phone-nav .nav-avatar {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1.5px var(--ink-muted);
+  }
+  .phone-nav details[open] summary > span {
+    background: var(--accent);
+  }
+  .phone-nav details[open] .nav-avatar {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .phone-nav-more button {
     min-height: 44px;

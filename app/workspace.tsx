@@ -6,7 +6,6 @@ import {
   CircleHelp,
   CreditCard,
   House,
-  Ellipsis,
   LogOut,
   Send,
   SlidersHorizontal,
@@ -128,11 +127,16 @@ export function Workspace({
         <details key={path}>
           <summary>
             <span>
-              <Ellipsis size={20} aria-hidden="true" />
+              <span className="nav-avatar" aria-hidden="true">
+                {profile.first[0]}
+                {profile.last[0]}
+              </span>
             </span>
-            Ещё
+            Профиль
           </summary>
           <div className="phone-nav-more">
+            <span aria-disabled="true">Мои данные и вход</span>
+            <span aria-disabled="true">Уведомления</span>
             <span aria-disabled="true">Услуги и цены</span>
             <span aria-disabled="true">Сообщения клиентам</span>
             <span aria-disabled="true">Поддержка</span>
