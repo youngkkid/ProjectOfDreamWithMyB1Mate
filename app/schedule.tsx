@@ -771,6 +771,7 @@ function positionLessons(lessons: Lesson[]) {
 }
 export function Calendar() {
   const { records, profile } = useDemo(),
+    [notice, announce] = useState(""),
     { search, patch, date, now, panelTrigger, openPanel, lessonAction } =
       useScheduleQuery(),
     small = useSyncExternalStore(subscribeWidth, isNarrow, () => false);
@@ -805,6 +806,14 @@ export function Calendar() {
   const nowOffset = (minutes(now) / 60 - begin) * 64;
   const showNow =
     dates.includes(TODAY) && nowOffset >= 0 && nowOffset < hours.length * 64;
+  const nextHour = String(Math.min(23, Math.floor(minutes(now) / 60) + 1)).padStart(2, "0");
+  function openNewLesson(day: string, start: string | null = null) {
+    announce("");
+    patch({ new: "1", date: day, start, client: null, lesson: null, action: null });
+  }
+  function closeNewLesson(day: string) {
+    patch({ new: null, start: null, client: null, date: day }, true);
+  }
   return (
     <>
       <header className="page-head">
@@ -835,12 +844,13 @@ export function Calendar() {
           />
           <button
             className="mc-btn mc-btn-primary calendar-add"
-            onClick={() => patch({ new: "1", lesson: null })}
+            onClick={() => openNewLesson(date)}
           >
             + Занятие
           </button>
         </div>
       </header>
+      {notice && <p className="feedback" role="status">{notice}</p>}
       {!week && (
         <div className="week-strip calendar-day-strip" aria-label="Дни недели">
           {seven
@@ -965,23 +975,36 @@ export function Calendar() {
                   style={{ height: hours.length * 64 }}
                 >
                   {!h.active && <span className="day-off-label">Выходной</span>}
-                  {hours.map((hour) => (
-                    <div
-                      key={hour}
-                      className={
-                        "hour-cell " +
-                        (!h.active ||
-                        hour < minutes(h.from) / 60 ||
-                        hour >= minutes(h.to) / 60
-                          ? "off-hours"
-                          : "")
-                      }
-                    />
-                  ))}
+                  {hours.map((hour) => {
+                    const start = String(hour).padStart(2, "0") + ":00";
+                    return (
+                      <button
+                        key={hour}
+                        type="button"
+                        className={
+                          "hour-cell " +
+                          (!h.active ||
+                          hour < minutes(h.from) / 60 ||
+                          hour >= minutes(h.to) / 60
+                            ? "off-hours"
+                            : "")
+                        }
+                        aria-label={"Добавить занятие: " + dateLabel(d) + ", " + start}
+                        tabIndex={d === date ? 0 : -1}
+                        onClick={() => openNewLesson(d, start)}
+                      />
+                    );
+                  })}
                   {positionLessons(all.filter((l) => l.date === d)).map(
                     ({ lesson: l, lane, lanes }) => (
                       <button
                         key={l.id}
+                        ref={selected?.id === l.id
+                          ? (button) => {
+                              // A move can replace the selected button with one in a different date column.
+                              if (button) panelTrigger.current = button;
+                            }
+                          : undefined}
                         className={"event " + tone(l.status)}
                         aria-pressed={selected?.id === l.id}
                         aria-label={
@@ -1041,8 +1064,13 @@ export function Calendar() {
       {search.get("new") === "1" && (
         <DemoLessonEditor
           date={date}
-          close={() => patch({ new: null }, true)}
-          saved={(day) => patch({ new: null, date: day }, true)}
+          initialClient={search.get("client")}
+          initialTime={search.get("start") ?? nextHour + ":00"}
+          close={() => closeNewLesson(date)}
+          saved={(day) => {
+            announce("Занятие создано");
+            closeNewLesson(day);
+          }}
         />
       )}
       {selected && (

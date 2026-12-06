@@ -1,18 +1,19 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, Plus, MessageCircle } from "lucide-react";
 import {
   balance,
-  createClient,
   dateLabel,
   finalLesson,
   money,
   TODAY,
   type Client,
 } from "./model";
+import { DemoClientEditor } from "./demo-client-editor";
+import { clientContacts, primaryContactLabel, printedContacts } from "./demo-client-contact";
 import { useDemo } from "./store";
 import { Panel } from "./ui";
 
@@ -26,25 +27,27 @@ const normalize = (text: string) =>
   text.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
 const numbers = (text: string) =>
   text.replace(/\D/g, "").replace(/^8(?=\d{10}$)/, "7");
-const contactOf = (client: Client) =>
-  client.contact ?? (client.id === "demo-0" ? "@masha_k" : "");
+const contactOf = primaryContactLabel;
 function matchesQuery(client: Client, query: string) {
   if (!query) return true;
-  const contact = contactOf(client);
-  const family =
-    client.id === "demo-0"
-      ? "Ольга Ковалёва @olga_k +7 900 123-45-67 +7 911 765-43-21"
-      : "";
+  const contact = clientContacts(client);
+  const person = contact.person;
   if (/^[+\d ()-]+$/.test(query)) {
     const digits = numbers(query);
     return (
       digits.length >= 3 &&
-      [contact, ...(family.match(/\+7 [\d -]+/g) ?? [])].some((phone) =>
-        numbers(phone).includes(digits),
+      [contact.phone, person?.phone, client.contact].some((phone) =>
+        Boolean(phone && numbers(phone).includes(digits)),
       )
     );
   }
-  return normalize([client.name, contact, family].join(" ")).includes(query);
+  return normalize([
+    client.name,
+    printedContacts(contact),
+    person?.name,
+    person && printedContacts(person),
+    client.contact,
+  ].join(" ")).includes(query);
 }
 function filterClients(clients: Client[], filters: Filters) {
   return clients.filter(
@@ -107,6 +110,8 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
           },
         ];
   const filterCount = Number(filters.noContact) + filters.tags.length;
+  const showEmptyAdd =
+    visibleCount === 0 && !term && !filterCount && shownStatus !== "archived";
 
   function update(patch: Record<string, string | string[] | null>) {
     const url = new URL(window.location.href);
@@ -126,21 +131,6 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
     setDraft(null);
     openFilters.current?.focus();
   }
-  function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") ?? "").trim();
-    if (!name) return;
-    const client = {
-      ...createClient(name),
-      contact: String(data.get("contact") ?? "").trim(),
-    };
-    change((previous) => ({
-      ...previous,
-      clients: [...previous.clients, client],
-    }));
-    update({ new: null, q: null, status: null, no_contact: null, tag: null });
-  }
   return (
     <section className="client-list">
       <header className="page-head">
@@ -150,12 +140,14 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
             Показано {visibleCount} из {records.clients.length}
           </small>
         </div>
-        <button
-          className="mc-btn mc-btn-primary"
-          onClick={() => update({ new: "1" })}
-        >
-          <Plus size={16} /> Ученик
-        </button>
+        {!showEmptyAdd && (
+          <button
+            className="mc-btn mc-btn-primary"
+            onClick={() => update({ new: "1" })}
+          >
+            <Plus size={16} /> Ученик
+          </button>
+        )}
       </header>
       {missing && (
         <p className="feedback" role="status">
@@ -428,7 +420,7 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
                   ? "В архиве никого нет"
                   : "Пока нет учеников"}
             </h2>
-            {!term && !filterCount && shownStatus !== "archived" && (
+            {showEmptyAdd && (
               <button
                 className="mc-btn mc-btn-primary"
                 onClick={() => update({ new: "1" })}
@@ -440,34 +432,10 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
         )}
       </div>
       {params.get("new") === "1" && (
-        <Panel title="Новый ученик" close={() => update({ new: null })}>
-          <form className="drawer-layout" onSubmit={add}>
-            <div className="drawer-body">
-              <label>
-                Имя
-                <input
-                  name="name"
-                  required
-                  pattern={".*\\S.*"}
-                  maxLength={100}
-                  defaultValue={query}
-                />
-              </label>
-              <label>
-                Телефон или Telegram
-                <input name="contact" maxLength={80} />
-              </label>
-            </div>
-            <footer className="drawer-footer">
-              <button type="button" onClick={() => update({ new: null })}>
-                Отмена
-              </button>
-              <button className="mc-btn mc-btn-primary">
-                Добавить ученика
-              </button>
-            </footer>
-          </form>
-        </Panel>
+        <DemoClientEditor
+          initialName={query}
+          close={() => update({ new: null })}
+        />
       )}
       {params.get("template") === "1" && (
         <Panel

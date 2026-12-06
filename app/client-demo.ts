@@ -3,7 +3,7 @@ export type HistoryEntry = {
   lessonId?: string;
   date: string;
   day?: string;
-  kind: "lesson" | "payment" | "package" | "note";
+  kind: "client" | "lesson" | "payment" | "package" | "note";
   title: string;
   body: string;
   status?: string;
