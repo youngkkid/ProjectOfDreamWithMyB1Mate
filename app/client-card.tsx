@@ -13,6 +13,8 @@ import {
   type Client,
 } from "./model";
 import { PaymentPanel, type FinanceTab } from "./payment-panel";
+import { DemoClientEditor } from "./demo-client-editor";
+import { clientContacts, printedContacts } from "./demo-client-contact";
 import { ClientHistory } from "./client-history";
 
 const clientStatuses = {
@@ -91,6 +93,8 @@ function Overview({ client }: { client: Client }) {
 }
 function ClientDetails({ client }: { client: Client }) {
   const [about, setAbout] = useClientField(client, "about");
+  const contact = clientContacts(client);
+  const person = contact.person;
   const [editing, setEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
 
@@ -104,33 +108,25 @@ function ClientDetails({ client }: { client: Client }) {
     <aside className="details-column" aria-label="Сведения о клиенте">
       <section className="panel detail-panel contact-panel">
         <h2>Контакты</h2>
-        {client.id === "demo-0" ? (
-          <>
-            <div className="contact-block">
-              <p className="caption">Ученица</p>
-              <p className="font-semibold">@masha_k</p>
-              <p className="caption">+7 900 123-45-67</p>
-            </div>
-            <div className="contact-block border-t border-line pt-4">
-              <p className="caption">Контактное лицо · мама</p>
-              <p className="font-semibold">Ольга Ковалёва</p>
-              <p className="text-[0.8125rem] text-muted">
-                @olga_k · +7 911 765-43-21
-              </p>
-              <p className="flex flex-wrap gap-1.5">
-                <span className="tag">Платит</span>
-                <span className="tag">Получает напоминания</span>
-              </p>
-            </div>
-            <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-leaf">
-              <Check size={16} aria-hidden="true" /> Telegram подключён у мамы ·
-              демо
+        <p className="caption">
+          {printedContacts(contact) || client.contact ||
+            (person ? "Связь через контактное лицо" : "Контакты пока не указаны")}
+        </p>
+        {person && (
+          <div className="contact-block border-t border-line pt-4">
+            <p className="caption">Контактное лицо · {person.relation.toLowerCase()}</p>
+            <p className="font-semibold">{person.name}</p>
+            {printedContacts(person) && <p className="caption">{printedContacts(person)}</p>}
+            <p className="flex flex-wrap gap-2">
+              {person.pays && <span className="tag">Платит</span>}
+              {person.receivesReminders && <span className="tag">Получает напоминания</span>}
             </p>
-          </>
-        ) : (
-          <p className="caption">
-            {client.contact || "Контакты пока не указаны"}
-          </p>
+            {client.id === "demo-0" && person.telegram === "olga_k" && (
+              <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-leaf">
+                <Check size={16} aria-hidden="true" /> Telegram подключён у мамы · демо
+              </p>
+            )}
+          </div>
         )}
       </section>
 
@@ -191,6 +187,7 @@ function ClientDetails({ client }: { client: Client }) {
 
 export function ClientCard({ client }: { client: Client }) {
   const [panel, setPanel] = useState<FinanceTab | null>(null);
+  const [editingClient, setEditingClient] = useState(false);
   const [tags, setTags] = useClientField(client, "tags");
   const [addingTag, setAddingTag] = useState(false);
   const [status, setStatus] = useClientField(client, "status");
@@ -253,14 +250,14 @@ export function ClientCard({ client }: { client: Client }) {
             >
               <Send size={16} aria-hidden="true" /> Написать
             </button>
-            <button
-              type="button"
-              className="action action-secondary"
-              disabled
-              title="Запись на урок доступна в полной версии"
-            >
-              <Plus size={17} aria-hidden="true" /> Урок
-            </button>
+            {status !== "archived" && (
+              <Link
+                className="action action-secondary"
+                href={"/calendar?new=1&client=" + encodeURIComponent(client.id)}
+              >
+                <Plus size={17} aria-hidden="true" /> Урок
+              </Link>
+            )}
             <button
               type="button"
               className="action action-primary"
@@ -277,7 +274,15 @@ export function ClientCard({ client }: { client: Client }) {
                 <Ellipsis size={18} aria-hidden="true" />
               </summary>
               <div className="menu-popover" id={menuId}>
-                <button type="button" disabled>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    const menu = event.currentTarget.closest("details");
+                    menu?.removeAttribute("open");
+                    menu?.querySelector("summary")?.focus();
+                    setEditingClient(true);
+                  }}
+                >
                   Редактировать
                 </button>
                 <button
@@ -367,6 +372,9 @@ export function ClientCard({ client }: { client: Client }) {
         <ClientHistory client={client} />
         <ClientDetails client={client} />
       </div>
+      {editingClient && (
+        <DemoClientEditor client={client} close={() => setEditingClient(false)} />
+      )}
       {panel && (
         <PaymentPanel
           client={client}

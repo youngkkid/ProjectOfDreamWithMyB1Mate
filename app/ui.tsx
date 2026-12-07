@@ -48,10 +48,12 @@ export function Panel({
   centered = false,
   nonModal = false,
   opener,
+  initialFocus,
 }: {
   centered?: boolean;
   nonModal?: boolean;
   opener?: RefObject<HTMLElement | null>;
+  initialFocus?: RefObject<HTMLElement | null>;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -64,12 +66,15 @@ export function Panel({
   }, [close]);
   useLayoutEffect(() => {
     const dialog = ref.current!;
-    const trigger = opener?.current ?? document.activeElement;
+    // A caller may point to a new opener when the same item moves in the UI.
+    const getOpener = () => opener?.current;
+    const trigger = getOpener() ?? document.activeElement;
     const phone = window.matchMedia("(max-width: 600px)");
     function syncMode() {
       if (dialog.open) dialog.close();
       if (!nonModal || centered || phone.matches) dialog.showModal();
       else dialog.show();
+      initialFocus?.current?.focus({ preventScroll: true });
     }
     function handleEscape(event: KeyboardEvent) {
       if (
@@ -95,7 +100,14 @@ export function Panel({
         dialog.contains(document.activeElement) ||
         document.activeElement === document.body;
       dialog.close();
+      const currentOpener = getOpener();
       if (
+        restoreFocus &&
+        currentOpener?.isConnected &&
+        currentOpener !== trigger
+      ) {
+        currentOpener.focus();
+      } else if (
         restoreFocus &&
         trigger instanceof HTMLElement &&
         trigger.isConnected
@@ -111,7 +123,7 @@ export function Panel({
         }
       });
     };
-  }, [centered, nonModal, opener]);
+  }, [centered, nonModal, opener, initialFocus]);
   return (
     <dialog
       ref={ref}
