@@ -288,7 +288,9 @@ export function Dashboard() {
                 + Ученик
               </Link>
               <Link
-                className="mc-btn mc-btn-primary"
+                className={
+                  "mc-btn " + (canClose ? "mc-btn-secondary" : "mc-btn-primary")
+                }
                 href={"/calendar?new=1&date=" + date}
               >
                 + Урок
@@ -513,7 +515,9 @@ export function Dashboard() {
                 </Link>
                 {canClose && (
                   <button
-                    className="primary"
+                    className={
+                      setupComplete ? "mc-btn mc-btn-primary" : "mc-btn mc-btn-secondary"
+                    }
                     onClick={(e) => openPanel(e.currentTarget, "close", date)}
                   >
                     <CalendarCheck size={16} />

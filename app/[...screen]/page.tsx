@@ -10,6 +10,7 @@ const known = [
   "/home",
   "/calendar",
   "/clients",
+  "/profile",
   ...steps,
 ];
 export default async function Page({

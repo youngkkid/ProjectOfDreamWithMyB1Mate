@@ -107,6 +107,8 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
           },
         ];
   const filterCount = Number(filters.noContact) + filters.tags.length;
+  const showEmptyAdd =
+    visibleCount === 0 && !term && !filterCount && shownStatus !== "archived";
 
   function update(patch: Record<string, string | string[] | null>) {
     const url = new URL(window.location.href);
@@ -150,12 +152,14 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
             Показано {visibleCount} из {records.clients.length}
           </small>
         </div>
-        <button
-          className="mc-btn mc-btn-primary"
-          onClick={() => update({ new: "1" })}
-        >
-          <Plus size={16} /> Ученик
-        </button>
+        {!showEmptyAdd && (
+          <button
+            className="mc-btn mc-btn-primary"
+            onClick={() => update({ new: "1" })}
+          >
+            <Plus size={16} /> Ученик
+          </button>
+        )}
       </header>
       {missing && (
         <p className="feedback" role="status">
@@ -428,7 +432,7 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
                   ? "В архиве никого нет"
                   : "Пока нет учеников"}
             </h2>
-            {!term && !filterCount && shownStatus !== "archived" && (
+            {showEmptyAdd && (
               <button
                 className="mc-btn mc-btn-primary"
                 onClick={() => update({ new: "1" })}
