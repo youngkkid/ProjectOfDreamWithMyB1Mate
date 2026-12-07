@@ -19,7 +19,7 @@ export function newRecordId() {
     "",
   );
 }
-export const money = (n: number) => n.toLocaleString("ru-RU") + " ₽";
+export const money = (n: number) => n.toLocaleString("ru-RU") + "\u00a0₽";
 export const dateLabel = (
   date: string,
   options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" },
@@ -91,6 +91,7 @@ export type Records = {
   packages: Pack[];
   seeded: boolean;
   demoInvitePrepared?: boolean;
+  lastPaymentMethod?: string;
 };
 export type Service = {
   name: string;
@@ -510,11 +511,11 @@ export function clientHistory(data: Records, client: Client): HistoryEntry[] {
         id: p.id,
         date: p.date,
         kind: "payment" as const,
-        title: "Оплата · " + money(p.amount),
+        title: (p.amount < 0 ? "Возврат" : "Оплата") + " · " + money(Math.abs(p.amount)),
         body: [p.method, p.payer, p.comment, p.receipt ? "чек выбит" : ""]
           .filter(Boolean)
           .join(" · "),
-        amount: "+" + money(p.amount),
+        amount: (p.amount < 0 ? "−" : "+") + money(Math.abs(p.amount)),
       })),
     ...data.packages
       .filter((p) => p.clientId === client.id)

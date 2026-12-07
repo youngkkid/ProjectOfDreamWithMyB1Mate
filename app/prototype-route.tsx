@@ -9,6 +9,7 @@ import { Onboarding } from "./onboarding";
 import { Workspace } from "./workspace";
 import { Dashboard, Calendar } from "./schedule";
 import { ClientCard } from "./client-card";
+import { PaymentsPage } from "./payments-page";
 import { ProfilePage } from "./profile-page";
 import { Brand } from "./ui";
 
@@ -46,6 +47,8 @@ export function PrototypeRoute({ path }: { path: string }) {
         <Dashboard />
       ) : path === "/calendar" ? (
         <Calendar />
+      ) : path.startsWith("/payments/") ? (
+        <PaymentsPage path={path} />
       ) : path === "/profile" ? (
         <ProfilePage profile={profile} signOut={signOut} />
       ) : client ? (

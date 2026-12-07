@@ -340,7 +340,7 @@ export function ClientHistory({ client }: { client: Client }) {
                       {entry.amount && (
                         <span
                           className={
-                            entry.kind === "payment"
+                            entry.kind === "payment" && entry.amount.startsWith("+")
                               ? "font-bold text-leaf"
                               : "font-bold"
                           }
