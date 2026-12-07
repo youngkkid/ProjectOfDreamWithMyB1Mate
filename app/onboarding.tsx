@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  ChevronDown,
   Plus,
   Send,
   QrCode,
@@ -388,16 +389,19 @@ export function Onboarding({ step }: { step: number }) {
                 <Globe size={16} aria-hidden="true" />
                 <span>
                   Часовой пояс:{" "}
-                  <select
-                    className="uk-zone-select"
-                    aria-label="Часовой пояс"
-                    value={profile.zone}
-                    onChange={(e) => setProfile({ zone: e.target.value })}
-                  >
-                    {["Москва, UTC+3", "Екатеринбург, UTC+5", "Новосибирск, UTC+7"].map((z) => (
-                      <option key={z}>{z}</option>
-                    ))}
-                  </select>{" "}
+                  <span className="uk-zone-pick">
+                    <b>{profile.zone}</b>
+                    <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" />
+                    <select
+                      aria-label="Часовой пояс"
+                      value={profile.zone}
+                      onChange={(e) => setProfile({ zone: e.target.value })}
+                    >
+                      {["Москва, UTC+3", "Екатеринбург, UTC+5", "Новосибирск, UTC+7"].map((z) => (
+                        <option key={z}>{z}</option>
+                      ))}
+                    </select>
+                  </span>{" "}
                   · определили по браузеру
                 </span>
               </p>
