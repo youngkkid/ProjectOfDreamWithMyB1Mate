@@ -1,6 +1,6 @@
 # Уклад MVP specification
 
-This directory on `develop` is the current implementation specification. Start with the [product overview](00-overview.md). It incorporates the [six English baseline scenarios](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/5eba2dd4f4384127c61d013b505c2962fbd013bc/docs/specs), the [December 2 design decisions](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/f9bebaf4a57fa3b8ed6932bdc8b46a9f098cf949/docs/specs), and the [confirmed project decisions](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/blob/18e5fcc61ce5272044de73fbb25484066e7f0d60/README.md). The [prototype code](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/d975817c2011307adaf27530d2d6f043dca4e7af/app) and [historical verification report](../prototype-verification.md) provide evidence of demo behavior. The [published artboards](https://claude.ai/artifact/8cXNPY9G4fL1Tr9EWLwJAe#artboard-6d7fc2a70da8) are the visual reference.
+This directory on `develop` is the current implementation specification. Start with the [product overview](00-overview.md). It incorporates the [six English baseline scenarios](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/5eba2dd4f4384127c61d013b505c2962fbd013bc/docs/specs), the [December 2 design decisions](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/f9bebaf4a57fa3b8ed6932bdc8b46a9f098cf949/docs/specs), and the [confirmed project decisions](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/blob/18e5fcc61ce5272044de73fbb25484066e7f0d60/README.md). The [prototype code](https://github.com/youngkkid/ProjectOfDreamWithMyB1Mate/tree/d975817c2011307adaf27530d2d6f043dca4e7af/app) and [historical verification report](../prototype-verification.md) provide evidence of demo behavior. The [published artboards](https://claude.ai/artifact/8cXNPY9G4fL1Tr9EWLwJAe#artboard-6d7fc2a70da8) and `design/boards/` are the visual reference. **[Design decisions v2](07-design-decisions-v2.md) take precedence over any conflicting text in scenarios 1–6.**
 
 | # | Scenario | Acceptance criteria |
 | --- | --- | --- |
@@ -10,20 +10,20 @@ This directory on `develop` is the current implementation specification. Start w
 | 4 | [Payments, balances and packages](04-payments-packages.md) | AC-4.1–AC-4.48 |
 | 5 | [Home and close day](05-home-close-day.md) | AC-5.1–AC-5.34 |
 | 6 | [Message templates and Telegram](06-templates-telegram.md) | AC-6.1–AC-6.31 |
+| — | [**Design decisions v2**](07-design-decisions-v2.md) — supersede conflicting criteria above | D1–D6 |
 
 ## Release scope
 
 - **P0, before the beta.** Invitations and passwordless sign-in, onboarding and services, client records, individual and recurring lessons, attendance, manual payments and packages, balances and basic monthly totals, Home and Close day, client message templates, and the specialist’s digest.
 - **P1, during the MVP beta.** Group scheduling and participant management, public booking, and automatic 24-hour and 2-hour client reminders. P0 service configuration can already offer a group format.
 - **After MVP.** Online payments, tax receipt integration, native mobile apps, calendar sync, client import, multi-specialist accounts, homework and files. P0 records whether a receipt was issued.
-- **Payments navigation.** The December sidebar includes Payments. P0 includes the underlying payment and balance workflows. The release scope of the dedicated screen is open.
+- **Payments navigation.** P0 ships the Payments section with All payments, Debtors and Summary (D4.1).
 
 ## Open decisions
 
 | Question | Implementation affected |
 | --- | --- |
 | Should the late charge toggle start on as shown in the December artboard, or follow the source policy with a default of off? Are the threshold and policies per service or per workspace? | Cancellation panel, settings, close-day prefill and any resulting deduction or debt (AC-3.43, AC-4.30–AC-4.32). |
-| Which Payments tabs ship with P0 and which are later? | Sidebar and home links, Debtors, All Payments and Summary (AC-4.34–AC-4.37, AC-5.28–AC-5.29). |
 | Should the December package checkout accept a partial payment directly? The earlier model supports partial payment and the new UI specifies Paid now or Pay later. | Package sale form and amount validation (AC-4.20, AC-4.47–AC-4.48). |
 | Should storage use kopecks as in scenarios 1 and 3, or integer rubles as in scenario 4? The UI uses whole ruble amounts. | Service and participation prices, ledger, refunds, templates, and conversions (AC-1.18, AC-3.29 and scenario 4 data model). |
 | When do quick marks become available? The 4 December reference confirms the primary Close day action after the final lesson ends. | Quick-mark eligibility and time-zone tests (AC-5.10, AC-5.15–AC-5.16). |

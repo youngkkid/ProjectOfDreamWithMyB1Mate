@@ -103,11 +103,11 @@ The individual price is visible in the customer service block: "Customer price o
 
 ## Section “Payments”
 
-The "Payments" menu item with three tabs:
+The "Payments" menu item with three tabs, in this order (D4.1):
 
-1. **Debtors**- customers with a negative balance on the decrease of debt: name, debt, date of the last lesson, the "Make payment" button. Archives with debt remain with the "archive" badge. At the top, "Total must: 23,500 ₽."
-2. **All payment**- list for the period: date, client, amount, method, check mark. Filters: month (current default), method, "no check." Click opens editing.
-3. **Results**- the choice of the month and three figures: received (payment minus returns), accrued (deductions), total debt for today. Under them - how much is received in each way. No schedules.
+1. **All payments** — list for the period: date, client, amount, method, receipt mark. Filters: month (current by default), method, "no receipt". Click opens editing. **Default tab.**
+2. **Debtors** — clients with a negative balance, largest debt first: name, debt, last lesson, "Record payment". Archived debtors keep an "archive" badge. Header tiles per D4.2.
+3. **Summary** — dashboard per D4.3: month switcher compared with the previous month, four tiles, weekly receipts chart, methods, top debtors, receipts and packages.
 
 ## Edge cases
 
@@ -185,7 +185,7 @@ Unit tests cover package selection order, a single deduction after repeated call
 
 | Route. | What? |
 | --- | --- |
-| `/payments` | Redirect on `/payments/debtors` |
+| `/payments` | Redirect to `/payments/list` (D4.1) |
 | `/payments/debtors` | Debtors |
 | `/payments/list` | All payments, filters in query: `?month=2026-12&method=cash&no_receipt=1` |
 | `/payments/summary?month=` | Monthly results |
@@ -249,7 +249,7 @@ Server actions: `createPayment, updatePayment, deletePayment, sellPackage, cance
 
 - AC-4.34 “Debtors”: Clients with a balance < 0 on the decrease of debt, the amount at the top, archived with a badge; empty state “Nobody should”.
 - AC-4.35 "All Payments": filters month, method, no check; filters are stored in the URL.
-- AC-4.36 "Results": received (payments and returns on `paid_on`), accrued (active deductions on `charged_on`), debt for today; breakdown of received by methods.
+- AC-4.36 "Summary": received (payments and returns on `paid_on`), accrued (active deductions on `charged_on`), debt for today; breakdown of received by methods; presented as the D4.3 dashboard.
 - AC-4.37 Amounts are formatted “23,500 ₽” with indissoluble spaces.
 
 #### G. Client card
