@@ -36,7 +36,7 @@ export function Workspace({
       </a>
       <nav className="sidebar" aria-label="Основное меню">
         <div className="sidebar-title">
-          <Brand />
+          <Brand tone="dark" />
         </div>
         <Link
           className="profile"
