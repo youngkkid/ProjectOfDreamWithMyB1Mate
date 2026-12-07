@@ -14,6 +14,7 @@ import {
   Globe,
 } from "lucide-react";
 import { Brand } from "./ui";
+import { t } from "./typography";
 import { steps } from "./routes";
 import { initialProfile, servicePresets, type Service } from "./model";
 import { useDemo } from "./store";
@@ -137,8 +138,8 @@ export function Onboarding({ step }: { step: number }) {
       <main className="uk-onb-main">
         <div className="uk-onb-inner uk-step" data-direction={direction} key={step}>
           <div className="uk-onb-head">
-            <h1 className="uk-title">{headings[step]}</h1>
-            <p className="uk-lead">{leads[step]}</p>
+            <h1 className="uk-title">{t(headings[step])}</h1>
+            <p className="uk-lead">{t(leads[step])}</p>
           </div>
           {step === 0 && (
             <>
@@ -157,7 +158,7 @@ export function Onboarding({ step }: { step: number }) {
                       </span>
                       <span>
                         <b>{n}</b>
-                        <small>{subtitles[i]}</small>
+                        <small>{t(subtitles[i])}</small>
                       </span>
                       <span className="uk-pro-check" aria-hidden="true">
                         <Check size={14} strokeWidth={3} />
@@ -231,10 +232,14 @@ export function Onboarding({ step }: { step: number }) {
                           ))}
                           {customMinutes === i || ![30, 45, 60, 90].includes(s.minutes) ? (
                             <input
-                              className="mc-input uk-chip-input"
+                              className={
+                                "mc-input uk-chip-input" +
+                                (![30, 45, 60, 90].includes(s.minutes) ? " is-on" : "")
+                              }
                               type="number"
                               min="5"
                               max="480"
+                              placeholder="мин"
                               aria-label="Своя длительность, мин"
                               value={s.minutes || ""}
                               autoFocus={customMinutes === i}
@@ -320,9 +325,7 @@ export function Onboarding({ step }: { step: number }) {
                 <Plus size={16} />
                 Ещё услуга
               </button>
-              <small className="uk-footnote">
-                Цену можно менять для конкретного клиента — это делается в его карточке
-              </small>
+              <small className="uk-footnote">{t("Цену можно менять для конкретного клиента — это делается в его карточке")}</small>
             </div>
           )}
           {step === 2 && (
@@ -409,7 +412,7 @@ export function Onboarding({ step }: { step: number }) {
                   </span>
                   <div>
                     <b>Отсканируйте камерой телефона</b>
-                    <p>Откроется наш бот — нажмите в нём «Start». Эта страница сама поймёт, что всё подключилось.</p>
+                    <p>{t("Откроется наш бот — нажмите в нём «Start». Эта страница сама поймёт, что всё подключилось.")}</p>
                     <button
                       className={
                         "mc-btn " +
@@ -426,7 +429,7 @@ export function Onboarding({ step }: { step: number }) {
                       role="status"
                     >
                       {profile.channel === "Telegram"
-                        ? "Подключено — первая сводка придёт завтра в 08:00"
+                        ? t("Подключено — первая сводка придёт завтра в 08:00")
                         : "Ждём нажатия Start…"}
                     </span>
                   </div>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Clock3, Lock, Info, Send, ArrowLeft } from "lucide-react";
 import { useDemo } from "./store";
 import { Brand } from "./ui";
+import { t } from "./typography";
 import { steps } from "./routes";
 
 const professions = ["Репетитор", "Тренер", "Ментор", "Другое"];
@@ -14,12 +15,9 @@ function Preview() {
     <aside className="uk-auth-hero">
       <Brand tone="dark" />
       <h2 className="uk-auth-slogan">
-        Ученики, расписание и оплаты — <em>в одном окне</em>
+        {t("Ученики, расписание и оплаты —")} <em>{t("в одном окне")}</em>
       </h2>
-      <p className="uk-auth-intro">
-        Для репетиторов, тренеров и менторов, у которых клиенты приходят
-        каждую неделю.
-      </p>
+      <p className="uk-auth-intro">{t("Для репетиторов, тренеров и менторов, у которых клиенты приходят каждую неделю.")}</p>
       <div className="uk-auth-art" aria-hidden="true">
         <div className="uk-art-money">
           <small>Получено в декабре</small>
@@ -58,7 +56,7 @@ function Preview() {
           </div>
         </div>
       </div>
-      <small className="uk-auth-beta">Закрытая бета · вход по приглашениям</small>
+      <small className="uk-auth-beta">{t("Закрытая бета · вход по приглашениям")}</small>
     </aside>
   );
 }
@@ -128,8 +126,8 @@ export function Auth({ path }: { path: string }) {
             {path === "/login" && (
               <>
                 <div>
-                  <h1 className="uk-title">Вход</h1>
-                  <p className="uk-lead">Пришлём ссылку на почту — пароль не нужен.</p>
+                  <h1 className="uk-title">{t("Вход")}</h1>
+                  <p className="uk-lead">{t("Пришлём ссылку на почту — пароль не нужен.")}</p>
                 </div>
                 <form
                   className="uk-form"
@@ -173,11 +171,12 @@ export function Auth({ path }: { path: string }) {
                   <Mail size={28} aria-hidden="true" />
                 </span>
                 <div>
-                  <h1 className="uk-title">Проверьте почту</h1>
+                  <h1 className="uk-title">{t("Проверьте почту")}</h1>
                   <p className="uk-lead">
-                    Отправили ссылку на <b>{profile.email || "указанную почту"}</b>.
+                    {"Отправили ссылку на\u00a0"}
+                    <b>{profile.email || "указанную почту"}</b>.
                     <br />
-                    Она действует 15 минут.
+                    {t("Она действует 15 минут.")}
                   </p>
                 </div>
                 <div className="uk-stack-8">
@@ -194,7 +193,7 @@ export function Auth({ path }: { path: string }) {
                 </div>
                 <p className="uk-callout" role="status">
                   <Info size={16} aria-hidden="true" />
-                  {notice || "Не пришло за пару минут? Загляните в «Спам»."}
+                  {notice || t("Не пришло за пару минут? Загляните в «Спам».")}
                 </p>
                 <Link
                   className="uk-demo-links"
@@ -228,7 +227,7 @@ export function Auth({ path }: { path: string }) {
               <>
                 <div>
                   <h1 className="uk-title">Привет, {profile.first || "Анна"}!</h1>
-                  <p className="uk-lead">Вас пригласили в бету. Проверьте данные — и начнём.</p>
+                  <p className="uk-lead">{t("Вас пригласили в бету. Проверьте данные — и начнём.")}</p>
                 </div>
                 <form
                   className="uk-form"
@@ -278,7 +277,7 @@ export function Auth({ path }: { path: string }) {
                       anna.smirnova@example.com
                       <Lock size={16} aria-label="Нельзя изменить" />
                     </div>
-                    <small>На неё пришло приглашение — по ней же будете входить</small>
+                    <small>{t("На неё пришло приглашение — по ней же будете входить")}</small>
                   </div>
                   <label className="uk-check">
                     <input type="checkbox" required />
@@ -294,8 +293,8 @@ export function Auth({ path }: { path: string }) {
             {invite && profile.acceptedInvite && (
               <>
                 <div>
-                  <h1 className="uk-title">Вы уже зарегистрированы</h1>
-                  <p className="uk-lead">Приглашение уже использовано. Войдите по ссылке из письма.</p>
+                  <h1 className="uk-title">{t("Вы уже зарегистрированы")}</h1>
+                  <p className="uk-lead">{t("Приглашение уже использовано. Войдите по ссылке из письма.")}</p>
                 </div>
                 <Link className="mc-btn mc-btn-primary uk-btn-lg" href="/login">
                   Войти
@@ -308,11 +307,13 @@ export function Auth({ path }: { path: string }) {
                   <Clock3 size={28} aria-hidden="true" />
                 </span>
                 <div>
-                  <h1 className="uk-title">Приглашение устарело</h1>
+                  <h1 className="uk-title">{t("Приглашение устарело")}</h1>
                   <p className="uk-lead">
-                    {profile.renewed
-                      ? "Новое приглашение готово — в деморежиме оно открывается здесь."
-                      : "Ссылка действовала 7 дней. Запросите новую — пришлём на почту из приглашения."}
+                    {t(
+                      profile.renewed
+                        ? "Новое приглашение готово — в деморежиме оно открывается здесь."
+                        : "Ссылка действовала 7 дней. Запросите новую — пришлём на почту из приглашения.",
+                    )}
                   </p>
                 </div>
                 {profile.renewed ? (
@@ -335,11 +336,8 @@ export function Auth({ path }: { path: string }) {
             {beta && (
               <>
                 <div>
-                  <h1 className="uk-title">Хочу в бету</h1>
-                  <p className="uk-lead">
-                    Сейчас вход по приглашениям. Оставьте заявку — напишем, когда
-                    откроем место.
-                  </p>
+                  <h1 className="uk-title">{t("Хочу в бету")}</h1>
+                  <p className="uk-lead">{t("Сейчас вход по приглашениям. Оставьте заявку — напишем, когда откроем место.")}</p>
                 </div>
                 <form
                   className="uk-form uk-form-tight"
@@ -428,10 +426,11 @@ export function Auth({ path }: { path: string }) {
                   <Send size={28} aria-hidden="true" />
                 </span>
                 <div>
-                  <h1 className="uk-title">Спасибо!</h1>
+                  <h1 className="uk-title">{t("Спасибо!")}</h1>
                   <p className="uk-lead">
-                    Напишем на <b>{profile.email || "вашу почту"}</b>, когда откроем
-                    место. Обычно это занимает пару недель.
+                    {"Напишем на\u00a0"}
+                    <b>{profile.email || "вашу почту"}</b>
+                    {t(", когда откроем место. Обычно это занимает пару недель.")}
                   </p>
                 </div>
                 <Link className="mc-btn mc-btn-secondary uk-btn-lg uk-full" href="/login">
