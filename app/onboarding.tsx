@@ -2,10 +2,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
-  Dumbbell,
-  Compass,
-  Shapes,
   Check,
   Plus,
   Send,
@@ -20,7 +16,24 @@ import { initialProfile, servicePresets, type Service } from "./model";
 import { useDemo } from "./store";
 
 const names = ["Репетитор", "Тренер", "Ментор", "Другое"];
-const icons = [BookOpen, Dumbbell, Compass, Shapes];
+// Profession icons from the OnbProfession board: simple 2 px line drawings.
+const iconPaths = [
+  ["M4 5a1 1 0 0 1 1-1h5a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5a1 1 0 0 1-1-1z", "M20 5a1 1 0 0 0-1-1h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5a1 1 0 0 0 1-1z"],
+  ["M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"],
+  ["M3 20a6 6 0 0 1 12 0", "M16 4l2 2 3-3"],
+  ["M8 12h.01M12 12h.01M16 12h.01"],
+];
+function ProfessionIcon({ index }: { index: number }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {index === 2 && <circle cx="9" cy="8" r="3" />}
+      {index === 3 && <circle cx="12" cy="12" r="9" />}
+      {iconPaths[index].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
 const subtitles = [
   "Уроки, ученики, домашние задания",
   "Тренировки, персональные и групповые",
@@ -47,7 +60,6 @@ export function Onboarding({ step }: { step: number }) {
   const { profile, setProfile } = useDemo(),
     router = useRouter(),
     [open, setOpen] = useState(0),
-    [zoneOpen, setZoneOpen] = useState(false),
     [customMinutes, setCustomMinutes] = useState<number | null>(null);
   // Remember where we came from so the step slides in from the right direction.
   const [seen, setSeen] = useState({ step, direction: "forward" });
@@ -145,7 +157,6 @@ export function Onboarding({ step }: { step: number }) {
             <>
               <div className="uk-pro-grid">
                 {names.map((n, i) => {
-                  const Icon = icons[i];
                   return (
                     <button
                       key={n}
@@ -154,7 +165,7 @@ export function Onboarding({ step }: { step: number }) {
                       onClick={() => setProfession(n)}
                     >
                       <span className="uk-pro-icon">
-                        <Icon size={20} aria-hidden="true" />
+                        <ProfessionIcon index={i} />
                       </span>
                       <span>
                         <b>{n}</b>
@@ -375,31 +386,20 @@ export function Onboarding({ step }: { step: number }) {
               </section>
               <p className="uk-zone">
                 <Globe size={16} aria-hidden="true" />
-                {zoneOpen ? (
+                <span>
+                  Часовой пояс:{" "}
                   <select
-                    className="mc-input uk-zone-select"
-                    autoFocus
+                    className="uk-zone-select"
+                    aria-label="Часовой пояс"
                     value={profile.zone}
-                    onChange={(e) => {
-                      setProfile({ zone: e.target.value });
-                      setZoneOpen(false);
-                    }}
-                    onBlur={() => setZoneOpen(false)}
+                    onChange={(e) => setProfile({ zone: e.target.value })}
                   >
                     {["Москва, UTC+3", "Екатеринбург, UTC+5", "Новосибирск, UTC+7"].map((z) => (
                       <option key={z}>{z}</option>
                     ))}
-                  </select>
-                ) : (
-                  <>
-                    <span>
-                      Часовой пояс: <b>{profile.zone}</b> · определили по браузеру
-                    </span>
-                    <button className="uk-link" onClick={() => setZoneOpen(true)}>
-                      Изменить
-                    </button>
-                  </>
-                )}
+                  </select>{" "}
+                  · определили по браузеру
+                </span>
               </p>
             </>
           )}

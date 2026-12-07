@@ -1064,9 +1064,21 @@
   font-weight: 600;
   letter-spacing: 0;
 }
-.uk-zone-select.mc-input {
-  width: auto;
-  height: 36px;
+.uk-zone-select {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  border: 0;
+  padding: 2px 18px 2px 0;
+  border-radius: 6px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2320' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 2px center / 12px no-repeat;
+  appearance: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.uk-zone-select:hover {
+  background-color: var(--surface-sunken);
 }
 .uk-digest {
   display: grid;
@@ -1344,8 +1356,15 @@
     height: 40px;
   }
   .uk-zone {
-    flex-wrap: wrap;
-    font-size: 13px;
+    align-items: flex-start;
+    font-size: 14px;
+    line-height: 24px;
+  }
+  .uk-zone > svg {
+    margin-top: 4px;
+  }
+  .uk-zone-select {
+    font-size: 16px;
   }
   .uk-digest {
     grid-template-columns: 1fr;
@@ -1391,6 +1410,51 @@
   }
   .uk-next {
     min-width: 132px;
+  }
+}
+
+/* ---------- Splash on phones (M_Splash) ---------- */
+@media (max-width: 600px) {
+  .uk-splash-grid {
+    background-size: 32px 32px;
+  }
+  .uk-splash-hints span {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(37, 40, 44, .10);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .uk-splash-hints span:nth-child(1) { left: 6%; top: 17%; right: auto; bottom: auto; }
+  .uk-splash-hints span:nth-child(2) { right: 6%; top: 27%; left: auto; bottom: auto; }
+  .uk-splash-hints span:nth-child(3) { left: 7%; bottom: 25%; right: auto; top: auto; }
+  .uk-splash-hints span:nth-child(4) { right: 6%; bottom: 15%; left: auto; top: auto; }
+  .uk-splash-center {
+    gap: 16px;
+  }
+  .uk-splash-mark {
+    width: 92px;
+    height: 92px;
+    border-radius: 25px;
+    gap: 6px;
+    padding-right: 22px;
+  }
+  .uk-splash-mark i { height: 9px; border-radius: 4px; }
+  .uk-splash-mark i:nth-child(1) { width: 28px; }
+  .uk-splash-mark i:nth-child(2) { width: 40px; }
+  .uk-splash-mark i:nth-child(3) { width: 52px; }
+  .uk-splash-name {
+    font-size: 34px;
+    line-height: 40px;
+    font-weight: 800;
+    letter-spacing: -.03em;
+  }
+  .uk-splash-status {
+    font-size: 14px;
+  }
+  .uk-splash-foot {
+    font-size: 12px;
   }
 }
 
