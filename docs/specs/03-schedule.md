@@ -129,7 +129,7 @@ In the menu "..." always: Edit (service, duration, price, "Where"), Delete - onl
 
 ### Rescheduling
 
-The dialog shows a new date, time, and duration, prefilled with the current values, and checks for overlaps. For a series, offer “This lesson only” or “This and following lessons”. Rescheduling clears confirmation because it applied to the old time. Log “Rescheduled from … to …” in the client’s timeline. The message templates scenario will add “Notify about rescheduling”.
+The panel (D1.2) shows a new date, time, and duration in the order of D3.1, prefilled with the current values, and checks for overlaps. For a series, offer “This lesson only” or “This and following lessons”. Rescheduling clears confirmation because it applied to the old time. Log “Rescheduled from … to …” in the client’s timeline. The message templates scenario will add “Notify about rescheduling”.
 
 ### Cancellation
 
@@ -226,7 +226,7 @@ Cover at least these cases in unit tests: Tue/Thu at 18:00 for eight weeks (16 s
 | --- | --- |
 | `/calendar?view=week&date=2026-12-07` | Calendar; `view` = `week` \| `day` |
 | `/calendar?…&lesson=<id>` | Open lesson details (you can give a link) |
-| modal | Creating a Class · Moving · Cancel · Editing · Modify Schedule · Skip a Period · Finish a Series |
+| panel (D1.2) | Creating a Class · Moving · Cancel · Editing · Modify Schedule · Skip a Period · Finish a Series — over the current screen, never navigating (D1.1) |
 
 ### Acceptance criteria
 
