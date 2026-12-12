@@ -1,3 +1,4 @@
+import type { TemplateKey } from "./message-templates";
 import type { HistoryEntry } from "./client-demo";
 
 export const TODAY = "2026-12-17";
@@ -47,12 +48,15 @@ export type ClientContactDetails = ClientContact & {
     receivesReminders: boolean;
   };
 };
+export type TelegramTarget = "client" | "person";
 export type Client = {
   id: string;
   name: string;
   subject: string;
   contact?: string;
   contactDetails?: ClientContactDetails;
+  telegramInvites?: Partial<Record<TelegramTarget, { token: string; expires: number }>>;
+  telegramConnections?: Partial<Record<TelegramTarget, boolean>>;
   createdOn?: string;
   price: number;
   about: string;
@@ -63,6 +67,9 @@ export type Client = {
 };
 export type Outcome = "Прошло" | "Не пришёл" | "Отменено";
 export type Lesson = {
+  seriesId?: string;
+  detached?: boolean;
+  breakId?: string;
   id: string;
   clientId: string;
   subject?: string;
@@ -89,7 +96,9 @@ export type Payment = {
   lessonId?: string;
 };
 export type Pack = {
+  subject?: string;
   id: string;
+  name?: string;
   clientId: string;
   count: number;
   left: number;
@@ -106,14 +115,27 @@ export type Records = {
   seeded: boolean;
   demoInvitePrepared?: boolean;
   lastPaymentMethod?: string;
+  demoBetaConfirmationEmail?: string;
+  demoBetaRequests?: {
+    email: string;
+    profession: string;
+    volume: string;
+    telegram: string;
+    submittedAt: number;
+    status: "new" | "invited" | "rejected";
+  }[];
 };
+export type PackageOffer = { id: string; name: string; count: number; price: number; days: number };
 export type Service = {
+  location?: string;
   name: string;
   minutes: number;
   price: string;
   group: boolean;
   capacity: number;
   edited?: boolean;
+  archived?: boolean;
+  offers?: PackageOffer[];
 };
 export type Profile = {
   email: string;
@@ -128,6 +150,10 @@ export type Profile = {
   hours: { active: boolean; from: string; to: string }[];
   zone: string;
   channel: string;
+  digestTime?: string;
+  demoTelegramConnected?: boolean;
+  quietHours?: boolean;
+  templates?: Partial<Record<TemplateKey, string>>;
   sentAt: number;
   renewed: boolean;
   acceptedInvite?: boolean;
@@ -212,6 +238,11 @@ export const emptyRecords: Records = {
 };
 export const finalLesson = (l: Lesson) =>
   ["Прошло", "Не пришёл", "Отменено"].includes(l.status);
+export function withDemoLessonStatus(lesson: Lesson, time = DEMO_TIME): Lesson {
+  return !finalLesson(lesson) && lesson.status !== "Не отмечен" && demoLessonEnded(lesson, time)
+    ? { ...lesson, status: "Не отмечен" }
+    : lesson;
+}
 export function balance(data: Records, id: string) {
   return (
     data.payments
@@ -265,6 +296,11 @@ export function seed(data: Records): Records {
     ),
   );
   clients[0].tags = ["7 класс", "ОГЭ"];
+  clients[1].tags = ["9 класс", "ОГЭ"];
+  clients[1].contactDetails = { telegram: "ilya_petrov" };
+  clients[2].tags = ["Английский"];
+  clients[3].contactDetails = { phone: "+79115550127" };
+  clients[5].tags = ["7 класс"];
   clients[0].about =
     "Цель — ОГЭ на 5. Визуал, лучше заходят карточки и схемы. Не любит, когда торопят.";
   clients[0].notes = [
@@ -386,6 +422,15 @@ export type Mark = {
   billable?: boolean;
   reason?: string;
 };
+export function eligiblePackage(data: Records, lesson: Lesson, packs = data.packages) {
+  const subject = data.clients.find((client) => client.id === lesson.clientId)?.subject;
+  return packs.filter((pack) =>
+    pack.clientId === lesson.clientId && pack.left > 0 &&
+    (pack.subject ?? subject) === (lesson.subject ?? subject) &&
+    pack.start <= lesson.date && pack.end >= lesson.date,
+  ).sort((a, b) => a.end.localeCompare(b.end) || a.sold.localeCompare(b.sold))[0];
+}
+
 export function settle(data: Records, marks: Mark[]): Records {
   const packages = data.packages.map((p) => ({ ...p })),
     payments = [...data.payments];
@@ -397,20 +442,7 @@ export function settle(data: Records, marks: Mark[]): Records {
     const mark = marks.find((m) => m.id === l.id);
     if (!mark || finalLesson(l)) continue;
     const billed = mark.billable ?? mark.outcome !== "Отменено";
-    const pack = billed
-      ? packages
-          .filter(
-            (p) =>
-              p.clientId === l.clientId &&
-              p.left > 0 &&
-              p.start <= l.date &&
-              p.end >= l.date,
-          )
-          .sort(
-            (a, b) =>
-              a.end.localeCompare(b.end) || a.sold.localeCompare(b.sold),
-          )[0]
-      : undefined;
+    const pack = billed ? eligiblePackage(data, l, packages) : undefined;
     if (pack) pack.left--;
     const charge = billed && !pack ? l.price : 0;
     if (
@@ -546,7 +578,7 @@ export function clientHistory(data: Records, client: Client): HistoryEntry[] {
         id: p.id,
         date: p.sold,
         kind: "package" as const,
-        title: "Продан пакет «" + p.count + " занятий»",
+        title: "Продан пакет «" + (p.name ?? p.count + " занятий") + "»",
         body: "до " + dateLabel(p.end),
         amount: "−" + money(p.price),
       })),

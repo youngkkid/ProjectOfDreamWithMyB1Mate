@@ -75,15 +75,12 @@ export function Workspace({
         </div>
         <div className="practice-menu">
           <small>Моя практика</small>
-          <span className="menu-item unavailable">
-            <SlidersHorizontal size={16} />
-            Услуги и цены
-          </span>
-          <span className="menu-item unavailable">
-            <Send size={16} />
-            Сообщения клиентам
-          </span>
-          <small>Серые разделы вне прототипа</small>
+          <Link className={"menu-item " + (path === "/services" ? "menu-current" : "")} aria-current={path === "/services" ? "page" : undefined} href="/services">
+            <SlidersHorizontal size={16} /> Услуги и цены
+          </Link>
+          <Link className={"menu-item " + (path === "/messages" ? "menu-current" : "")} aria-current={path === "/messages" ? "page" : undefined} href="/messages">
+            <Send size={16} /> Сообщения клиентам
+          </Link>
         </div>
         <div className="account-menu">
           <span className="menu-item unavailable">

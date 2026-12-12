@@ -11,6 +11,11 @@ import { Dashboard, Calendar } from "./schedule";
 import { ClientCard } from "./client-card";
 import { PaymentsPage } from "./payments-page";
 import { ProfilePage } from "./profile-page";
+import { SettingsPage } from "./settings-page";
+import { ServicesPage } from "./services-page";
+import { MessagesPage } from "./messages-page";
+import { TelegramDemo } from "./telegram-preview";
+import { OperatorPreview } from "./operator-preview";
 import { SplashScreen } from "./ui";
 
 export function PrototypeRoute({ path }: { path: string }) {
@@ -37,6 +42,9 @@ export function PrototypeRoute({ path }: { path: string }) {
     setProfile({ signed: false, sentAt: 0 });
     router.replace("/login");
   }
+  if (path.startsWith("/demo/admin/")) {
+    return <main className="mc-p0-operator"><OperatorPreview requests={path.endsWith("/requests")} /></main>;
+  }
   const client = records.clients.find((c) => "/clients/" + c.id === path);
   return (
     <Workspace path={path} signOut={signOut}>
@@ -46,6 +54,14 @@ export function PrototypeRoute({ path }: { path: string }) {
         <Calendar />
       ) : path.startsWith("/payments/") ? (
         <PaymentsPage path={path} />
+      ) : path === "/services" ? (
+        <ServicesPage />
+      ) : path === "/messages" ? (
+        <MessagesPage />
+      ) : path.startsWith("/settings/") ? (
+        <SettingsPage key={path} notifications={path.endsWith("/notifications")} />
+      ) : path === "/demo/telegram" ? (
+        <TelegramDemo />
       ) : path === "/profile" ? (
         <ProfilePage profile={profile} signOut={signOut} />
       ) : client ? (

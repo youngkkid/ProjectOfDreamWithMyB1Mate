@@ -13,13 +13,17 @@ import {
   TODAY,
   DEMO_TIME,
   demoLessonEnded,
+  withDemoLessonStatus,
   dailySettlement,
+  eligiblePackage,
   type Lesson,
   type Mark,
   type Outcome,
 } from "./model";
 import { Panel, Choice } from "./ui";
 import { PaymentPanel } from "./payment-panel";
+import { SeriesActions } from "./series-actions";
+import { ManualMessage } from "./manual-message";
 import { DemoLessonEditor } from "./demo-lesson-editor";
 
 const outcomes: Outcome[] = ["Прошло", "Не пришёл", "Отменено"];
@@ -287,6 +291,7 @@ export function LessonPanel({
   );
   const [deleting, setDeleting] = useState(false);
   const canChange = !finalLesson(l);
+  const canDelete = !l.seriesId && !demoLessonEnded(l, now) && canChange && l.status !== "Не отмечен";
   const subject = l.subject ?? client.subject;
   const location = l.location || "Онлайн";
   function confirm(status: Lesson["status"]) {
@@ -298,6 +303,7 @@ export function LessonPanel({
     }));
   }
   function remove() {
+    if (!canDelete) return;
     change((previous) => ({
       ...previous,
       lessons: previous.lessons.filter(
@@ -306,16 +312,21 @@ export function LessonPanel({
     }));
     close();
   }
-  const pack = records.packages.find(
-    (p) =>
-      p.clientId === client.id &&
-      p.left &&
-      p.start <= l.date &&
-      p.end >= l.date,
-  );
+  const pack = eligiblePackage(records, l);
+  const [remindNext, setRemindNext] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+  const [following, setFollowing] = useState(false);
+  const [notice, setNotice] = useState<"move" | "cancel">();
+  const [writing, setWriting] = useState(false);
   const started = l.date < TODAY || (l.date === TODAY && l.time <= now);
   function mark(outcome: Outcome, billable: boolean, reason?: string) {
-    change((d) => settle(d, [{ id: l.id, outcome, billable, reason }]));
+    change((data) => {
+      const updated = settle(data, [{ id: l.id, outcome, billable, reason }]);
+      if (outcome !== "Отменено" || !following || !l.seriesId) return updated;
+      return { ...updated, lessons: updated.lessons.filter((item) =>
+        item.seriesId !== l.seriesId || item.detached || item.date <= l.date || finalLesson(item)) };
+    });
+    if (outcome === "Отменено") setNotice("cancel");
     setCancel(false);
   }
   function saveNote() {
@@ -328,6 +339,7 @@ export function LessonPanel({
         c.id === client.id
           ? {
               ...c,
+              reminders: remindNext ? [...c.reminders, { id, body }] : c.reminders,
               notes: [
                 {
                   id,
@@ -345,6 +357,7 @@ export function LessonPanel({
       ),
     }));
     setNote("");
+    setRemindNext(false);
   }
   return (
     <>
@@ -385,7 +398,7 @@ export function LessonPanel({
                   <button onClick={() => setCancel(true)}>
                     Отменить занятие
                   </button>
-                  {l.status !== "Не отмечен" && (
+                  {canDelete && (
                     <button onClick={() => setDeleting(true)}>
                       Удалить занятие
                     </button>
@@ -420,6 +433,8 @@ export function LessonPanel({
           </Link>
           {cancel ? (
             <>
+              {l.seriesId && !l.detached && <Choice label="Что отменить" options={["Только это занятие", "Это и следующие"]}
+                value={following ? "Это и следующие" : "Только это занятие"} onChange={(value) => setFollowing(value === "Это и следующие")} />}
               <small>Шаг 2 из 2</small>
               <h3>Кто отменил?</h3>
               <Choice
@@ -431,6 +446,10 @@ export function LessonPanel({
                   setBill(false);
                 }}
               />
+              {who === "Я" && <button className="text-button" onClick={() => {
+                setCancel(false);
+                setEditor("reschedule");
+              }}>Назначить новое время</button>}
               {who === "Клиент" && (
                 <>
                   <h3>Когда предупредил?</h3>
@@ -453,6 +472,7 @@ export function LessonPanel({
                       Списать как проведённое
                     </label>
                   )}
+                  {when === "Поздно" && <p>Баланс после отмены · {money(balance(records, client.id) - (bill && !pack ? l.price : 0))}</p>}
                   <small>
                     {bill
                       ? pack
@@ -473,6 +493,24 @@ export function LessonPanel({
             </>
           ) : (
             <>
+              {l.seriesId && !l.detached && <SeriesActions lesson={l} onEnd={close} />}
+              {notice && <div className="editor-section" role="status">
+                <strong>{notice === "move" ? "Занятие перенесено" : "Занятие отменено"}</strong>
+                <button className="text-button" onClick={() => setWriting(true)}>Скопировать сообщение</button>
+              </div>}
+              {((l.status === "Отменено" && l.date >= TODAY && !l.breakId) ||
+                l.status === "Прошло" || l.status === "Не пришёл") && (
+                <button className="mc-btn mc-btn-secondary" onClick={() => {
+                  change((data) => ({
+                    ...data,
+                    packages: data.packages.map((item) => item.id === l.packageId ? { ...item, left: item.left + 1 } : item),
+                    lessons: data.lessons.map((item) => item.id === l.id ? withDemoLessonStatus({
+                      ...item, status: "Запланирован", reason: undefined, packageId: undefined, charge: 0,
+                    }, now) : item),
+                  }));
+                  setNotice(undefined);
+                }}>{l.status === "Отменено" ? "Восстановить занятие" : "Снять отметку"}</button>
+              )}
               {client.reminders.map((r) => (
                 <div className="reminder" key={r.id}>
                   <Flag size={16} />
@@ -490,6 +528,7 @@ export function LessonPanel({
                           c.id === client.id
                             ? {
                                 ...c,
+                                notes: c.notes.map((item) => item.id === r.id ? { ...item, status: "Выполнено" } : item),
                                 reminders: c.reminders.filter(
                                   (v) => v.id !== r.id,
                                 ),
@@ -569,6 +608,7 @@ export function LessonPanel({
                   [
                     "Где",
                     /^https?:\/\//i.test(location) ? (
+                      <div className="mc-wrap">
                       <a
                         className="text-button"
                         href={location}
@@ -577,6 +617,18 @@ export function LessonPanel({
                       >
                         Ссылка на занятие
                       </a>
+                      <button className="text-button" onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(location);
+                          setCopyStatus("Ссылка скопирована");
+                        } catch {
+                          setCopyStatus(location);
+                        }
+                      }}>Скопировать ссылку</button>
+                      {copyStatus && <small role="status">{copyStatus}</small>}
+                      </div>
+                    ) : location !== "Онлайн" ? (
+                      <a className="text-button" href={"https://yandex.ru/maps/?text=" + encodeURIComponent(location)} target="_blank" rel="noreferrer">{location} · На карте</a>
                     ) : (
                       location
                     ),
@@ -601,6 +653,10 @@ export function LessonPanel({
                   onChange={(e) => setNote(e.target.value)}
                 />
               </label>
+              {note.trim() && <label className="check">
+                <input type="checkbox" checked={remindNext} onChange={(event) => setRemindNext(event.target.checked)} />
+                Напомнить перед следующим занятием
+              </label>}
               {note.trim() && (
                 <button className="secondary" onClick={saveNote}>
                   Сохранить заметку
@@ -648,6 +704,7 @@ export function LessonPanel({
           )}
         </footer>
       </Panel>
+      {writing && <ManualMessage client={client} lesson={l} initial={notice} close={() => setWriting(false)} />}
       {editor && canChange && (
         <DemoLessonEditor
           date={l.date}
@@ -655,13 +712,16 @@ export function LessonPanel({
           editingDetails={editor === "edit"}
           close={() => setEditor(null)}
           saved={(date) => {
-            if (editor === "reschedule") moved(date);
+            if (editor === "reschedule") {
+              moved(date);
+              setNotice("move");
+            }
             setEditor(null);
           }}
         />
       )}
       {deleting && canChange && (
-        <Panel title="Удалить занятие?" close={() => setDeleting(false)}>
+        <Panel nonModal title="Удалить занятие?" close={() => setDeleting(false)}>
           <div className="drawer-body">
             <p>
               {client.name} · {dateLabel(l.date)}, {l.time}
