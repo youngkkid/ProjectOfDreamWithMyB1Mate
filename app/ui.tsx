@@ -125,6 +125,7 @@ export function Panel({
         !event.defaultPrevented &&
         dialog.open &&
         !document.querySelector("dialog:modal") &&
+        Array.from(document.querySelectorAll("dialog[open]")).at(-1) === dialog &&
         nonModal &&
         !centered &&
         !phone.matches

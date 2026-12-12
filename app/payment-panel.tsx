@@ -11,6 +11,7 @@ import {
   type Client,
   type Payment,
 } from "./model";
+import { clientContacts } from "./demo-client-contact";
 import { paymentMethods } from "./payments-data";
 import { useDemo } from "./store";
 export type FinanceTab = "Внести оплату" | "Продать пакет";
@@ -37,9 +38,19 @@ export function PaymentPanel({
     save: (payment: Payment) => void;
   };
 }) {
-  const { records, change } = useDemo(),
+  const { records, profile, change } = useDemo(),
     current = balance(records, client.id),
     debt = Math.max(0, -current);
+  const configuredOffers = profile.services.find((service) => !service.archived && service.name === client.subject)?.offers;
+  const offers = configuredOffers?.length ? configuredOffers : [4, 8, 12].map((count) => ({
+    id: String(count),
+    name: count + (count === 4 ? " занятия" : " занятий"),
+    count,
+    price: Math.round(client.price * (count === 4 ? 1 : count === 8 ? 14 / 15 : 0.9)) * count,
+    days: count === 4 ? 30 : count === 8 ? 45 : 60,
+  }));
+  const person = clientContacts(client).person;
+  const payerName = person?.pays ? person.name + " · " + person.relation.toLowerCase() : undefined;
   const previous = ledger?.previous;
   const [refund, setRefund] = useState((previous?.amount ?? 0) < 0);
   const [confirmation, setConfirmation] = useState<Payment | null>(null);
@@ -51,7 +62,7 @@ export function PaymentPanel({
           (previous ? Math.abs(previous.amount) : debt || (ledger ? "" : client.price)),
       ),
     ),
-    [count, setCount] = useState(8),
+    [offerId, setOfferId] = useState(offers.find((offer) => offer.count === 8)?.id ?? offers[0].id),
     [when, setWhen] = useState("Сегодня"),
     [collect, setCollect] = useState("Сразу"),
     [cover, setCover] = useState(false),
@@ -66,22 +77,17 @@ export function PaymentPanel({
     [payer, setPayer] = useState(
       lessonPayment?.draft?.payer ??
         previous?.payer ??
-        (client.id === "demo-0" ? "Ольга · мама" : "Клиент"),
+        payerName ?? "Клиент",
     ),
     [date, setDate] = useState(lessonPayment?.draft?.date ?? previous?.date ?? TODAY),
     [comment, setComment] = useState(lessonPayment?.draft?.comment ?? previous?.comment ?? ""),
     [receipt, setReceipt] = useState(lessonPayment?.draft?.receipt ?? previous?.receipt ?? false);
   const formId = useId();
   const submitted = useRef(false);
-  const sale = tab === "Продать пакет",
-    days = count === 4 ? 30 : count === 8 ? 45 : 60;
-  function total(n: number) {
-    return (
-      Math.round(client.price * (n === 4 ? 1 : n === 8 ? 14 / 15 : 0.9)) * n
-    );
-  }
-  const price = total(count),
-    collected = sale
+  const sale = tab === "Продать пакет";
+  const offer = offers.find((entry) => entry.id === offerId) ?? offers[0];
+  const { count, price, days } = offer;
+  const collected = sale
       ? collect === "Сразу"
         ? price + (cover ? debt : 0)
         : 0
@@ -125,6 +131,7 @@ export function PaymentPanel({
       id: newRecordId(),
       clientId: client.id,
       count,
+      name: offer.name,
       left: count,
       price,
       sold: TODAY,
@@ -178,20 +185,15 @@ export function PaymentPanel({
           <>
             <h3>Пакет · {client.subject}</h3>
             <div className="pack-choices">
-              {[4, 8, 12].map((n) => (
+              {offers.map((entry) => (
                 <button
-                  key={n}
-                  aria-pressed={count === n}
-                  onClick={() => setCount(n)}
+                  key={entry.id}
+                  aria-pressed={offer.id === entry.id}
+                  onClick={() => setOfferId(entry.id)}
                 >
-                  <b>
-                    {n} {n === 4 ? "занятия" : "занятий"}
-                  </b>
-                  <strong>{money(total(n))}</strong>
-                  <small>
-                    {money(total(n) / n)} за занятие ·{" "}
-                    {n === 4 ? 30 : n === 8 ? 45 : 60} дней
-                  </small>
+                  <b>{entry.name}</b>
+                  <strong>{money(entry.price)}</strong>
+                  <small>{entry.count} занятий · {entry.days} дней</small>
                 </button>
               ))}
             </div>
@@ -276,9 +278,7 @@ export function PaymentPanel({
               Кто платит
               <select value={payer} onChange={(e) => setPayer(e.target.value)}>
                 {[
-                  ...(client.id === "demo-0" ? ["Ольга · мама"] : []),
-                  "Клиент",
-                  "Другое лицо",
+                  ...new Set([...(payerName ? [payerName] : []), "Клиент", "Другое лицо", payer]),
                 ].map((p) => (
                   <option key={p}>{p}</option>
                 ))}
@@ -352,7 +352,7 @@ export function PaymentPanel({
     <>
       {paymentPanel}
       {confirmation && (
-        <Panel centered title="Подтвердить возврат" close={() => setConfirmation(null)}>
+        <Panel nonModal title="Подтвердить возврат" close={() => setConfirmation(null)}>
           <div className="drawer-body">
             <p>Вернуть {money(Math.abs(confirmation.amount))} клиенту {client.name}?</p>
             {current - (previous?.amount ?? 0) + confirmation.amount < 0 && (

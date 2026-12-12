@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Check, Plus } from "lucide-react";
-import { dateLabel, money, TODAY, type Client, type Payment } from "./model";
+import { dateLabel, demoLessonEnded, finalLesson, money, TODAY, type Client, type Payment } from "./model";
+import { PaymentSummary, receiptList, unreceipted } from "./payment-summary";
 import { PaymentPanel } from "./payment-panel";
 import { getDebtors, getMonthlyTotals, paymentMethods, paymentMonth } from "./payments-data";
 import { useDemo } from "./store";
@@ -65,6 +66,7 @@ export function PaymentsPage({ path }: { path: string }) {
   const debtors = getDebtors(records);
   const totalDebt = debtors.reduce((total, entry) => total - entry.balance, 0);
   const totals = getMonthlyTotals(records, month);
+  const receipts = unreceipted(records, month);
   const visiblePayments = totals.payments
     .filter((entry) => (!methodLabel || entry.method === methodLabel) && (!noReceipt || !entry.receipt))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -271,21 +273,28 @@ export function PaymentsPage({ path }: { path: string }) {
 
       {tab === "debtors" && (
         <>
-          <article className="payment-metric payment-metric-primary">
-            <h2>Всего должны</h2>
-            <strong>{money(totalDebt)}</strong>
-            <p>Должников: {debtors.length}</p>
-          </article>
+          <div className="mc-payment-debt-grid">
+            <article className="payment-metric payment-metric-primary">
+              <h2>Всего должны</h2>
+              <strong>{money(totalDebt)}</strong>
+              <p>Должников: {debtors.length}</p>
+            </article>
+            <article className="payment-metric payment-surface">
+              <h2>Без чека</h2>
+              <strong>{receipts.count} оплат</strong>
+              <Link className="text-button" href={receiptList(month)}>{money(receipts.amount)} · Показать</Link>
+            </article>
+          </div>
           {debtors.length ? (
             <ul className="payment-surface payment-list" aria-label="Список должников">
               {debtors.map(({ client, balance }) => {
                 const last = records.lessons
-                  .filter((lesson) => lesson.clientId === client.id && lesson.date <= TODAY && lesson.status !== "Отменено")
+                  .filter((lesson) => lesson.clientId === client.id && lesson.status !== "Отменено" && lesson.date <= TODAY && (demoLessonEnded(lesson) || finalLesson(lesson)))
                   .sort((a, b) => b.date.localeCompare(a.date))[0];
                 return (
                   <li className="payment-debtor" key={client.id}>
                     <Link href={"/clients/" + client.id}>
-                      <ClientName client={client} note={last ? "Занятие · " + shortDate(last.date) : undefined} />
+                      <ClientName client={client} note={last ? "Последний урок — " + dateLabel(last.date, { weekday: "short", day: "numeric", month: "short" }) : undefined} />
                     </Link>
                     <strong className="negative">{"−" + money(-balance)}</strong>
                     <button className="mc-btn mc-btn-secondary" aria-label={"Внести оплату: " + client.name} onClick={(event) => editPayment(event, client)}>
@@ -302,25 +311,7 @@ export function PaymentsPage({ path }: { path: string }) {
       {tab === "summary" && (
         <>
           <div className="payment-filters">{monthField()}</div>
-          <div className="payment-metrics">
-            <article className="payment-metric payment-metric-primary">
-              <h2>Получено</h2><strong>{money(totals.received)}</strong>
-            </article>
-            <article className="payment-metric payment-surface">
-              <h2>Начислено</h2><strong>{money(totals.accrued)}</strong>
-            </article>
-            <article className="payment-metric payment-surface">
-              <h2>Долг сегодня</h2><strong>{money(totalDebt)}</strong>
-            </article>
-          </div>
-          <section className="payment-surface payment-methods">
-            <h2>Способы оплаты</h2>
-            <dl>
-              {Object.values(paymentMethods).map((label) => (
-                <div key={label}><dt>{label}</dt><dd>{money(totals.methods.get(label) ?? 0)}</dd></div>
-              ))}
-            </dl>
-          </section>
+          <PaymentSummary records={records} month={month} />
         </>
       )}
       {!records.clients.length && <p className="caption">Чтобы внести оплату, сначала <Link className="text-button" href="/clients">добавьте ученика</Link>.</p>}

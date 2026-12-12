@@ -79,10 +79,14 @@ export function DemoClientEditor({
   client,
   initialName = "",
   close,
+  onSaved,
+  nested = false,
 }: {
   client?: Client;
   initialName?: string;
   close: () => void;
+  onSaved?: (client: Client) => void;
+  nested?: boolean;
 }) {
   const { records, profile, change } = useDemo();
   const router = useRouter();
@@ -175,6 +179,10 @@ export function DemoClientEditor({
       pays: draft.pays,
       receivesReminders: draft.receivesReminders,
     } : undefined;
+    const originalContact = client ? clientContacts(client) : undefined;
+    const changedClient = originalContact?.telegram !== direct.telegram || originalContact?.phone !== direct.phone;
+    const changedPerson = originalContact?.person?.telegram !== person?.telegram ||
+      originalContact?.person?.phone !== person?.phone || Boolean(originalContact?.person) !== Boolean(person);
     const saved = {
       ...(client ?? { ...createClient(name), createdOn: TODAY }),
       name,
@@ -184,6 +192,14 @@ export function DemoClientEditor({
         ? client?.contact
         : undefined,
       contactDetails: { ...direct, person },
+      telegramInvites: client ? {
+        client: changedClient ? undefined : client.telegramInvites?.client,
+        person: changedPerson ? undefined : client.telegramInvites?.person,
+      } : undefined,
+      telegramConnections: client ? {
+        client: changedClient ? false : client.telegramConnections?.client,
+        person: changedPerson ? false : client.telegramConnections?.person,
+      } : undefined,
     };
     change((current) => ({
       ...current,
@@ -206,7 +222,8 @@ export function DemoClientEditor({
         submitted.current = false;
       });
     } else {
-      leave(client ? undefined : "/clients/" + saved.id);
+      onSaved?.(saved);
+      leave();
     }
   }
 
@@ -254,7 +271,7 @@ export function DemoClientEditor({
 
   return (
     <>
-      <Panel title={title} initialFocus={nameInput} close={() => requestLeave()}>
+      <Panel nonModal title={title} initialFocus={nameInput} close={() => requestLeave()}>
         <form className="drawer-layout" onSubmit={save} noValidate>
           <div className="drawer-body editor-form">
             {added && (
@@ -288,7 +305,7 @@ export function DemoClientEditor({
                   <strong>Связь через другого человека</strong>
                   <small>Родитель или тот, кто платит</small>
                 </span>
-                <input type="checkbox" role="switch" checked={draft.throughPerson} onChange={(e) => update("throughPerson", e.target.checked)} />
+                <input type="checkbox" className="mc-switch" role="switch" checked={draft.throughPerson} onChange={(e) => update("throughPerson", e.target.checked)} />
               </label>
               {draft.throughPerson && (
                 <>
@@ -356,12 +373,12 @@ export function DemoClientEditor({
           </div>
           <footer className="drawer-footer editor-footer">
             <button type="submit" value="save" className="mc-btn mc-btn-primary" disabled={blocked}>Сохранить</button>
-            {!client && <button type="submit" value="more" className="mc-btn mc-btn-secondary" disabled={blocked}>Ещё одного</button>}
+            {!client && !nested && <button type="submit" value="more" className="mc-btn mc-btn-secondary" disabled={blocked}>Ещё одного</button>}
           </footer>
         </form>
       </Panel>
       {discard && (
-        <Panel centered title="Закрыть без сохранения?" close={() => setDiscard(null)}>
+        <Panel nonModal title="Закрыть без сохранения?" close={() => setDiscard(null)}>
           <div className="drawer-body">Изменения в карточке будут потеряны.</div>
           <footer className="drawer-footer">
             <button className="mc-btn mc-btn-secondary" onClick={() => setDiscard(null)}>Продолжить редактирование</button>
