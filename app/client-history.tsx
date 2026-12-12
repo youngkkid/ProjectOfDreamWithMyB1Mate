@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Flag,
   StickyNote,
+  UserRound,
 } from "lucide-react";
 import type { HistoryEntry } from "./client-demo";
 import { clientHistory, newRecordId, type Client } from "./model";
@@ -21,6 +22,7 @@ const filters = [
 ] as const;
 
 const icons = {
+  client: UserRound,
   lesson: CalendarDays,
   payment: CreditCard,
   package: Box,

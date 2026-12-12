@@ -11,12 +11,12 @@ import { Dashboard, Calendar } from "./schedule";
 import { ClientCard } from "./client-card";
 import { PaymentsPage } from "./payments-page";
 import { ProfilePage } from "./profile-page";
-import { Brand } from "./ui";
+import { SplashScreen } from "./ui";
 
 export function PrototypeRoute({ path }: { path: string }) {
   const { ready, profile, records, setProfile } = useDemo(),
     router = useRouter();
-  const isAuth = /^\/(login|invite|auth)(\/|$)/.test(path),
+  const isAuth = /^\/(login|invite|auth|beta)(\/|$)/.test(path),
     step = steps.indexOf(path);
   const redirect =
     !isAuth && !profile.signed
@@ -29,10 +29,7 @@ export function PrototypeRoute({ path }: { path: string }) {
   }, [ready, redirect, router]);
   if (!ready || redirect)
     return (
-      <main className="splash">
-        <Brand />
-        <p>Загрузка…</p>
-      </main>
+      <SplashScreen status="Загрузка…" />
     );
   if (isAuth) return <Auth path={path} />;
   if (step >= 0) return <Onboarding step={step} />;

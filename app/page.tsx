@@ -1,42 +1,37 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Brand } from "./ui";
+import { SplashScreen } from "./ui";
 import { useDemo } from "./store";
 import { steps } from "./routes";
+
+// The splash stays long enough for two cycles of the mark animation (D5.1),
+// then fades out before the next screen.
+const MIN_SPLASH = 2000;
+const LEAVE = 240;
+
 export default function Splash() {
   const { ready, profile } = useDemo(),
-    router = useRouter();
+    router = useRouter(),
+    started = useRef(0),
+    [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    started.current = performance.now();
+  }, []);
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(
-      () =>
-        router.replace(
-          profile.signed
-            ? profile.complete
-              ? "/home"
-              : steps[profile.step]
-            : "/login",
-        ),
-      1200,
-    );
-    return () => clearTimeout(timer);
+    const target = profile.signed
+      ? profile.complete
+        ? "/home"
+        : steps[profile.step]
+      : "/login";
+    const wait = Math.max(0, MIN_SPLASH - (performance.now() - started.current));
+    const leave = setTimeout(() => setLeaving(true), wait);
+    const go = setTimeout(() => router.replace(target), wait + LEAVE);
+    return () => {
+      clearTimeout(leave);
+      clearTimeout(go);
+    };
   }, [ready, router, profile]);
-  return (
-    <main className="splash">
-      <div className="splash-hints" aria-hidden="true">
-        {[
-          "10:00 · Маша Ковалёва",
-          "+6 000 ₽ · оплата",
-          "Пакет: осталось 3 из 8",
-          "Илья подтвердил занятие",
-        ].map((v) => (
-          <span key={v}>{v}</span>
-        ))}
-      </div>
-      <Brand animated />
-      <p role="status">Собираем ваше расписание…</p>
-      <small>Закрытая бета</small>
-    </main>
-  );
+  return <SplashScreen leaving={leaving} />;
 }

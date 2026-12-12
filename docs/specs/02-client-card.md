@@ -18,7 +18,7 @@ It was agreed on November 30:
 
 ## Creating a client
 
-One modal, opens from three places: "+ Create → Client" in the header, the "Add Student" button on the empty main one, "+ Client" in the client list.
+One non-modal panel (bottom sheet on phones), opens over the current screen from three places (D1.1–D1.2): "+ Create → Client" in the header, the "Add Student" button on the empty main one, "+ Client" in the client list.
 
 | Field. | Required | How does it work? |
 | --- | --- | --- |
@@ -31,9 +31,9 @@ One modal, opens from three places: "+ Create → Client" in the header, the "Ad
 
 The buttons below:
 
-1. **Save** closes the dialog and opens the client record.
+1. **Save** closes the panel; the person stays on the current screen and sees the new client there (D1.1).
 2. **Save and add another**- the form is cleaned and remains open; on top of the short "Masha added · Open". For the first day, when they bring 15-30 students in a row.
-3. **Save and schedule** takes the specialist to the Schedule scenario with this client selected.
+3. **Save and schedule** opens the New lesson panel in place with this client selected (D1.1).
 
 Verification of doubles is carried out at the input, before saving:
 
@@ -182,14 +182,14 @@ Common functions to be used by the following scenarios:
 | --- | --- |
 | `/clients` | List; `q`, `status=active\|archived`, `no_contact=1`, `tag=` parameters are stored in the address |
 | `/clients/[id]` | Client record |
-| "New Client" modal | Opens on top of any page from + Create, with an empty main and from the list |
+| "New Client" panel | Non-modal panel over any page (bottom sheet on phones); never navigates (D1.1–D1.2) |
 | Editorial | The same form filled in with data |
 
 ### Acceptance criteria
 
 #### A. Creation and editing
 
-- **AC-2.1** The modal opens from three locations, focusing right in the name field. The words “student/client” in headers and buttons are by profession of the user.
+- **AC-2.1** The panel opens over the current screen from three locations without navigating (D1.1), focusing right in the name field. The words “student/client” in headers and buttons are by profession of the user.
 - **AC-2.2** The name is necessarily, cropped at the edges, 1-80 characters. All other fields are optional.
 - **AC-2.3** Telegram: `@masha_k`, `masha_k`, `t.me/masha_k`, `https://t.me/masha_k` → is saved by `masha_k`. Does not fit under `^[A-Za-z0-9_]{5,32}$` → error by field.
 - **AC-2.4** Phone: `8 900 123-45-67`, `+7 (900) 123-45-67`, `9001234567`, `79001234567` → `+79001234567`. The number with + and 8-15 digits is saved as is. Otherwise it's a mistake. Showed as `+7 900 123-45-67`.

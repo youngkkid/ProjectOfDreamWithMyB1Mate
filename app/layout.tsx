@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "./globals.css";
 import "./prototype.css";
+import "./screens.css";
 import { DemoProvider } from "./store";
 export const metadata: Metadata = {
   title: "Уклад · личный кабинет",

@@ -7,6 +7,8 @@ const known = [
   "/auth/verify",
   "/invite/demo",
   "/invite/expired",
+  "/beta",
+  "/beta/sent",
   "/home",
   "/calendar",
   "/clients",
@@ -23,7 +25,7 @@ export default async function Page({
 }) {
   const { screen } = await params;
   const path = "/" + screen.join("/");
-  if (path === "/payments") redirect("/payments/debtors");
+  if (path === "/payments") redirect("/payments/list");
   if (
     !known.includes(path) &&
     !(screen.length === 2 && screen[0] === "clients")

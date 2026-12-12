@@ -35,11 +35,25 @@ export function shift(date: string, days: number) {
 export function monday(date: string) {
   return shift(date, -((new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7));
 }
+export type ClientContact = {
+  phone?: string;
+  telegram?: string;
+};
+export type ClientContactDetails = ClientContact & {
+  person?: ClientContact & {
+    name: string;
+    relation: string;
+    pays: boolean;
+    receivesReminders: boolean;
+  };
+};
 export type Client = {
   id: string;
   name: string;
   subject: string;
   contact?: string;
+  contactDetails?: ClientContactDetails;
+  createdOn?: string;
   price: number;
   about: string;
   tags: string[];
@@ -478,6 +492,15 @@ export function dailySettlement(data: Records, date: string) {
 }
 export function clientHistory(data: Records, client: Client): HistoryEntry[] {
   const events = [
+    ...(client.createdOn
+      ? [{
+          id: "created-" + client.id,
+          date: client.createdOn,
+          kind: "client" as const,
+          title: "Карточка создана",
+          body: "",
+        }]
+      : []),
     ...data.lessons
       .filter((l) => l.clientId === client.id && finalLesson(l))
       .map((l) => ({

@@ -2,53 +2,61 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Mail, Clock3 } from "lucide-react";
+import { Mail, Clock3, Lock, Info, Send, ArrowLeft } from "lucide-react";
 import { useDemo } from "./store";
 import { Brand } from "./ui";
+import { t } from "./typography";
 import { steps } from "./routes";
 
+const professions = ["Репетитор", "Тренер", "Ментор", "Другое"];
+const volumes = ["до 10", "10–30", "больше 30"];
 function Preview() {
   return (
-    <aside className="auth-preview">
-      <Brand />
-      <div className="preview-intro">
-        <h2>
-          Ученики, расписание и оплаты — <em>в одном окне</em>
-        </h2>
-        <p>
-          Для репетиторов, тренеров и менторов, у которых клиенты приходят
-          каждую неделю.
-        </p>
-      </div>
-      <div className="preview-art" aria-hidden="true">
-        <div className="mini-money">
+    <aside className="uk-auth-hero">
+      <Brand tone="dark" />
+      <h2 className="uk-auth-slogan">
+        {t("Ученики, расписание и оплаты —")} <em>{t("в одном окне")}</em>
+      </h2>
+      <p className="uk-auth-intro">{t("Для репетиторов, тренеров и менторов, у которых клиенты приходят каждую неделю.")}</p>
+      <div className="uk-auth-art" aria-hidden="true">
+        <div className="uk-art-money">
           <small>Получено в декабре</small>
           <strong>48 000 ₽</strong>
           <span>+12% к ноябрю</span>
         </div>
-        <div className="mini-day">
-          <b>Сегодня</b>
-          <small>4 занятия</small>
+        <div className="uk-art-day">
+          <div className="uk-art-day-head">
+            <b>Сегодня</b>
+            <small>4 занятия</small>
+          </div>
           {[
-            ["10:00", "Маша Ковалёва", "Прошло"],
-            ["12:30", "Илья Петров", "Не отмечен"],
-            ["15:00", "Соня Орлова", "Подтвердила"],
-          ].map(([time, name, state]) => (
-            <div key={time}>
+            ["10:00", "Маша Ковалёва", "Прошло", "success"],
+            ["12:30", "Илья Петров", "Не отмечен", "warning"],
+            ["15:00", "Соня Орлова", "Подтвердила", "info"],
+          ].map(([time, name, state, tone]) => (
+            <div className="uk-art-row" key={time}>
               <time>{time}</time>
               <b>{name}</b>
-              <span>{state}</span>
+              <span className={"mc-badge mc-badge-" + tone}>{state}</span>
             </div>
           ))}
         </div>
-        <div className="mini-msg">
-          <b>Напоминание</b>
-          <small>09:00</small>
-          <p>Завтра в 15:00 — английский с Анной. Придёте?</p>
-          <span>Буду　　 Не смогу</span>
+        <div className="uk-art-msg">
+          <div className="uk-art-msg-head">
+            <span className="uk-tg-dot">
+              <Send size={11} />
+            </span>
+            <b>Напоминание</b>
+            <small>09:00</small>
+          </div>
+          Завтра в 15:00 — английский с Анной. Придёте?
+          <div className="uk-art-answers">
+            <span>Буду</span>
+            <span>Не смогу</span>
+          </div>
         </div>
       </div>
-      <small>Закрытая бета · вход по приглашениям</small>
+      <small className="uk-auth-beta">{t("Закрытая бета · вход по приглашениям")}</small>
     </aside>
   );
 }
@@ -57,11 +65,15 @@ export function Auth({ path }: { path: string }) {
     router = useRouter(),
     token = useSearchParams().get("demo");
   const [now, setNow] = useState(Date.now),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [profession, setProfession] = useState(""),
+    [volume, setVolume] = useState("");
   const sent = path === "/login/sent",
     invite = path === "/invite/demo",
     expired = path === "/invite/expired",
-    verify = path === "/auth/verify";
+    verify = path === "/auth/verify",
+    beta = path === "/beta",
+    betaSent = path === "/beta/sent";
   const wait = Math.max(
     0,
     Math.min(60, 60 - Math.floor((now - profile.sentAt) / 1000)),
@@ -85,199 +97,354 @@ export function Auth({ path }: { path: string }) {
     setProfile({ signed: true, sentAt: 0 });
     router.replace(profile.complete ? "/home" : steps[profile.step]);
   }
+  const timer =
+    wait > 0
+      ? " · " + Math.floor(wait / 60) + ":" + String(wait % 60).padStart(2, "0")
+      : "";
+  const centered = sent || expired || verify || betaSent;
   return (
-    <div className="auth-layout">
+    <div className="uk-auth">
       <Preview />
-      <main className="auth-main">
-        <div className="auth-top">
+      <main className="uk-auth-main">
+        <div className="uk-auth-top">
           {path === "/login" && (
             <span>
-              Есть приглашение?{" "}
-              <Link href="/invite/demo">Открыть приглашение</Link>
+              Нет приглашения? <Link href="/beta">Хочу в бету</Link>
             </span>
           )}
+          {beta && (
+            <Link className="uk-back" href="/login">
+              <ArrowLeft size={16} aria-hidden="true" /> Ко входу
+            </Link>
+          )}
         </div>
-        <div
-          className={
-            "auth-form" + (sent || expired || verify ? " auth-state" : "")
-          }
-          key={path}
-        >
-          {path === "/login" && (
-            <>
-              <h1>Вход</h1>
-              <p>Пришлём ссылку на почту — пароль не нужен.</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const email = String(
-                    new FormData(e.currentTarget).get("email"),
-                  ).trim();
-                  setProfile({ email, sentAt: Date.now() });
-                  router.push("/login/sent");
-                }}
-              >
-                <label>
-                  Почта
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    defaultValue={profile.email}
-                    placeholder="anna.smirnova@example.com"
-                    autoComplete="email"
-                  />
-                </label>
-                <button className="primary">Получить ссылку</button>
-              </form>
-            </>
-          )}
-          {sent && (
-            <>
-              <Mail className="state-icon" />
-              <h1>Проверьте почту</h1>
-              <p>
-                Отправили демоссылку на{" "}
-                <b>{profile.email || "указанную почту"}</b>.
-              </p>
-              <p className="auth-expiry">
-                <Clock3 size={16} aria-hidden="true" /> Ссылка действует 15
-                минут.
-              </p>
-              <button disabled={wait > 0} onClick={send}>
-                Отправить ещё раз
-                {wait > 0
-                  ? " · " +
-                    Math.floor(wait / 60) +
-                    ":" +
-                    String(wait % 60).padStart(2, "0")
-                  : ""}
-              </button>
-              <Link href="/login">Изменить почту</Link>
-              <Link
-                className="primary"
-                href={"/auth/verify?demo=" + profile.sentAt}
-              >
-                Открыть ссылку для входа · демо
-              </Link>
-              <small className="mc-hint" role="status">
-                {notice ||
-                  "Не нашли письмо? Проверьте папку «Спам». В деморежиме воспользуйтесь ссылкой выше."}
-              </small>
-            </>
-          )}
-          {verify && (
-            <>
-              <Mail className="state-icon" />
-              <h1>{stale ? "Ссылка устарела" : "Вход по ссылке"}</h1>
-              <p>{profile.email}</p>
-              {stale ? (
-                <Link href="/login">Получить новую ссылку</Link>
-              ) : (
-                <button className="primary" onClick={enter}>
-                  Войти
-                </button>
-              )}
-            </>
-          )}
-          {invite && !profile.acceptedInvite && (
-            <>
-              <h1>Привет, Анна!</h1>
-              <p>Вас пригласили в бету. Проверьте данные — и начнём.</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = new FormData(e.currentTarget);
-                  const first = String(f.get("first")).trim(),
-                    last = String(f.get("last")).trim();
-                  if (!first || !last) return;
-                  setProfile({
-                    signed: true,
-                    first,
-                    last,
-                    email: "anna.smirnova@example.com",
-                    acceptedInvite: true,
-                    sentAt: 0,
-                    step: 0,
-                  });
-                  router.push(steps[0]);
-                }}
-              >
-                <div className="pair">
-                  <label>
-                    Имя
-                    <input
-                      name="first"
-                      defaultValue={profile.first}
-                      required
-                      pattern={".*\\S.*"}
-                    />
-                  </label>
-                  <label>
-                    Фамилия
-                    <input
-                      name="last"
-                      defaultValue={profile.last}
-                      required
-                      pattern={".*\\S.*"}
-                    />
-                  </label>
+        <div className="uk-auth-body">
+          <div
+            className={"uk-auth-form uk-enter" + (centered ? " is-centered" : "")}
+            key={path}
+          >
+            {path === "/login" && (
+              <>
+                <div>
+                  <h1 className="uk-title">{t("Вход")}</h1>
+                  <p className="uk-lead">{t("Пришлём ссылку на почту — пароль не нужен.")}</p>
                 </div>
-                <label>
-                  Почта
-                  <input readOnly value="anna.smirnova@example.com" />
-                </label>
-                <small>
-                  На неё пришло приглашение — по ней же будете входить
-                </small>
-                <label className="check">
-                  <input type="checkbox" required />
-                  Принимаю условия и политику обработки данных в деморежиме
-                </label>
-                <button className="primary">Создать кабинет</button>
-              </form>
-              <Link href="/invite/expired">
-                Проверить устаревшее приглашение
-              </Link>
-            </>
-          )}
-          {invite && profile.acceptedInvite && (
-            <>
-              <h1>Вы уже зарегистрированы</h1>
-              <p>Приглашение уже использовано. Войдите по ссылке из письма.</p>
-              <Link className="primary" href="/login">
-                Войти
-              </Link>
-            </>
-          )}
-          {expired && (
-            <>
-              <Clock3 className="state-icon state-icon-muted" />
-              <h1>Приглашение устарело</h1>
-              <p>
-                Ссылка действовала 7 дней. Запросите новую — в деморежиме она
-                появится здесь.
-              </p>
-              {profile.renewed ? (
-                <>
-                  <p role="status">Новое приглашение готово в деморежиме.</p>
-                  <Link className="primary" href="/invite/demo">
+                <form
+                  className="uk-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const email = String(
+                      new FormData(e.currentTarget).get("email"),
+                    ).trim();
+                    setProfile({ email, sentAt: Date.now() });
+                    router.push("/login/sent");
+                  }}
+                >
+                  <label className="uk-field">
+                    <span>Почта</span>
+                    <input
+                      className="mc-input"
+                      type="email"
+                      name="email"
+                      required
+                      defaultValue={profile.email}
+                      placeholder="name@mail.ru"
+                      autoComplete="email"
+                    />
+                  </label>
+                  <button className="mc-btn mc-btn-primary uk-btn-lg">
+                    Получить ссылку
+                  </button>
+                </form>
+                <p className="uk-phone-only uk-note">
+                  Нет приглашения? <Link href="/beta">Хочу в бету</Link>
+                </p>
+                <p className="uk-demo-links">
+                  Демо: <Link href="/invite/demo">приглашение</Link> ·{" "}
+                  <Link href="/invite/expired">устаревшее приглашение</Link>
+                </p>
+              </>
+            )}
+            {sent && (
+              <>
+                <span className="uk-state-icon is-accent">
+                  <Mail size={28} aria-hidden="true" />
+                </span>
+                <div>
+                  <h1 className="uk-title">{t("Проверьте почту")}</h1>
+                  <p className="uk-lead">
+                    {"Отправили ссылку на\u00a0"}
+                    <b>{profile.email || "указанную почту"}</b>.
+                    <br />
+                    {t("Она действует 15 минут.")}
+                  </p>
+                </div>
+                <div className="uk-stack-8">
+                  <button
+                    className="mc-btn mc-btn-secondary uk-btn-lg"
+                    disabled={wait > 0}
+                    onClick={send}
+                  >
+                    Отправить ещё раз{timer}
+                  </button>
+                  <Link className="mc-btn mc-btn-ghost" href="/login">
+                    Изменить почту
+                  </Link>
+                </div>
+                <p className="uk-callout" role="status">
+                  <Info size={16} aria-hidden="true" />
+                  {notice || t("Не пришло за пару минут? Загляните в «Спам».")}
+                </p>
+                <Link
+                  className="uk-demo-links"
+                  href={"/auth/verify?demo=" + profile.sentAt}
+                >
+                  Демо: открыть ссылку из письма
+                </Link>
+              </>
+            )}
+            {verify && (
+              <>
+                <span className={"uk-state-icon" + (stale ? "" : " is-accent")}>
+                  <Mail size={28} aria-hidden="true" />
+                </span>
+                <div>
+                  <h1 className="uk-title">{stale ? "Ссылка устарела" : "Вход по ссылке"}</h1>
+                  <p className="uk-lead">{profile.email}</p>
+                </div>
+                {stale ? (
+                  <Link className="mc-btn mc-btn-primary uk-btn-lg uk-full" href="/login">
+                    Получить новую ссылку
+                  </Link>
+                ) : (
+                  <button className="mc-btn mc-btn-primary uk-btn-lg uk-full" onClick={enter}>
+                    Войти
+                  </button>
+                )}
+              </>
+            )}
+            {invite && !profile.acceptedInvite && (
+              <>
+                <div>
+                  <h1 className="uk-title">Привет, {profile.first || "Анна"}!</h1>
+                  <p className="uk-lead">{t("Вас пригласили в бету. Проверьте данные — и начнём.")}</p>
+                </div>
+                <form
+                  className="uk-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    const first = String(f.get("first")).trim(),
+                      last = String(f.get("last")).trim();
+                    if (!first || !last) return;
+                    setProfile({
+                      signed: true,
+                      first,
+                      last,
+                      email: "anna.smirnova@example.com",
+                      acceptedInvite: true,
+                      sentAt: 0,
+                      step: 0,
+                    });
+                    router.push(steps[0]);
+                  }}
+                >
+                  <div className="uk-pair">
+                    <label className="uk-field">
+                      <span>Имя</span>
+                      <input
+                        className="mc-input"
+                        name="first"
+                        defaultValue={profile.first}
+                        required
+                        pattern={".*\\S.*"}
+                      />
+                    </label>
+                    <label className="uk-field">
+                      <span>Фамилия</span>
+                      <input
+                        className="mc-input"
+                        name="last"
+                        defaultValue={profile.last}
+                        required
+                        pattern={".*\\S.*"}
+                      />
+                    </label>
+                  </div>
+                  <div className="uk-field">
+                    <span>Почта</span>
+                    <div className="uk-locked" aria-readonly="true">
+                      anna.smirnova@example.com
+                      <Lock size={16} aria-label="Нельзя изменить" />
+                    </div>
+                    <small>{t("На неё пришло приглашение — по ней же будете входить")}</small>
+                  </div>
+                  <label className="uk-check">
+                    <input type="checkbox" required />
+                    <span>
+                      Принимаю <a href="#">условия</a> и{" "}
+                      <a href="#">политику обработки данных</a>
+                    </span>
+                  </label>
+                  <button className="mc-btn mc-btn-primary uk-btn-lg">Создать кабинет</button>
+                </form>
+              </>
+            )}
+            {invite && profile.acceptedInvite && (
+              <>
+                <div>
+                  <h1 className="uk-title">{t("Вы уже зарегистрированы")}</h1>
+                  <p className="uk-lead">{t("Приглашение уже использовано. Войдите по ссылке из письма.")}</p>
+                </div>
+                <Link className="mc-btn mc-btn-primary uk-btn-lg" href="/login">
+                  Войти
+                </Link>
+              </>
+            )}
+            {expired && (
+              <>
+                <span className="uk-state-icon">
+                  <Clock3 size={28} aria-hidden="true" />
+                </span>
+                <div>
+                  <h1 className="uk-title">{t("Приглашение устарело")}</h1>
+                  <p className="uk-lead">
+                    {t(
+                      profile.renewed
+                        ? "Новое приглашение готово — в деморежиме оно открывается здесь."
+                        : "Ссылка действовала 7 дней. Запросите новую — пришлём на почту из приглашения.",
+                    )}
+                  </p>
+                </div>
+                {profile.renewed ? (
+                  <Link className="mc-btn mc-btn-primary uk-btn-lg uk-full" href="/invite/demo">
                     Открыть новое приглашение
                   </Link>
-                </>
-              ) : (
-                <button
-                  className="primary"
-                  onClick={() => setProfile({ renewed: true })}
+                ) : (
+                  <button
+                    className="mc-btn mc-btn-primary uk-btn-lg uk-full"
+                    onClick={() => setProfile({ renewed: true })}
+                  >
+                    Запросить новое приглашение
+                  </button>
+                )}
+                <p className="uk-note">
+                  Уже регистрировались? <Link href="/login">Войти</Link>
+                </p>
+              </>
+            )}
+            {beta && (
+              <>
+                <div>
+                  <h1 className="uk-title">{t("Хочу в бету")}</h1>
+                  <p className="uk-lead">{t("Сейчас вход по приглашениям. Оставьте заявку — напишем, когда откроем место.")}</p>
+                </div>
+                <form
+                  className="uk-form uk-form-tight"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const email = String(
+                      new FormData(e.currentTarget).get("email"),
+                    ).trim();
+                    if (!email || !profession) return;
+                    setProfile({ email });
+                    router.push("/beta/sent");
+                  }}
                 >
-                  Запросить новое приглашение
-                </button>
-              )}
-              <Link href="/login">Уже регистрировались? Войти</Link>
-            </>
-          )}
+                  <label className="uk-field">
+                    <span>Почта</span>
+                    <input
+                      className="mc-input"
+                      type="email"
+                      name="email"
+                      required
+                      defaultValue={profile.email}
+                      placeholder="name@mail.ru"
+                      autoComplete="email"
+                    />
+                  </label>
+                  <div className="uk-field" role="group" aria-label="Чем вы занимаетесь">
+                    <span>Чем вы занимаетесь</span>
+                    <div className="uk-chips">
+                      {professions.map((p) => (
+                        <button
+                          type="button"
+                          key={p}
+                          aria-pressed={profession === p}
+                          onClick={() => setProfession(p)}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="uk-field" role="group" aria-label="Сколько клиентов в месяц">
+                    <span>
+                      Сколько клиентов в месяц <i>· необязательно</i>
+                    </span>
+                    <div className="uk-chips">
+                      {volumes.map((v) => (
+                        <button
+                          type="button"
+                          key={v}
+                          aria-pressed={volume === v}
+                          onClick={() => setVolume(volume === v ? "" : v)}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="uk-field">
+                    <span>
+                      Telegram <i>· необязательно</i>
+                    </span>
+                    <input
+                      className="mc-input"
+                      name="telegram"
+                      placeholder="@ник — для короткого созвона"
+                    />
+                  </label>
+                  <label className="uk-check">
+                    <input type="checkbox" required />
+                    <span>
+                      Согласен на <a href="#">обработку данных</a>
+                    </span>
+                  </label>
+                  <button
+                    className="mc-btn mc-btn-primary uk-btn-lg"
+                    disabled={!profession}
+                  >
+                    Отправить заявку
+                  </button>
+                </form>
+              </>
+            )}
+            {betaSent && (
+              <>
+                <span className="uk-state-icon is-soft">
+                  <Send size={28} aria-hidden="true" />
+                </span>
+                <div>
+                  <h1 className="uk-title">{t("Спасибо!")}</h1>
+                  <p className="uk-lead">
+                    {"Напишем на\u00a0"}
+                    <b>{profile.email || "вашу почту"}</b>
+                    {t(", когда откроем место. Обычно это занимает пару недель.")}
+                  </p>
+                </div>
+                <Link className="mc-btn mc-btn-secondary uk-btn-lg uk-full" href="/login">
+                  Вернуться ко входу
+                </Link>
+              </>
+            )}
+          </div>
         </div>
-        <footer>Условия　 Политика обработки данных　 Поддержка</footer>
+        <footer className="uk-auth-foot">
+          <a href="#">Условия</a>
+          <a href="#">Политика обработки данных</a>
+          <a href="#">Поддержка</a>
+        </footer>
       </main>
     </div>
   );

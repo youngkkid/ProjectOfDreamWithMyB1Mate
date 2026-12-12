@@ -53,5 +53,8 @@
 ## Design
 
 - Use the shared [design tokens](design/tokens.css), [component styles](design/bundle.css), and [reference boards](design/boards/).
-- Follow the acceptance criteria when a board and specification disagree. Record the discrepancy in [prototype verification](docs/prototype-verification.md).
+- [Design decisions v2](docs/specs/07-design-decisions-v2.md) override conflicting acceptance criteria. When a board and a scenario disagree and the decisions file does not cover it, ask before implementing. Record open discrepancies in [prototype verification](docs/prototype-verification.md).
+- Do not add colours, sizes, radii, shadows or transitions in `app/*.css`. Use `design/tokens.css` and the `mc-*` classes from `design/bundle.css`; missing values go into the design system first.
+- Adding or editing (client, lesson, payment, package) always opens a panel over the current screen. Never navigate to another page to show a form.
+- Before UI work, read the latest entry in [design/CHANGELOG.md](design/CHANGELOG.md) and the open items in [design QA](docs/design-qa.md).
 - Compare affected views with their desktop and mobile reference boards. Report remaining gaps and keep [design comparison](docs/design-sync.md) current.
