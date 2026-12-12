@@ -67,6 +67,9 @@ export type Client = {
 };
 export type Outcome = "Прошло" | "Не пришёл" | "Отменено";
 export type Lesson = {
+  seriesId?: string;
+  detached?: boolean;
+  breakId?: string;
   id: string;
   clientId: string;
   subject?: string;
@@ -93,6 +96,7 @@ export type Payment = {
   lessonId?: string;
 };
 export type Pack = {
+  subject?: string;
   id: string;
   name?: string;
   clientId: string;
@@ -123,6 +127,7 @@ export type Records = {
 };
 export type PackageOffer = { id: string; name: string; count: number; price: number; days: number };
 export type Service = {
+  location?: string;
   name: string;
   minutes: number;
   price: string;
@@ -233,6 +238,11 @@ export const emptyRecords: Records = {
 };
 export const finalLesson = (l: Lesson) =>
   ["Прошло", "Не пришёл", "Отменено"].includes(l.status);
+export function withDemoLessonStatus(lesson: Lesson, time = DEMO_TIME): Lesson {
+  return !finalLesson(lesson) && lesson.status !== "Не отмечен" && demoLessonEnded(lesson, time)
+    ? { ...lesson, status: "Не отмечен" }
+    : lesson;
+}
 export function balance(data: Records, id: string) {
   return (
     data.payments
@@ -412,6 +422,15 @@ export type Mark = {
   billable?: boolean;
   reason?: string;
 };
+export function eligiblePackage(data: Records, lesson: Lesson, packs = data.packages) {
+  const subject = data.clients.find((client) => client.id === lesson.clientId)?.subject;
+  return packs.filter((pack) =>
+    pack.clientId === lesson.clientId && pack.left > 0 &&
+    (pack.subject ?? subject) === (lesson.subject ?? subject) &&
+    pack.start <= lesson.date && pack.end >= lesson.date,
+  ).sort((a, b) => a.end.localeCompare(b.end) || a.sold.localeCompare(b.sold))[0];
+}
+
 export function settle(data: Records, marks: Mark[]): Records {
   const packages = data.packages.map((p) => ({ ...p })),
     payments = [...data.payments];
@@ -423,20 +442,7 @@ export function settle(data: Records, marks: Mark[]): Records {
     const mark = marks.find((m) => m.id === l.id);
     if (!mark || finalLesson(l)) continue;
     const billed = mark.billable ?? mark.outcome !== "Отменено";
-    const pack = billed
-      ? packages
-          .filter(
-            (p) =>
-              p.clientId === l.clientId &&
-              p.left > 0 &&
-              p.start <= l.date &&
-              p.end >= l.date,
-          )
-          .sort(
-            (a, b) =>
-              a.end.localeCompare(b.end) || a.sold.localeCompare(b.sold),
-          )[0]
-      : undefined;
+    const pack = billed ? eligiblePackage(data, l, packages) : undefined;
     if (pack) pack.left--;
     const charge = billed && !pack ? l.price : 0;
     if (

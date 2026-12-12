@@ -65,7 +65,7 @@ export function PaymentPanel({
     [offerId, setOfferId] = useState(offers.find((offer) => offer.count === 8)?.id ?? offers[0].id),
     [when, setWhen] = useState("Сегодня"),
     [collect, setCollect] = useState("Сразу"),
-    [cover, setCover] = useState(false),
+    [cover, setCover] = useState(true),
     [method, setMethod] = useState(
       lessonPayment?.draft?.method ??
         lessonPayment?.lastMethod ??
@@ -85,7 +85,13 @@ export function PaymentPanel({
   const formId = useId();
   const submitted = useRef(false);
   const sale = tab === "Продать пакет";
-  const offer = offers.find((entry) => entry.id === offerId) ?? offers[0];
+  const [customName, setCustomName] = useState("Свой пакет");
+  const [customCount, setCustomCount] = useState("4");
+  const [customPrice, setCustomPrice] = useState("");
+  const [customDays, setCustomDays] = useState("30");
+  const offer = offerId === "custom" ? {
+    id: "custom", name: customName.trim(), count: Number(customCount), price: Number(customPrice), days: Number(customDays),
+  } : offers.find((entry) => entry.id === offerId) ?? offers[0];
   const { count, price, days } = offer;
   const collected = sale
       ? collect === "Сразу"
@@ -93,9 +99,14 @@ export function PaymentPanel({
         : 0
       : Number(amount);
   const last = records.packages
-      .filter((p) => p.clientId === client.id && p.left > 0 && p.end >= TODAY)
+      .filter((p) => p.clientId === client.id && (!p.subject || p.subject === client.subject) && p.left > 0 && p.end >= TODAY)
       .sort((a, b) => b.end.localeCompare(a.end))[0],
     start = when === "После текущего" && last ? shift(last.end, 1) : TODAY;
+  const validOffer = Boolean(offer.name && Number.isSafeInteger(days) && days > 0 &&
+    days <= (Date.parse("9999-12-31") - Date.parse(start)) / 86400000 + 1 &&
+    count > 0 && Number.isSafeInteger(count) && Number.isSafeInteger(price) && price >= 0 &&
+    Number.isSafeInteger(collected) && (offerId !== "custom" || customPrice.trim()));
+  const saleTotal = collect === "Позже" ? price : collected;
   const projectedBalance = current - (previous?.amount ?? 0) + collected * (refund ? -1 : 1);
   function save(form: HTMLFormElement) {
     const fields = new FormData(form);
@@ -103,6 +114,7 @@ export function PaymentPanel({
     const paidOn = sale ? TODAY : String(fields.get("date") ?? "");
     if (!sale && (!Number.isSafeInteger(entered) || entered <= 0 || !paidOn || paidOn > TODAY))
       return;
+    if (sale && !validOffer) return;
     if (submitted.current || confirmation) return;
     const payment: Payment = {
       ...previous,
@@ -127,20 +139,21 @@ export function PaymentPanel({
       close();
       return;
     }
-    const pack = {
+    const pack = sale ? {
       id: newRecordId(),
       clientId: client.id,
       count,
       name: offer.name,
+      subject: client.subject,
       left: count,
       price,
       sold: TODAY,
       start,
       end: shift(start, days - 1),
-    };
+    } : undefined;
     change((d) => ({
       ...d,
-      packages: sale ? [...d.packages, pack] : d.packages,
+      packages: pack ? [...d.packages, pack] : d.packages,
       payments: previous
         ? d.payments.map((entry) => entry.id === previous.id ? payment : entry)
         : payment.amount ? [...d.payments, payment] : d.payments,
@@ -185,7 +198,10 @@ export function PaymentPanel({
           <>
             <h3>Пакет · {client.subject}</h3>
             <div className="pack-choices">
-              {offers.map((entry) => (
+              {offers.map((entry) => {
+                const unit = entry.price / entry.count;
+                const discount = client.price ? Math.round((1 - unit / client.price) * 100) : 0;
+                return (
                 <button
                   key={entry.id}
                   aria-pressed={offer.id === entry.id}
@@ -193,10 +209,18 @@ export function PaymentPanel({
                 >
                   <b>{entry.name}</b>
                   <strong>{money(entry.price)}</strong>
-                  <small>{entry.count} занятий · {entry.days} дней</small>
+                  <small>{money(Math.round(unit))} за занятие · {entry.days} дней{discount > 0 && " · −" + discount + "%"}</small>
                 </button>
-              ))}
+                );
+              })}
             </div>
+            <button type="button" className="text-button" onClick={() => setOfferId("custom")}>Свой пакет</button>
+            {offerId === "custom" && <div className="editor-section">
+              <label>Название пакета<input value={customName} maxLength={80} onChange={(event) => setCustomName(event.target.value)} /></label>
+              <label>Занятий<input type="number" min="1" value={customCount} onChange={(event) => setCustomCount(event.target.value)} /></label>
+              <label>Цена пакета, ₽<input type="number" min="0" value={customPrice} onChange={(event) => setCustomPrice(event.target.value)} /></label>
+              <label>Дней<input type="number" min="1" value={customDays} onChange={(event) => setCustomDays(event.target.value)} /></label>
+            </div>}
             <h3>Начало действия</h3>
             <Choice
               label="Начало действия"
@@ -205,8 +229,9 @@ export function PaymentPanel({
               onChange={setWhen}
             />
             <small>
-              {dateLabel(start)} — {dateLabel(shift(start, days - 1))}
+              {validOffer ? dateLabel(start) + " — " + dateLabel(shift(start, days - 1)) : "Проверьте название, количество, цену и срок пакета."}
             </small>
+            {last && <small>В текущем пакете осталось {last.left} до {dateLabel(last.end)}</small>}
             <h3>Оплата пакета</h3>
             <Choice
               label="Оплата пакета"
@@ -322,11 +347,11 @@ export function PaymentPanel({
             {lessonPayment
               ? "Будет сохранено при закрытии дня"
               : sale
-                ? "Итого к оплате"
+                ? collect === "Позже" ? "Будет начислено" : "Итого к оплате"
                 : refund ? "Баланс после возврата" : "Баланс после оплаты"}
           </span>
           <strong>
-            {money(lessonPayment || sale ? collected : projectedBalance)}
+            {money(sale ? saleTotal : lessonPayment ? collected : projectedBalance)}
           </strong>
         </div>
       </div>
@@ -341,9 +366,9 @@ export function PaymentPanel({
         <button type="button" onClick={close}>
           Отмена
         </button>
-        <button className="primary">
+        <button className="primary" disabled={sale && !validOffer}>
           {previous ? "Сохранить" : sale ? "Продать пакет" : refund ? "Оформить возврат" : "Внести оплату"}
-          {!previous && collected > 0 ? " · " + money(collected) : ""}
+          {!previous && (sale ? saleTotal : collected) > 0 ? " · " + money(sale ? saleTotal : collected) : ""}
         </button>
       </form>
     </Panel>

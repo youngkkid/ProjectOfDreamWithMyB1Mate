@@ -81,16 +81,19 @@ export function DemoClientEditor({
   close,
   onSaved,
   nested = false,
+  focusContact = false,
 }: {
   client?: Client;
   initialName?: string;
   close: () => void;
   onSaved?: (client: Client) => void;
   nested?: boolean;
+  focusContact?: boolean;
 }) {
   const { records, profile, change } = useDemo();
   const router = useRouter();
   const id = useId();
+  const telegramInput = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const submitted = useRef(false);
   const [initial, setInitial] = useState(() => initialDraft(client, initialName));
@@ -238,7 +241,7 @@ export function DemoClientEditor({
         <span id={id + "-label-" + field}>{label}</span>
         <input
           aria-labelledby={id + "-label-" + field}
-          ref={field === "name" ? nameInput : undefined}
+          ref={field === "name" ? nameInput : field === "telegram" ? telegramInput : undefined}
           name={field}
           type={phone ? "tel" : "text"}
           value={draft[field]}
@@ -271,7 +274,7 @@ export function DemoClientEditor({
 
   return (
     <>
-      <Panel nonModal title={title} initialFocus={nameInput} close={() => requestLeave()}>
+      <Panel nonModal title={title} initialFocus={focusContact ? telegramInput : nameInput} close={() => requestLeave()}>
         <form className="drawer-layout" onSubmit={save} noValidate>
           <div className="drawer-body editor-form">
             {added && (

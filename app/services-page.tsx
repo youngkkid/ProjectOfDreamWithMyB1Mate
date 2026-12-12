@@ -84,7 +84,8 @@ function ServiceEditor({ service, existing, close, saved }: {
       setError("Проверьте название, цену, длительность и параметры пакетов.");
       return;
     }
-    saved({ ...service, name, price, minutes, group, capacity, offers: offers.map((offer) => ({
+    const location = String(fields.get("location") ?? "").trim();
+    saved({ ...service, name, price, minutes, group, capacity, location, offers: offers.map((offer) => ({
       ...offer, name: offer.name.trim(),
     })), edited: true });
   }
@@ -104,6 +105,7 @@ function ServiceEditor({ service, existing, close, saved }: {
             </select></label>
           </div>
           {group && <label>Вместимость<input name="capacity" type="number" min="2" required defaultValue={service.capacity} /></label>}
+          <label>Где<input name="location" maxLength={300} defaultValue={service.location} placeholder="Ссылка или адрес" /></label>
           <h3>Пакеты</h3>
           {offers.map((offer) => (
             <fieldset className="editor-section" key={offer.id}>

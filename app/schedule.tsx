@@ -29,6 +29,7 @@ import {
   TODAY,
   DEMO_TIME,
   demoLessonEnded,
+  withDemoLessonStatus,
   minutes,
   WEEK,
 } from "./model";
@@ -179,6 +180,7 @@ export function Dashboard() {
     week = seven.map((i) => shift(start, i)),
     today = records.lessons
       .filter((l) => l.date === date)
+      .map((lesson) => withDemoLessonStatus(lesson, now))
       .sort((a, b) => a.time.localeCompare(b.time));
   const lesson = records.lessons.find((l) => l.id === search.get("lesson")),
     closeDate = search.get("close");
@@ -757,7 +759,7 @@ export function Dashboard() {
       {lesson && (
         <LessonPanel
           key={lesson.id + (lessonAction ?? "")}
-          lesson={lesson}
+          lesson={withDemoLessonStatus(lesson, now)}
           now={now}
           trigger={panelTrigger}
           initialAction={lessonAction}
@@ -824,7 +826,7 @@ export function Calendar() {
   const all = records.lessons.filter(
       (l) =>
         dates.includes(l.date) && (showCancelled || l.status !== "Отменено"),
-    ),
+    ).map((lesson) => withDemoLessonStatus(lesson, now)),
     selected = records.lessons.find((l) => l.id === search.get("lesson"));
   const begin = Math.min(
       small ? 9 : 10,
@@ -1126,7 +1128,7 @@ export function Calendar() {
       {selected && (
         <LessonPanel
           key={selected.id + (lessonAction ?? "")}
-          lesson={selected}
+          lesson={withDemoLessonStatus(selected, now)}
           now={now}
           trigger={panelTrigger}
           initialAction={lessonAction}

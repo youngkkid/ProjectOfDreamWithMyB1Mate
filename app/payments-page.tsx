@@ -9,6 +9,7 @@ import { PaymentSummary, receiptList, unreceipted } from "./payment-summary";
 import { PaymentPanel } from "./payment-panel";
 import { getDebtors, getMonthlyTotals, paymentMethods, paymentMonth } from "./payments-data";
 import { useDemo } from "./store";
+import { ManualMessage } from "./manual-message";
 import { Panel } from "./ui";
 
 const tabs = [
@@ -48,6 +49,7 @@ export function PaymentsPage({ path }: { path: string }) {
   const { records, change } = useDemo();
   const router = useRouter();
   const search = useSearchParams();
+  const [recipient, setRecipient] = useState<Client>();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [clientId, setClientId] = useState("");
@@ -192,6 +194,7 @@ export function PaymentsPage({ path }: { path: string }) {
         ))}
       </nav>
 
+      {recipient && <ManualMessage client={recipient} initial="debt" close={() => setRecipient(undefined)} />}
       {feedback && (
         <div className="mc-toast payment-feedback">
           <p role="status">
@@ -297,9 +300,12 @@ export function PaymentsPage({ path }: { path: string }) {
                       <ClientName client={client} note={last ? "Последний урок — " + dateLabel(last.date, { weekday: "short", day: "numeric", month: "short" }) : undefined} />
                     </Link>
                     <strong className="negative">{"−" + money(-balance)}</strong>
+                    <div className="mc-p0-stack">
                     <button className="mc-btn mc-btn-secondary" aria-label={"Внести оплату: " + client.name} onClick={(event) => editPayment(event, client)}>
                       Внести
                     </button>
+                    <button className="text-button" aria-label={"Напомнить об оплате: " + client.name} onClick={() => setRecipient(client)}>Напомнить</button>
+                    </div>
                   </li>
                 );
               })}

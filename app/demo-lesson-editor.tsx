@@ -16,7 +16,10 @@ import {
 } from "./model";
 import { useDemo } from "./store";
 import { DemoClientEditor } from "./demo-client-editor";
-import { Panel } from "./ui";
+import { Panel, Choice } from "./ui";
+
+const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const weekday = (day: string) => (new Date(day + "T12:00Z").getUTCDay() + 6) % 7;
 
 function clock(total: number) {
   return [Math.floor(total / 60), total % 60]
@@ -42,6 +45,7 @@ export function DemoLessonEditor({
   saved,
   lesson,
   editingDetails = false,
+  applyFollowing = false,
   initialClient,
   initialTime,
 }: {
@@ -50,6 +54,7 @@ export function DemoLessonEditor({
   saved: (date: string) => void;
   lesson?: Lesson;
   editingDetails?: boolean;
+  applyFollowing?: boolean;
   initialClient?: string | null;
   initialTime?: string;
 }) {
@@ -73,7 +78,7 @@ export function DemoLessonEditor({
   const [duration, setDuration] = useState(String(lesson?.duration ?? defaultService?.minutes ?? 60));
   const [price, setPrice] = useState(lesson ? String(lesson.price) : defaultService?.price ?? "");
   const [location, setLocation] = useState(() =>
-    lesson?.location ?? records.lessons
+    lesson?.location ?? defaultService?.location ?? records.lessons
       .filter((item) => item.clientId === initialSelection?.id)
       .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0]?.location ?? "",
   );
@@ -87,14 +92,32 @@ export function DemoLessonEditor({
   const span = Number(duration);
   const total = minutes(time) + span;
   const validPeriod = isValidPeriod(day, time, span);
-  const conflict = validPeriod ? records.lessons.find(
-    (other) =>
-      other.id !== lesson?.id &&
-      other.date === day &&
-      other.status !== "Отменено" &&
-      minutes(other.time) < total &&
-      minutes(time) < minutes(other.time) + other.duration,
-  ) : undefined;
+  const [repeat, setRepeat] = useState(false);
+  const [days, setDays] = useState<number[]>([]);
+  const [times, setTimes] = useState<Record<number, string>>({});
+  const [different, setDifferent] = useState(false);
+  const [end, setEnd] = useState("Никогда");
+  const [until, setUntil] = useState("");
+  const [count, setCount] = useState("8");
+  const [following, setFollowing] = useState(applyFollowing);
+  const slots: { date: string; time: string }[] = [];
+  const horizon = shift(TODAY, 56);
+  if (repeat && validPeriod) {
+    for (let date = day; date <= horizon; date = shift(date, 1)) {
+      if (end === "Дата" && date > until) break;
+      if (end === "После N" && slots.length >= Number(count)) break;
+      const index = weekday(date);
+      if (days.includes(index)) slots.push({ date, time: different ? times[index] ?? time : time });
+    }
+  }
+  const conflicts = (repeat ? slots : validPeriod ? [{ date: day, time }] : []).flatMap((slot) => {
+    const overlap = records.lessons.find((item) =>
+      item.id !== lesson?.id && item.date === slot.date && item.status !== "Отменено" &&
+      minutes(item.time) < minutes(slot.time) + span &&
+      minutes(slot.time) < minutes(item.time) + item.duration);
+    return overlap ? [overlap] : [];
+  });
+  const conflict = repeat ? undefined : conflicts[0];
   const conflictClient = conflict && records.clients.find((c) => c.id === conflict.clientId);
   const title = editingDetails ? "Редактировать занятие" : move ? "Перенести занятие" : "Новое занятие";
 
@@ -102,6 +125,7 @@ export function DemoLessonEditor({
     const service: Service | undefined = services[index];
     setServiceIndex(index);
     if (!service) return;
+    if (!locationEdited.current) setLocation(service.location ?? "");
     if (!durationEdited.current) setDuration(String(service.minutes));
     if (!priceEdited.current) setPrice(service.price);
   }
@@ -119,7 +143,7 @@ export function DemoLessonEditor({
       const previous = records.lessons
         .filter((item) => item.clientId === id)
         .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
-      setLocation(previous?.location ?? "");
+      setLocation(services[serviceFor(client)]?.location ?? previous?.location ?? "");
     }
   }
 
@@ -152,6 +176,11 @@ export function DemoLessonEditor({
       close();
       return;
     }
+    if (repeat && (!slots.length || slots.some((slot) => !isValidPeriod(slot.date, slot.time, span)) ||
+      (end === "После N" && (!Number.isSafeInteger(Number(count)) || Number(count) < 1)))) {
+      setError("Проверьте дни, время и окончание серии. Первое занятие должно попасть в ближайшие 8 недель.");
+      return;
+    }
     savedLesson.current = true;
     const entry = lesson && move ? {
       id: newRecordId(),
@@ -173,15 +202,42 @@ export function DemoLessonEditor({
       charge: 0,
       reschedules: entry ? [...(lesson?.reschedules ?? []), entry] : lesson?.reschedules,
     };
+    const seriesId = newRecordId();
+    const additions = repeat ? slots.map((slot) => ({
+      ...replacement, ...slot, seriesId, id: newRecordId(),
+    })) : [replacement];
+    const split = lesson && records.lessons.some((item) =>
+      item.seriesId === lesson.seriesId && item.date < lesson.date);
+    const offset = lesson ? (Date.parse(day) - Date.parse(lesson.date)) / 86400000 : 0;
+    const updated = records.lessons.map((item) => {
+      if (!lesson || finalLesson(item)) return item;
+      if (item.id !== lesson.id && !(following && lesson.seriesId && item.seriesId === lesson.seriesId &&
+        !item.detached && item.date >= lesson.date)) return item;
+      const next = item.id === lesson.id ? replacement : {
+        ...item, duration: span,
+        ...(move ? { date: shift(item.date, offset), time, status: "Запланирован" as const }
+          : { price: amount, subject, location: lessonLocation }),
+      };
+      if (move && item.id !== lesson.id) {
+        next.reschedules = [...(item.reschedules ?? []), {
+          id: newRecordId(), day: TODAY,
+          from: dateLabel(item.date) + ", " + item.time,
+          to: dateLabel(next.date) + ", " + next.time,
+        }];
+      }
+      return lesson.seriesId ? { ...next, seriesId: following && split ? seriesId : lesson.seriesId, detached: !following } : next;
+    });
+    if (lesson && updated.some((item, index) => item !== records.lessons[index] &&
+      !isValidPeriod(item.date, item.time, item.duration))) {
+      savedLesson.current = false;
+      setError("Проверьте время следующих занятий серии.");
+      return;
+    }
     change((current) => ({
       ...current,
-      lessons: lesson
-        ? current.lessons.map((item) =>
-            item.id === lesson.id && !finalLesson(item) ? replacement : item,
-          )
-        : [...current.lessons, replacement],
+      lessons: lesson ? updated : [...current.lessons, ...additions],
     }));
-    saved(day);
+    saved(additions[0].date);
   }
 
   const panel = (
@@ -262,18 +318,6 @@ export function DemoLessonEditor({
               </div>
             </div>
           )}
-          {move && (
-            <div className="editor-section">
-              <strong>После переноса</strong>
-              {lesson?.status === "Подтвердил" && <p>Подтверждение сбросится — оно относится к старому времени.</p>}
-              <p>Изменение появится в истории ученика.</p>
-              <label className="check">
-                <input type="checkbox" role="switch" disabled />
-                Сообщить ученику
-              </label>
-              <small>Отправка уведомлений требует подключения Telegram.</small>
-            </div>
-          )}
           {!move && (
             <div className="editor-grid">
               <label>
@@ -286,11 +330,69 @@ export function DemoLessonEditor({
               </label>
             </div>
           )}
+          {!lesson && (
+            <>
+              <label className="row-between">Повторять
+                <input type="checkbox" className="mc-switch" role="switch" checked={repeat} onChange={(event) => {
+                  setRepeat(event.target.checked);
+                  if (!days.length && validDay(day)) setDays([weekday(day)]);
+                }} />
+              </label>
+              {repeat && <>
+                <div className="mc-series-days" role="group" aria-label="Дни недели">
+                  {weekdays.map((label, index) => (
+                    <button className={"mc-btn mc-btn-sm " + (days.includes(index) ? "mc-btn-dark" : "mc-btn-secondary")}
+                      key={label} type="button" aria-pressed={days.includes(index)}
+                      onClick={() => setDays(days.includes(index) ? days.filter((d) => d !== index) : [...days, index].sort())}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <Choice label="Время занятий" options={["Одно время", "Разное время"]}
+                  value={different ? "Разное время" : "Одно время"} onChange={(value) => setDifferent(value === "Разное время")} />
+                {different && days.map((index) => <label key={index}>{weekdays[index]}
+                  <input type="time" value={times[index] ?? time} onChange={(event) => setTimes({ ...times, [index]: event.target.value })} />
+                </label>)}
+                <strong>Заканчивается</strong>
+                <Choice label="Заканчивается" options={["Никогда", "Дата", "После N"]} value={end} onChange={setEnd} />
+                {end === "Дата" && <label>Последняя дата<input type="date" min={day} value={until} onChange={(event) => setUntil(event.target.value)} /></label>}
+                {end === "После N" && <label>Количество занятий<input type="number" min="1" value={count} onChange={(event) => setCount(event.target.value)} /></label>}
+                <div className="editor-section" role="status">
+                  {days.map((index) => weekdays[index] + " в " + (different ? times[index] ?? time : time)).join(", ")}
+                  {validDay(day) && <p>С {dateLabel(day)} · {end === "Никогда" ? "бессрочно" : end === "Дата" && validDay(until) ? "до " + dateLabel(until) : end === "После N" ? "занятий " + count : "выберите дату"}</p>}
+                  <p>Занятий до {dateLabel(horizon)} · {slots.length}</p>
+                  {conflicts.length > 0 && <details><summary>Пересечения · {conflicts.length} · Показать</summary>
+                    {conflicts.map((item) => <p key={item.id}>{dateLabel(item.date)} · {item.time} · {records.clients.find((c) => c.id === item.clientId)?.name}</p>)}
+                  </details>}
+                </div>
+              </>}
+            </>
+          )}
+          {lesson?.seriesId && !lesson.detached && (
+            <fieldset className="editor-section mc-series-scope">
+              <legend>Занятие из серии</legend>
+              <label className="check"><input type="radio" name="scope" checked={!following} onChange={() => setFollowing(false)} /> Только это занятие</label>
+              <label className="check"><input type="radio" name="scope" checked={following} onChange={() => setFollowing(true)} /> Это и следующие</label>
+              {following && move && <small>Все следующие занятия сдвинутся на столько же дней и будут начинаться в {time}.</small>}
+            </fieldset>
+          )}
+          {move && (
+            <div className="editor-section">
+              <strong>После переноса</strong>
+              {lesson?.status === "Подтвердил" && <p>Подтверждение сбросится — оно относится к старому времени.</p>}
+              <p>Изменение появится в истории ученика.</p>
+              <label className="check">
+                <input type="checkbox" role="switch" disabled />
+                Сообщить ученику
+              </label>
+              <small>Отправка уведомлений требует подключения Telegram.</small>
+            </div>
+          )}
           {error && <p className="negative" role="alert">{error}</p>}
         </div>
         <footer className="drawer-footer editor-footer">
           <button type="button" className="mc-btn mc-btn-secondary" onClick={close}>{move ? "Назад" : "Отмена"}</button>
-          <button className="mc-btn mc-btn-primary">{move ? "Перенести" : "Сохранить"}</button>
+          <button className="mc-btn mc-btn-primary">{move ? "Перенести" : repeat ? "Создать серию" : "Сохранить"}</button>
         </footer>
       </form>
     </Panel>
