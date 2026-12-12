@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   UsersRound,
 } from "lucide-react";
+import { getDebtors } from "./payments-data";
 import { useDemo } from "./store";
 import { Brand } from "./ui";
 export function Workspace({
@@ -28,7 +29,9 @@ export function Workspace({
     { href: "/home", name: "Главная", icon: House },
     { href: "/calendar", name: "Календарь", icon: CalendarDays },
     { href: "/clients", name: "Ученики", icon: UsersRound },
+    { href: "/payments", name: "Оплаты", icon: CreditCard },
   ];
+  const debtors = getDebtors(records).length;
   return (
     <div className="app-shell">
       <a className="skip" href="#work">
@@ -65,16 +68,10 @@ export function Workspace({
             >
               <Icon size={16} />
               {name}
-              {name === "Ученики" && <small>{records.clients.length}</small>}
+              {href === "/clients" && <small>{records.clients.length}</small>}
+              {href === "/payments" && debtors > 0 && <small aria-label={"Должников: " + debtors}>{debtors}</small>}
             </Link>
           ))}
-          <span
-            className="menu-item unavailable"
-            title="Оплаты доступны из карточки клиента"
-          >
-            <CreditCard size={16} />
-            Оплаты
-          </span>
         </div>
         <div className="practice-menu">
           <small>Моя практика</small>
@@ -120,16 +117,13 @@ export function Workspace({
           >
             <span>
               <Icon size={20} aria-hidden="true" />
+              {href === "/payments" && debtors > 0 && (
+                <small className="phone-nav-count" aria-label={"Должников: " + debtors}>{debtors}</small>
+              )}
             </span>
             {name}
           </Link>
         ))}
-        <span aria-disabled="true" title="Оплаты доступны в карточке ученика">
-          <span>
-            <CreditCard size={20} aria-hidden="true" />
-          </span>
-          Оплаты
-        </span>
         <Link href="/profile" aria-current={onProfile ? "page" : undefined}>
           <span aria-hidden="true">
             <span className="nav-avatar">{initials}</span>

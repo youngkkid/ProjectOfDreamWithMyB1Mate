@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 import { Panel, Choice } from "./ui";
 import {
   balance,
@@ -11,6 +11,7 @@ import {
   type Client,
   type Payment,
 } from "./model";
+import { paymentMethods } from "./payments-data";
 import { useDemo } from "./store";
 export type FinanceTab = "Внести оплату" | "Продать пакет";
 export function PaymentPanel({
@@ -18,10 +19,17 @@ export function PaymentPanel({
   initial,
   close,
   lessonPayment,
+  ledger,
+  opener,
 }: {
   client: Client;
   initial: FinanceTab;
   close: () => void;
+  opener?: RefObject<HTMLElement | null>;
+  ledger?: {
+    previous?: Payment;
+    saved: (payment: Payment) => void;
+  };
   lessonPayment?: {
     amount: number;
     draft?: Payment;
@@ -32,12 +40,15 @@ export function PaymentPanel({
   const { records, change } = useDemo(),
     current = balance(records, client.id),
     debt = Math.max(0, -current);
+  const previous = ledger?.previous;
+  const [refund, setRefund] = useState((previous?.amount ?? 0) < 0);
+  const [confirmation, setConfirmation] = useState<Payment | null>(null);
   const [tab, setTab] = useState<FinanceTab>(initial),
     [amount, setAmount] = useState(
       String(
         lessonPayment?.draft?.amount ??
           lessonPayment?.amount ??
-          (debt || client.price),
+          (previous ? Math.abs(previous.amount) : debt || (ledger ? "" : client.price)),
       ),
     ),
     [count, setCount] = useState(8),
@@ -47,16 +58,19 @@ export function PaymentPanel({
     [method, setMethod] = useState(
       lessonPayment?.draft?.method ??
         lessonPayment?.lastMethod ??
+        previous?.method ??
+        records.lastPaymentMethod ??
         records.payments.at(-1)?.method ??
         "Перевод",
     ),
     [payer, setPayer] = useState(
       lessonPayment?.draft?.payer ??
+        previous?.payer ??
         (client.id === "demo-0" ? "Ольга · мама" : "Клиент"),
     ),
-    [date, setDate] = useState(lessonPayment?.draft?.date ?? TODAY),
-    [comment, setComment] = useState(lessonPayment?.draft?.comment ?? ""),
-    [receipt, setReceipt] = useState(lessonPayment?.draft?.receipt ?? false);
+    [date, setDate] = useState(lessonPayment?.draft?.date ?? previous?.date ?? TODAY),
+    [comment, setComment] = useState(lessonPayment?.draft?.comment ?? previous?.comment ?? ""),
+    [receipt, setReceipt] = useState(lessonPayment?.draft?.receipt ?? previous?.receipt ?? false);
   const formId = useId();
   const submitted = useRef(false);
   const sale = tab === "Продать пакет",
@@ -76,27 +90,32 @@ export function PaymentPanel({
       .filter((p) => p.clientId === client.id && p.left > 0 && p.end >= TODAY)
       .sort((a, b) => b.end.localeCompare(a.end))[0],
     start = when === "После текущего" && last ? shift(last.end, 1) : TODAY;
-  function save() {
-    if (
-      !sale &&
-      (!Number.isSafeInteger(collected) ||
-        collected <= 0 ||
-        !date ||
-        date > TODAY)
-    )
+  const projectedBalance = current - (previous?.amount ?? 0) + collected * (refund ? -1 : 1);
+  function save(form: HTMLFormElement) {
+    const fields = new FormData(form);
+    const entered = sale ? collected : Number(fields.get("amount"));
+    const paidOn = sale ? TODAY : String(fields.get("date") ?? "");
+    if (!sale && (!Number.isSafeInteger(entered) || entered <= 0 || !paidOn || paidOn > TODAY))
       return;
-    if (submitted.current) return;
-    submitted.current = true;
+    if (submitted.current || confirmation) return;
     const payment: Payment = {
-      id: lessonPayment?.draft?.id ?? newRecordId(),
+      ...previous,
+      id: previous?.id ?? lessonPayment?.draft?.id ?? newRecordId(),
       clientId: client.id,
-      date: sale ? TODAY : date,
-      amount: collected,
+      date: paidOn,
+      amount: refund ? -entered : entered,
       method,
       payer,
       comment: comment.trim() || (sale ? "Оплата пакета" : ""),
       receipt,
     };
+    if (refund) setConfirmation(payment);
+    else persist(payment);
+  }
+
+  function persist(payment: Payment) {
+    if (submitted.current) return;
+    submitted.current = true;
     if (lessonPayment) {
       lessonPayment.save(payment);
       close();
@@ -115,12 +134,16 @@ export function PaymentPanel({
     change((d) => ({
       ...d,
       packages: sale ? [...d.packages, pack] : d.packages,
-      payments: collected ? [...d.payments, payment] : d.payments,
+      payments: previous
+        ? d.payments.map((entry) => entry.id === previous.id ? payment : entry)
+        : payment.amount ? [...d.payments, payment] : d.payments,
+      lastPaymentMethod: payment.amount ? payment.method : d.lastPaymentMethod,
     }));
+    ledger?.saved(payment);
     close();
   }
-  return (
-    <Panel nonModal={!lessonPayment} title={tab} close={close}>
+  const paymentPanel = (
+    <Panel nonModal={!lessonPayment} opener={opener} title={previous ? "Редактировать оплату" : refund ? "Возврат" : tab} close={close}>
       <div className="drawer-body finance">
         <div className="finance-client">
           <span className="avatar">
@@ -142,7 +165,7 @@ export function PaymentPanel({
             {money(Math.abs(current))}
           </strong>
         </div>
-        {!lessonPayment && (
+        {!lessonPayment && !ledger && (
           <Choice
             label="Операция"
             options={["Внести оплату", "Продать пакет"]}
@@ -206,6 +229,7 @@ export function PaymentPanel({
               Сумма, ₽
               <input
                 type="number"
+                name="amount"
                 form={formId}
                 required
                 min="1"
@@ -214,7 +238,13 @@ export function PaymentPanel({
                 onChange={(e) => setAmount(e.target.value)}
               />
             </label>
-            {!lessonPayment && (
+            {ledger && !previous && (
+              <label className="check">
+                <input type="checkbox" role="switch" checked={refund} onChange={(event) => setRefund(event.target.checked)} />
+                Возврат
+              </label>
+            )}
+            {!lessonPayment && !ledger && (
               <div className="chips">
                 {[
                   ["Весь долг", debt],
@@ -238,7 +268,7 @@ export function PaymentPanel({
             <h3>Способ оплаты</h3>
             <Choice
               label="Способ оплаты"
-              options={["Перевод", "Наличные", "Карта", "Другое"]}
+              options={Object.values(paymentMethods)}
               value={method}
               onChange={setMethod}
             />
@@ -260,10 +290,11 @@ export function PaymentPanel({
                 <input
                   form={formId}
                   type="date"
+                  name="date"
                   required
                   max={TODAY}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  defaultValue={date}
+                  onInput={(e) => setDate(e.currentTarget.value)}
                 />
               </label>
             )}
@@ -292,10 +323,10 @@ export function PaymentPanel({
               ? "Будет сохранено при закрытии дня"
               : sale
                 ? "Итого к оплате"
-                : "Баланс после оплаты"}
+                : refund ? "Баланс после возврата" : "Баланс после оплаты"}
           </span>
           <strong>
-            {money(lessonPayment || sale ? collected : current + collected)}
+            {money(lessonPayment || sale ? collected : projectedBalance)}
           </strong>
         </div>
       </div>
@@ -304,17 +335,38 @@ export function PaymentPanel({
         className="drawer-footer"
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          save(e.currentTarget);
         }}
       >
         <button type="button" onClick={close}>
           Отмена
         </button>
         <button className="primary">
-          {sale ? "Продать пакет" : "Внести оплату"}
-          {collected > 0 ? " · " + money(collected) : ""}
+          {previous ? "Сохранить" : sale ? "Продать пакет" : refund ? "Оформить возврат" : "Внести оплату"}
+          {!previous && collected > 0 ? " · " + money(collected) : ""}
         </button>
       </form>
     </Panel>
+  );
+  return (
+    <>
+      {paymentPanel}
+      {confirmation && (
+        <Panel centered title="Подтвердить возврат" close={() => setConfirmation(null)}>
+          <div className="drawer-body">
+            <p>Вернуть {money(Math.abs(confirmation.amount))} клиенту {client.name}?</p>
+            {current - (previous?.amount ?? 0) + confirmation.amount < 0 && (
+              <p className="mc-hint">
+                После возврата долг составит {money(-(current - (previous?.amount ?? 0) + confirmation.amount))}.
+              </p>
+            )}
+          </div>
+          <footer className="drawer-footer">
+            <button className="mc-btn mc-btn-secondary" onClick={() => setConfirmation(null)}>Отмена</button>
+            <button className="mc-btn mc-btn-danger" onClick={() => persist(confirmation)}>Подтвердить</button>
+          </footer>
+        </Panel>
+      )}
+    </>
   );
 }

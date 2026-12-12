@@ -16,7 +16,6 @@ import {
   Wallet,
 } from "lucide-react";
 import {
-  balance,
   dateLabel,
   finalLesson,
   monday,
@@ -32,6 +31,7 @@ import {
   minutes,
   WEEK,
 } from "./model";
+import { getDebtors, getMonthlyTotals } from "./payments-data";
 import { useDemo } from "./store";
 import { Choice } from "./ui";
 import { DemoLessonEditor } from "./demo-lesson-editor";
@@ -155,14 +155,11 @@ export function Dashboard() {
       .sort((a, b) => a.time.localeCompare(b.time));
   const lesson = records.lessons.find((l) => l.id === search.get("lesson")),
     closeDate = search.get("close");
-  const debtors = records.clients
-    .map((c) => ({ c, sum: balance(records, c.id) }))
-    .filter((d) => d.sum < 0)
-    .sort((a, b) => a.sum - b.sum);
-  const monthTotal = (month: string) =>
-    records.payments
-      .filter((payment) => payment.date.startsWith(month))
-      .reduce((sum, payment) => sum + payment.amount, 0);
+  const debtors = getDebtors(records).map(({ client, balance }) => ({
+    c: client,
+    sum: balance,
+  }));
+  const monthTotal = (month: string) => getMonthlyTotals(records, month).received;
   const received = monthTotal("2026-12"),
     weekLessons = records.lessons.filter(
       (l) => monday(l.date) === WEEK && l.status !== "Отменено",
@@ -418,7 +415,9 @@ export function Dashboard() {
           <article className="metric panel" key={label}>
             <h2>
               <Icon size={16} />
-              {label}
+              {i < 2 ? (
+                <Link href={i === 0 ? "/payments/summary" : "/payments/debtors"}>{label}</Link>
+              ) : label}
             </h2>
             <p
               className={

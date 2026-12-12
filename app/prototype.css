@@ -2769,3 +2769,276 @@ input[type="checkbox"] {
     grid-column: span 2;
   }
 }
+
+/* Payments workspace */
+.payments-page {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+.payments-page .page-head small {
+  text-transform: none;
+}
+.payments-tabs {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.payments-tabs a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  min-height: 36px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+}
+.payments-tabs a:is(:hover, :focus-visible) {
+  background: var(--surface-sunken);
+}
+.payments-tabs a[aria-current="page"] {
+  background: var(--graphite);
+  color: var(--on-graphite);
+}
+.payments-tabs a[aria-current="page"] small {
+  color: var(--on-graphite);
+}
+.payment-surface {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+}
+.payment-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+.payment-filter {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 12px;
+  font-weight: 650;
+}
+.payment-filter select {
+  font-size: 14px;
+}
+.payment-receipt-filter {
+  min-height: 40px;
+}
+.payment-filter-total {
+  margin-inline-start: auto;
+  align-self: end;
+  padding-block: var(--space-2);
+  color: var(--ink-muted);
+}
+.payment-empty {
+  padding: var(--space-6);
+  color: var(--ink-muted);
+}
+.payment-table-header,
+.payment-list-row,
+.payment-row-main {
+  display: grid;
+  align-items: center;
+  gap: var(--space-2);
+}
+.payment-table-header,
+.payment-list-row {
+  grid-template-columns: minmax(0, 1fr) 84px;
+  padding-inline: var(--space-4);
+}
+.payment-table-header,
+.payment-row-main {
+  grid-template-columns: minmax(70px, .65fr) minmax(126px, 1.25fr) minmax(90px, 1fr) minmax(82px, auto);
+}
+.payment-table-header {
+  grid-template-columns: minmax(70px, .65fr) minmax(126px, 1.25fr) minmax(90px, 1fr) minmax(82px, auto) 84px;
+  padding-block: var(--space-3);
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.payment-table-header > :nth-child(n+4),
+.payment-row-main > strong {
+  text-align: right;
+}
+.payment-row-main {
+  min-height: 58px;
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.payment-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.payment-row-main:is(:hover, :focus-visible),
+.payment-debtor > a:is(:hover, :focus-visible) {
+  background: var(--surface-sunken);
+}
+.payment-row-method,
+.payment-row-date,
+.payment-client small {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.payment-receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: end;
+  min-height: 36px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.payment-receipt.is-receipted {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.payment-client {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.payment-client strong,
+.payment-client small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.payment-client small.tag {
+  width: fit-content;
+}
+.payment-debtor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 66px;
+  padding: var(--space-2) var(--space-4);
+}
+.payment-debtor a {
+  border-radius: var(--radius-md);
+}
+.payment-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.payment-metric {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+}
+.payment-metric-primary {
+  background: var(--graphite);
+  color: var(--on-graphite);
+}
+.payments-page > .payment-metric {
+  width: min(100%, 300px);
+}
+.payment-metric h2 {
+  font-size: 13px;
+}
+.payment-metric strong {
+  display: block;
+  margin-block: var(--space-2);
+  line-height: 1.2;
+  font-size: clamp(20px, 3vw, 30px);
+}
+.payment-metric p {
+  color: var(--on-graphite-muted);
+}
+.payment-methods {
+  padding: var(--space-4);
+}
+.payment-methods dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.payment-methods dl > :last-child {
+  border-bottom: 0;
+}
+.payment-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+@media (max-width: 767px) {
+  .payment-table-header {
+    display: none;
+  }
+  .payment-list-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .payment-row-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .payment-row-main .payment-client {
+    grid-area: 1 / 1;
+  }
+  .payment-row-main > strong {
+    grid-area: 1 / 2;
+  }
+}
+@media (max-width: 600px) {
+  .payments-page .page-head {
+    align-items: start;
+  }
+  .payments-page .page-head .mc-btn {
+    min-height: 44px;
+  }
+  .payments-tabs {
+    width: 100%;
+  }
+  .payments-tabs a {
+    flex: 1;
+    min-height: 44px;
+    padding-inline: var(--space-1);
+  }
+  .payment-filter select,
+  .payment-receipt {
+    min-height: 44px;
+  }
+  .payment-filter-total {
+    margin-inline-start: 0;
+  }
+  .payment-debtor {
+    gap: var(--space-2);
+  }
+  .payment-debtor .mc-btn {
+    padding-inline: var(--space-2);
+  }
+  .payment-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phone-nav > a > span {
+    position: relative;
+  }
+  .phone-nav-count {
+    position: absolute;
+    inset: -6px -5px auto auto;
+    display: grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    border-radius: var(--radius-pill);
+    background: var(--danger-ink);
+    color: var(--surface);
+    font-size: 10px;
+    padding-inline: 3px;
+  }
+}

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PrototypeRoute } from "../prototype-route";
 import { steps } from "../routes";
 const known = [
@@ -13,6 +13,9 @@ const known = [
   "/calendar",
   "/clients",
   "/profile",
+  "/payments/debtors",
+  "/payments/list",
+  "/payments/summary",
   ...steps,
 ];
 export default async function Page({
@@ -22,6 +25,7 @@ export default async function Page({
 }) {
   const { screen } = await params;
   const path = "/" + screen.join("/");
+  if (path === "/payments") redirect("/payments/list");
   if (
     !known.includes(path) &&
     !(screen.length === 2 && screen[0] === "clients")
