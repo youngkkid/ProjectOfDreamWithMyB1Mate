@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import {
   useLayoutEffect,
   useRef,
@@ -8,37 +7,81 @@ import {
   type RefObject,
 } from "react";
 import { X } from "lucide-react";
-export function Brand({ animated = false }: { animated?: boolean } = {}) {
+export function Mark({
+  size = 32,
+  tone = "light",
+}: {
+  size?: number;
+  tone?: "light" | "dark";
+}) {
+  // Logo mark «Укладка»: three bars on a tile. On dark surfaces the tile is lifted.
   return (
-    <span className="brand">
-      {animated ? (
-        <svg className="splash-mark" viewBox="0 0 132 132" aria-hidden="true">
-          <rect width="132" height="132" rx="35.6" fill="var(--graphite)" />
-          <g fill="var(--accent)">
-            <rect
-              x="60.72"
-              y="37.62"
-              width="39.6"
-              height="13.2"
-              rx="5.94"
-              opacity=".33"
-            />
-            <rect
-              x="42.24"
-              y="59.4"
-              width="58.08"
-              height="13.2"
-              rx="5.94"
-              opacity=".67"
-            />
-            <rect x="26.4" y="81.18" width="73.92" height="13.2" rx="5.94" />
-          </g>
-        </svg>
-      ) : (
-        <Image src="/icon.svg" width={32} height={32} alt="" />
-      )}
+    <svg
+      className="uk-mark"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+    >
+      <rect
+        width="32"
+        height="32"
+        rx="8.6"
+        fill={tone === "dark" ? "var(--graphite-tile)" : "var(--graphite)"}
+      />
+      <rect x="14.72" y="9.12" width="9.6" height="3.2" rx="1.44" fill="var(--accent)" opacity=".33" />
+      <rect x="10.24" y="14.4" width="14.08" height="3.2" rx="1.44" fill="var(--accent)" opacity=".67" />
+      <rect x="6.4" y="19.68" width="17.92" height="3.2" rx="1.44" fill="var(--accent)" />
+    </svg>
+  );
+}
+export function Brand({
+  tone = "light",
+  size = 32,
+}: { tone?: "light" | "dark"; size?: number } = {}) {
+  return (
+    <span className="brand uk-brand" data-tone={tone}>
+      <Mark size={size} tone={tone} />
       Уклад
     </span>
+  );
+}
+const splashHints = [
+  "10:00 · Маша Ковалёва",
+  "+6 000 ₽ · оплата",
+  "Пакет: осталось 3 из 8",
+  "Илья подтвердил занятие",
+];
+export function SplashScreen({
+  leaving = false,
+  status = "Собираем ваше расписание…",
+}: {
+  leaving?: boolean;
+  status?: string;
+}) {
+  return (
+    <main className={"uk-splash" + (leaving ? " is-leaving" : "")}>
+      <div className="uk-splash-grid" aria-hidden="true" />
+      <div className="uk-splash-hints" aria-hidden="true">
+        {splashHints.map((hint) => (
+          <span key={hint}>{hint}</span>
+        ))}
+      </div>
+      <div className="uk-splash-center">
+        <span className="uk-splash-mark" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <div>
+          <p className="uk-splash-name">Уклад</p>
+          <p className="uk-splash-status" role="status">
+            {status}
+          </p>
+        </div>
+      </div>
+      <small className="uk-splash-foot">Закрытая бета</small>
+    </main>
   );
 }
 export function Panel({

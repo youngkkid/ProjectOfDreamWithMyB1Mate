@@ -7,6 +7,8 @@ const known = [
   "/auth/verify",
   "/invite/demo",
   "/invite/expired",
+  "/beta",
+  "/beta/sent",
   "/home",
   "/calendar",
   "/clients",
