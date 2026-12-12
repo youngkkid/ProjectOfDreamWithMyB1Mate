@@ -213,12 +213,13 @@ export function Onboarding({ step }: { step: number }) {
                         <span className="uk-suffix">
                           <input
                             className="mc-input"
+                            type="number"
+                            min="0"
+                            step="1"
                             inputMode="numeric"
                             value={s.price}
                             placeholder="например, 1 500"
-                            onChange={(e) =>
-                              service(i, { price: e.target.value.replace(/\D/g, "") })
-                            }
+                            onChange={(e) => service(i, { price: e.target.value })}
                           />
                           <i>₽</i>
                         </span>
