@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { useDemo } from "./store";
+import { Panel } from "./ui";
+
+const professions = ["Репетитор", "Тренер", "Ментор", "Другое"];
+const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const zones = ["Калининград, UTC+2", "Москва, UTC+3", "Самара, UTC+4", "Екатеринбург, UTC+5", "Новосибирск, UTC+7", "Владивосток, UTC+10"];
+const digestTimes = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
+
+export function SettingsPage({ notifications }: { notifications: boolean }) {
+  const { profile, setProfile } = useDemo();
+  const [notice, setNotice] = useState("");
+  const [profession, setProfession] = useState(profile.profession);
+  const [hours, setHours] = useState(profile.hours);
+  const [channel, setChannel] = useState(profile.channel || "Выкл");
+  const [connection, setConnection] = useState(false);
+  const [telegram, setTelegram] = useState(profile.demoTelegramConnected ?? (profile.channel === "Telegram"));
+  const [error, setError] = useState("");
+
+  function profileSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const first = String(fields.get("first")).trim();
+    const last = String(fields.get("last")).trim();
+    const other = profession === "Другое" ? String(fields.get("other") ?? "").trim() : "";
+    if (!first || !last || (profession === "Другое" && !other) ||
+      hours.some((hour) => hour.active && (!hour.from || !hour.to || hour.from >= hour.to))) {
+      setError("Проверьте имя, профессию и рабочие часы.");
+      return;
+    }
+    setProfile({ first, last, profession, other, zone: String(fields.get("zone")), hours });
+    setError("");
+    setNotice("Профиль сохранён");
+  }
+
+  return (
+    <section className="mc-p0-stack">
+      <header className="page-head"><div><h1>Настройки</h1><small>Профиль, уведомления и вход</small></div></header>
+      <nav className="payments-tabs" aria-label="Настройки">
+        <Link href="/settings/profile" aria-current={!notifications ? "page" : undefined}>Профиль</Link>
+        <Link href="/settings/notifications" aria-current={notifications ? "page" : undefined}>Уведомления</Link>
+      </nav>
+      {notifications ? (
+        <div className="mc-p0-columns">
+          <form className="panel mc-p0-card" onSubmit={(event) => {
+            event.preventDefault();
+            const time = String(new FormData(event.currentTarget).get("time") ?? "");
+            if (!digestTimes.includes(time) || (channel === "Telegram" && !telegram)) return;
+            setProfile({ channel, digestTime: time });
+            setNotice("Настройки уведомлений сохранены");
+          }}>
+            <h2>Утренняя сводка</h2>
+            <label className="mc-field">Канал
+              <select className="mc-input" value={channel} onChange={(event) => setChannel(event.target.value)}>
+                <option>Выкл</option><option value="Email">Почта</option>
+                <option disabled={!telegram}>Telegram</option>
+              </select>
+            </label>
+            <label className="mc-field">Время сводки
+              <select className="mc-input" name="time" defaultValue={profile.digestTime ?? "08:00"}>
+                {digestTimes.map((time) => <option key={time}>{time}</option>)}
+              </select>
+            </label>
+            <p className="caption">{profile.zone} · доставка требует серверной интеграции</p>
+            <button className="mc-btn mc-btn-primary">Сохранить</button>
+          </form>
+          <section className="panel mc-p0-card">
+            <h2>Telegram</h2><p>{telegram ? "Telegram подключён в демо" : "Telegram не подключён"}</p>
+            {telegram ? <button className="mc-btn mc-btn-secondary" onClick={() => {
+              setTelegram(false);
+              setChannel(channel === "Telegram" ? "Email" : channel);
+              setProfile({ channel: profile.channel === "Telegram" ? "Email" : profile.channel, demoTelegramConnected: false });
+              setNotice("Telegram отключён в демо");
+            }}>Отключить</button> : <button className="mc-btn mc-btn-secondary" onClick={() => setConnection(true)}>Подключить</button>}
+          </section>
+        </div>
+      ) : (
+        <div className="mc-p0-columns mc-p0-profile">
+          <form className="panel mc-p0-card" onSubmit={profileSave}>
+            <h2>Профиль</h2>
+            <div className="editor-grid">
+              <label className="mc-field">Имя<input className="mc-input" name="first" required maxLength={60} defaultValue={profile.first} /></label>
+              <label className="mc-field">Фамилия<input className="mc-input" name="last" required maxLength={60} defaultValue={profile.last} /></label>
+            </div>
+            <label className="mc-field">Профессия<select className="mc-input" value={profession} onChange={(event) => setProfession(event.target.value)}>
+              {professions.map((label) => <option key={label}>{label}</option>)}
+            </select></label>
+            {profession === "Другое" && <label className="mc-field">Чем вы занимаетесь<input className="mc-input" name="other" required maxLength={60} defaultValue={profile.other} /></label>}
+            <div className="editor-grid">
+              <label className="mc-field">Часовой пояс<select className="mc-input" name="zone" defaultValue={profile.zone}>{[...new Set([profile.zone, ...zones])].map((zone) => <option key={zone}>{zone}</option>)}</select></label>
+              <label className="mc-field">Почта<input className="mc-input" readOnly value={profile.email} /></label>
+            </div>
+            <h3>Рабочие часы</h3>
+            {hours.map((hour, i) => (
+              <div className="mc-p0-hours" key={days[i]}>
+                <label className="check"><input type="checkbox" className="mc-switch" role="switch" checked={hour.active} onChange={(event) => setHours(hours.map((entry, j) => j === i ? { ...entry, active: event.target.checked } : entry))} /> {days[i]}</label>
+                <input className="mc-input" type="time" aria-label={days[i] + " с"} disabled={!hour.active} defaultValue={hour.from} onInput={(event) => {
+                  const value = event.currentTarget.value;
+                  setHours((current) => current.map((entry, j) => j === i ? { ...entry, from: value } : entry));
+                }} />
+                <input className="mc-input" type="time" aria-label={days[i] + " до"} disabled={!hour.active} defaultValue={hour.to} onInput={(event) => {
+                  const value = event.currentTarget.value;
+                  setHours((current) => current.map((entry, j) => j === i ? { ...entry, to: value } : entry));
+                }} />
+              </div>
+            ))}
+            {error && <p className="negative" role="alert">{error}</p>}
+            <button className="mc-btn mc-btn-primary">Сохранить</button>
+          </form>
+          <section className="panel mc-p0-card">
+            <h2>Вход</h2><p>По ссылке из письма</p>
+            <div className="editor-section"><strong>Текущий браузер</strong><small>Эта демосессия</small></div>
+            <p className="caption">Список устройств и выход из других сессий требуют серверной авторизации.</p>
+            <Link className="mc-btn mc-btn-secondary" href="/profile">Открыть профиль</Link>
+          </section>
+        </div>
+      )}
+      {notice && <p className="feedback" role="status">{notice}</p>}
+      {connection && <Panel nonModal title="Подключить Telegram" close={() => setConnection(false)}>
+        <div className="drawer-body"><p>В демо можно проверить состояние подключения. QR и доставка сводки требуют Telegram-бота.</p></div>
+        <footer className="drawer-footer"><button className="mc-btn mc-btn-primary" onClick={() => {
+          setTelegram(true);
+          setChannel("Telegram");
+          setProfile({ channel: "Telegram", demoTelegramConnected: true });
+          setConnection(false);
+          setNotice("Telegram подключён в демо");
+        }}>Подключить в демо</button></footer>
+      </Panel>}
+    </section>
+  );
+}

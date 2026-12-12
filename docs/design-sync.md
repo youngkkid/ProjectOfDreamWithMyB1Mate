@@ -38,6 +38,18 @@
 | Закрыть день | `/home?close=…` | `design/boards/CloseDay.png` | Почти совпадает |
 | Список клиентов | `/clients` | `Clients.png`, `ClientsSearch.png`, `ClientsFilters.png` | Требует реализации |
 
+### Демоэкраны этапа 4
+
+| Экран | Маршрут | Макеты и состояние |
+|---|---|---|
+| Карточка и приглашение | `/clients/[id]` | `Client`, `M_Client`, `ClientTgInvite`, `M_TgInvite`. Статус по каждому контакту, одноразовая демоссылка и копирование. |
+| Услуги и цены | `/services` | `Services`, `M_Services`, `M_ServiceEdit`. Добавление в конце списка, редактирование и архив. Длительность и формат в стандартных полях. |
+| Профиль и настройки | `/profile`, `/settings/profile`, `/settings/notifications` | `M_More`, `SettingsProfile`, `SettingsNotify`, `M_Settings`, `M_Notify`. Данные, рабочие часы и сводка сохраняются в демосессии. |
+| Шаблоны | `/messages` | `Messages`, `M_Messages`. Пять шаблонов, переменные и предпросмотр. |
+| Бета-доступ | `/demo/admin/testers`, `/demo/admin/requests` | `AdminTesters`, `AdminRequests`. Тестовые записи и статусы заявок текущей вкладки. |
+
+Функциональные проверки и оставшиеся зависимости перечислены в [журнале проверки](prototype-verification.md#4-карточка-клиента-и-остальные-экраны-p0).
+
 ### Экран загрузки — `design/boards/Splash.png`
 
 - **P1** Фон — мятный (accent) с графитовой сеткой по краям, а не светлый.

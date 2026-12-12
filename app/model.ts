@@ -1,3 +1,4 @@
+import type { TemplateKey } from "./message-templates";
 import type { HistoryEntry } from "./client-demo";
 
 export const TODAY = "2026-12-17";
@@ -47,12 +48,15 @@ export type ClientContactDetails = ClientContact & {
     receivesReminders: boolean;
   };
 };
+export type TelegramTarget = "client" | "person";
 export type Client = {
   id: string;
   name: string;
   subject: string;
   contact?: string;
   contactDetails?: ClientContactDetails;
+  telegramInvites?: Partial<Record<TelegramTarget, { token: string; expires: number }>>;
+  telegramConnections?: Partial<Record<TelegramTarget, boolean>>;
   createdOn?: string;
   price: number;
   about: string;
@@ -90,6 +94,7 @@ export type Payment = {
 };
 export type Pack = {
   id: string;
+  name?: string;
   clientId: string;
   count: number;
   left: number;
@@ -106,7 +111,17 @@ export type Records = {
   seeded: boolean;
   demoInvitePrepared?: boolean;
   lastPaymentMethod?: string;
+  demoBetaConfirmationEmail?: string;
+  demoBetaRequests?: {
+    email: string;
+    profession: string;
+    volume: string;
+    telegram: string;
+    submittedAt: number;
+    status: "new" | "invited" | "rejected";
+  }[];
 };
+export type PackageOffer = { id: string; name: string; count: number; price: number; days: number };
 export type Service = {
   name: string;
   minutes: number;
@@ -114,6 +129,8 @@ export type Service = {
   group: boolean;
   capacity: number;
   edited?: boolean;
+  archived?: boolean;
+  offers?: PackageOffer[];
 };
 export type Profile = {
   email: string;
@@ -128,6 +145,10 @@ export type Profile = {
   hours: { active: boolean; from: string; to: string }[];
   zone: string;
   channel: string;
+  digestTime?: string;
+  demoTelegramConnected?: boolean;
+  quietHours?: boolean;
+  templates?: Partial<Record<TemplateKey, string>>;
   sentAt: number;
   renewed: boolean;
   acceptedInvite?: boolean;
@@ -265,6 +286,11 @@ export function seed(data: Records): Records {
     ),
   );
   clients[0].tags = ["7 класс", "ОГЭ"];
+  clients[1].tags = ["9 класс", "ОГЭ"];
+  clients[1].contactDetails = { telegram: "ilya_petrov" };
+  clients[2].tags = ["Английский"];
+  clients[3].contactDetails = { phone: "+79115550127" };
+  clients[5].tags = ["7 класс"];
   clients[0].about =
     "Цель — ОГЭ на 5. Визуал, лучше заходят карточки и схемы. Не любит, когда торопят.";
   clients[0].notes = [
@@ -546,7 +572,7 @@ export function clientHistory(data: Records, client: Client): HistoryEntry[] {
         id: p.id,
         date: p.sold,
         kind: "package" as const,
-        title: "Продан пакет «" + p.count + " занятий»",
+        title: "Продан пакет «" + (p.name ?? p.count + " занятий") + "»",
         body: "до " + dateLabel(p.end),
         amount: "−" + money(p.price),
       })),

@@ -661,7 +661,7 @@ export function LessonPanel({
         />
       )}
       {deleting && canChange && (
-        <Panel title="Удалить занятие?" close={() => setDeleting(false)}>
+        <Panel nonModal title="Удалить занятие?" close={() => setDeleting(false)}>
           <div className="drawer-body">
             <p>
               {client.name} · {dateLabel(l.date)}, {l.time}

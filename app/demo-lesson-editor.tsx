@@ -3,7 +3,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CalendarClock, TriangleAlert } from "lucide-react";
 import {
-  createClient,
   dateLabel,
   newRecordId,
   minutes,
@@ -16,6 +15,7 @@ import {
   type Service,
 } from "./model";
 import { useDemo } from "./store";
+import { DemoClientEditor } from "./demo-client-editor";
 import { Panel } from "./ui";
 
 function clock(total: number) {
@@ -55,7 +55,7 @@ export function DemoLessonEditor({
 }) {
   const { records, profile, change } = useDemo();
   const clients = records.clients.filter((c) => c.status !== "archived");
-  const services = profile.services.filter((service) => !service.group);
+  const services = profile.services.filter((service) => !service.group && !service.archived);
   const move = Boolean(lesson && !editingDetails);
   const lessonClient = lesson && records.clients.find((c) => c.id === lesson.clientId);
   const initialSelection = clients.find((c) => c.id === initialClient);
@@ -66,8 +66,7 @@ export function DemoLessonEditor({
   const defaultService = services[serviceFor(initialSelection)];
   const [serviceIndex, setServiceIndex] = useState(serviceFor(initialSelection));
   const [clientId, setClientId] = useState(initialSelection?.id ?? "");
-  const [newClientName, setNewClientName] = useState("");
-  const [clientError, setClientError] = useState("");
+  const [addingClient, setAddingClient] = useState(false);
   const [error, setError] = useState("");
   const [day, setDay] = useState(lesson?.date ?? date);
   const [time, setTime] = useState(lesson?.time ?? (initialTime && validTime(initialTime) ? initialTime : "18:00"));
@@ -82,7 +81,6 @@ export function DemoLessonEditor({
   const durationEdited = useRef(false);
   const priceEdited = useRef(false);
   const savedLesson = useRef(false);
-  const clientNameInput = useRef<HTMLInputElement>(null);
   const clientSelect = useRef<HTMLSelectElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const selectedService = services[serviceIndex];
@@ -109,12 +107,11 @@ export function DemoLessonEditor({
   }
 
   function chooseClient(id: string) {
-    setClientId(id);
-    setClientError("");
     if (id === "new") {
-      requestAnimationFrame(() => clientNameInput.current?.focus());
+      setAddingClient(true);
       return;
     }
+    setClientId(id);
     const client = clients.find((item) => item.id === id);
     if (!client) return;
     chooseService(serviceFor(client));
@@ -126,31 +123,9 @@ export function DemoLessonEditor({
     }
   }
 
-  function addClient() {
-    const name = newClientName.trim();
-    if (!name || name.length > 80) {
-      setClientError("Введите имя длиной от 1 до 80 символов.");
-      clientNameInput.current?.focus();
-      return;
-    }
-    const client = {
-      ...createClient(name, selectedService?.name, Number(selectedService?.price) || 0),
-      createdOn: TODAY,
-    };
-    change((current) => ({ ...current, clients: [...current.clients, client] }));
-    setClientId(client.id);
-    setClientError("");
-    setNewClientName("");
-    clientSelect.current?.focus();
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (savedLesson.current) return;
-    if (clientId === "new") {
-      addClient();
-      return;
-    }
     const form = new FormData(event.currentTarget);
     const day = editingDetails && lesson ? lesson.date : String(form.get("date") ?? "");
     const time = editingDetails && lesson ? lesson.time : String(form.get("time") ?? "");
@@ -209,8 +184,8 @@ export function DemoLessonEditor({
     saved(day);
   }
 
-  return (
-    <Panel title={title} close={close} initialFocus={move ? dateInput : !lesson ? clientSelect : undefined}>
+  const panel = (
+    <Panel nonModal title={title} close={close} initialFocus={move ? dateInput : !lesson ? clientSelect : undefined}>
       <form className="drawer-layout" onSubmit={submit} onInput={() => error && setError("")} noValidate>
         <div className="drawer-body editor-form">
           {move && lesson && lessonClient && (
@@ -229,16 +204,6 @@ export function DemoLessonEditor({
                   <option value="new">+ Новый ученик</option>
                 </select>
               </label>
-              {clientId === "new" && (
-                <div className="editor-section">
-                  <label>
-                    Имя нового ученика
-                    <input ref={clientNameInput} value={newClientName} maxLength={80} onChange={(e) => setNewClientName(e.target.value)} />
-                  </label>
-                  {clientError && <p className="negative" role="alert">{clientError}</p>}
-                  <button type="button" className="mc-btn mc-btn-secondary" onClick={addClient}>Добавить ученика</button>
-                </div>
-              )}
               <label>
                 Услуга
                 <select name="subject" value={selectedService ? serviceIndex : ""} onChange={(e) => chooseService(Number(e.target.value))} required>
@@ -302,7 +267,11 @@ export function DemoLessonEditor({
               <strong>После переноса</strong>
               {lesson?.status === "Подтвердил" && <p>Подтверждение сбросится — оно относится к старому времени.</p>}
               <p>Изменение появится в истории ученика.</p>
-              <small>Отправка уведомлений в Telegram недоступна в деморежиме.</small>
+              <label className="check">
+                <input type="checkbox" role="switch" disabled />
+                Сообщить ученику
+              </label>
+              <small>Отправка уведомлений требует подключения Telegram.</small>
             </div>
           )}
           {!move && (
@@ -325,5 +294,20 @@ export function DemoLessonEditor({
         </footer>
       </form>
     </Panel>
+  );
+  return (
+    <>
+      {panel}
+      {addingClient && (
+        <DemoClientEditor
+          nested
+          onSaved={(client) => {
+            setClientId(client.id);
+            setError("");
+          }}
+          close={() => setAddingClient(false)}
+        />
+      )}
+    </>
   );
 }
