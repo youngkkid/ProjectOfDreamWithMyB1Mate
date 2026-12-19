@@ -33,7 +33,7 @@ export function Workspace({
   ];
   const debtors = getDebtors(records).length;
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (path === "/home" ? " mc-home-shell" : "")}>
       <a className="skip" href="#work">
         К содержанию
       </a>
@@ -128,7 +128,7 @@ export function Workspace({
           Профиль
         </Link>
       </nav>
-      <main id="work" className="client-main" tabIndex={-1}>
+      <main id="work" className={"client-main" + (path === "/home" ? " mc-home-main" : "")} tabIndex={-1}>
         {children}
       </main>
     </div>

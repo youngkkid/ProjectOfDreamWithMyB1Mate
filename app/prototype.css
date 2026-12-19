@@ -1383,7 +1383,7 @@ input[type="checkbox"] {
   background: var(--graphite-raised);
 }
 .sidebar :is(.profile, .menu-item):focus-visible {
-  box-shadow: 0 0 0 3px var(--on-graphite-muted);
+  box-shadow: var(--focus-ring);
 }
 .mc-btn-secondary:focus-visible,
 .mc-btn-ghost:focus-visible {
