@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -23,6 +24,21 @@ export function Workspace({
   signOut: () => void;
 }) {
   const { records, profile } = useDemo();
+  // Pointer-initiated focus restoration must not display keyboard-only rings.
+  useEffect(() => {
+    const root = document.documentElement;
+    const pointer = () => { root.dataset.inputModality = "pointer"; };
+    const keyboard = (event: KeyboardEvent) => {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey) root.dataset.inputModality = "keyboard";
+    };
+    document.addEventListener("pointerdown", pointer, true);
+    document.addEventListener("keydown", keyboard, true);
+    return () => {
+      document.removeEventListener("pointerdown", pointer, true);
+      document.removeEventListener("keydown", keyboard, true);
+      delete root.dataset.inputModality;
+    };
+  }, []);
   const initials = profile.first.charAt(0) + profile.last.charAt(0);
   const onProfile = path === "/profile";
   const links = [

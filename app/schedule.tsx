@@ -11,7 +11,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   Ellipsis,
 } from "lucide-react";
 import {
@@ -758,9 +757,15 @@ export function Calendar() {
     );
   const hours = Array.from({ length: end - begin }, (_, i) => begin + i),
     delta = week ? 7 : 1;
-  const nowOffset = (minutes(now) / 60 - begin) * 64;
+  const hourHeight = small ? 64 : 48;
+  const unmarked = all.filter((l) => l.status === "Не отмечен");
+  const unmarkedDescription = unmarked.slice(0, 2).map((lesson) => {
+    const name = records.clients.find((client) => client.id === lesson.clientId)?.name ?? "";
+    return name + ", " + dayName(lesson.date) + " " + lesson.time;
+  }).join(" · ");
+  const nowOffset = (minutes(now) / 60 - begin) * hourHeight;
   const showNow =
-    dates.includes(TODAY) && nowOffset >= 0 && nowOffset < hours.length * 64;
+    dates.includes(TODAY) && nowOffset >= 0 && nowOffset < hours.length * hourHeight;
   const nextHour = String(Math.min(23, Math.floor(minutes(now) / 60) + 1)).padStart(2, "0");
   function openNewLesson(day: string, start: string | null = null) {
     announce("");
@@ -804,7 +809,7 @@ export function Calendar() {
   );
   return (
     <>
-      <header className="page-head">
+      <header className="page-head mc-calendar-heading">
         <div>
           <h1>
             {dateLabel(dates[0], {
@@ -857,29 +862,19 @@ export function Calendar() {
             ))}
         </div>
       )}
-      <section className="box calendar mc-calendar-workspace">
-        {!small && all.some((l) => l.status === "Не отмечен") && (
-          <div className="cal-alert">
-            <Clock3 size={16} />
-            <span>
-              Не отмечены прошедшие занятия ·{" "}
-              {all.filter((l) => l.status === "Не отмечен").map((lesson) =>
-                lesson.time + " " + (records.clients.find((client) => client.id === lesson.clientId)?.name ?? "")
-              ).join(" · ")}
-            </span>
-            <button
-              onClick={(e) =>
-                openPanel(
-                  e.currentTarget,
-                  "lesson",
-                  all.find((l) => l.status === "Не отмечен")!.id,
-                )
-              }
-            >
-              Отметить
-            </button>
+      {!small && unmarked.length > 0 && (
+        <div className="cal-alert mc-calendar-alert">
+          <span className="mc-badge mc-badge-warning">{unmarked.length}</span>
+          <div className="mc-alert-copy">
+            <strong>Не отмечены прошедшие занятия</strong>
+            <span>· {unmarkedDescription}{unmarked.length > 2 ? " · ещё " + (unmarked.length - 2) : ""}</span>
           </div>
-        )}
+          <button className="mc-btn mc-btn-ghost mc-btn-sm" onClick={(e) => openPanel(e.currentTarget, "lesson", unmarked[0].id)}>
+            Отметить
+          </button>
+        </div>
+      )}
+      <section className="box calendar mc-calendar-workspace" style={{ "--calendar-hour": hourHeight + "px" } as React.CSSProperties}>
         {!small && controls}
         {!all.length && !small && <p className="feedback">На этот период занятий нет.</p>}
         <div
@@ -896,7 +891,7 @@ export function Calendar() {
             }
             style={{
               gridTemplateColumns:
-                "48px repeat(" + dates.length + ", minmax(0, 1fr))",
+                (small ? "48px repeat(" : "40px repeat(") + dates.length + ", minmax(0, 1fr))",
             }}
           >
             <div />
@@ -916,13 +911,13 @@ export function Calendar() {
                   onClick={() => patch({ date: d, view: "day" })}
                 >
                   {dayName(d)} <b>{Number(d.slice(-2))}</b>
-                  {!profile.hours[(new Date(d + "T12:00Z").getUTCDay() + 6) % 7].active && <small>Выходной</small>}
+
                 </button>
               ))}
             </div>
             <div className="axis">
               {hours.map((h) => (
-                <small key={h}>{h}:00</small>
+                <small key={h} data-near-now={showNow && Math.abs(h * 60 - minutes(now)) < 15}>{h}:00</small>
               ))}
               {showNow && (
                 <span className="cal-time-label" style={{ top: nowOffset }}>
@@ -937,7 +932,8 @@ export function Calendar() {
                 <div
                   className="cal-column"
                   key={d}
-                  style={{ height: hours.length * 64 }}
+                  data-today={d === TODAY}
+                  style={{ height: hours.length * hourHeight }}
                 >
                   {hours.map((hour) => {
                     const start = String(hour).padStart(2, "0") + ":00";
@@ -953,6 +949,7 @@ export function Calendar() {
                             ? "off-hours"
                             : "")
                         }
+                        data-time={start}
                         aria-label={"Добавить занятие: " + dateLabel(d) + ", " + start}
                         tabIndex={d === date ? 0 : -1}
                         onClick={() => openNewLesson(d, start)}
@@ -970,6 +967,8 @@ export function Calendar() {
                             }
                           : undefined}
                         className={"event " + tone(l.status)}
+                        data-compact={l.duration / 60 * hourHeight < 42}
+                        title={records.clients.find((c) => c.id === l.clientId)?.name + " · " + l.time + " · " + (l.subject ?? "")}
                         aria-pressed={selected?.id === l.id}
                         aria-label={
                           (week ? dateLabel(l.date) + ", " : "") +
@@ -981,8 +980,8 @@ export function Calendar() {
                           l.status
                         }
                         style={{
-                          top: (minutes(l.time) / 60 - begin) * 64,
-                          height: (l.duration / 60) * 64 - 3,
+                          top: (minutes(l.time) / 60 - begin) * hourHeight,
+                          height: Math.max(4, (l.duration / 60) * hourHeight - 1),
                           left: "calc(" + (lane / lanes) * 100 + "% + 2px)",
                           right:
                             "calc(" +
@@ -1000,14 +999,15 @@ export function Calendar() {
                           }
                         </b>
                         <span>
-                          {l.time} ·{" "}
-                          {l.subject ??
+                          {l.time}{small && "–" + String(Math.floor((minutes(l.time) + l.duration) / 60)).padStart(2, "0") + ":" + String((minutes(l.time) + l.duration) % 60).padStart(2, "0")} ·{" "}
+                          {l.status === "Отменено" ? "отменено" : l.subject ??
                             records.clients.find((c) => c.id === l.clientId)
                               ?.subject}
                         </span>
                       </button>
                     ),
                   )}
+                  {!h.active && !all.some((lesson) => lesson.date === d) && <span className="day-off-label">Выходной</span>}
                   {showNow && (
                     <i
                       className={
