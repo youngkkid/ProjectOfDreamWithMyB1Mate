@@ -279,14 +279,14 @@ export function DemoLessonEditor({
                   <input ref={dateInput} name="date" type="date" min={earliest} required defaultValue={day} onInput={(e) => setDay(e.currentTarget.value)} />
                 </label>
                 <label>
-                  {move ? "Время" : "Начало"}
+                  Время
                   <input name="time" type="time" required defaultValue={time} onInput={(e) => setTime(e.currentTarget.value)} />
                 </label>
               </>
             )}
             <label>
-              Длительность, мин
-              <input name="duration" type="number" min="5" max="480" value={duration} required onChange={(e) => { durationEdited.current = true; setDuration(e.target.value); }} />
+              Длительность
+              <span className="mc-input-unit"><input aria-label="Длительность, мин" name="duration" type="number" min="5" max="480" value={duration} required onChange={(e) => { durationEdited.current = true; setDuration(e.target.value); }} /><span aria-hidden="true">мин</span></span>
             </label>
           </div>
           {editingDetails && lesson && (

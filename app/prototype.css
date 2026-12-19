@@ -2240,11 +2240,6 @@ input[type="checkbox"] {
 .positive {
   color: var(--accent-ink);
 }
-@media (min-width: 1024px) {
-  .app-shell:has(.drawer.side-panel[open]:not(:modal)) .client-main {
-    margin-right: min(420px, 30vw);
-  }
-}
 @media (min-width: 601px) and (max-width: 767px) {
   .drawer.side-panel {
     width: min(420px, 65vw);
