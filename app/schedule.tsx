@@ -3,17 +3,15 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowDownLeft,
   ArrowUpRight,
   CalendarDays,
-  CalendarCheck,
+  Plus,
+  Check,
+  CircleSlash,
+  X,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   Ellipsis,
-  Layers3,
-  UsersRound,
-  Wallet,
 } from "lucide-react";
 import {
   dateLabel,
@@ -71,7 +69,8 @@ function tone(status: string) {
           : "neutral";
 }
 function State({ value }: { value: string }) {
-  return <span className={"pill " + tone(value)}>{value}</span>;
+  const variant = { green: "success", amber: "warning", blue: "info", red: "danger", neutral: "neutral" }[tone(value)];
+  return <span className={"mc-badge mc-badge-" + variant}>{value}</span>;
 }
 function useScheduleQuery() {
   const search = useSearchParams(),
@@ -234,6 +233,10 @@ export function Dashboard() {
   ];
   const nextSetup = setup.indexOf(false);
   const setupComplete = records.seeded || nextSetup < 0;
+  const weekPayments = [0, 1, 2, 3].map((n) => records.payments
+    .filter((p) => p.date.slice(0, 7) === TODAY.slice(0, 7) && Math.min(3, Math.floor((Number(p.date.slice(-2)) - 1) / 7)) === n)
+    .reduce((a,p) => a + p.amount, 0));
+  const chartMax = Math.max(1, ...weekPayments);
   const stats = [
     {
       label: "Получено в декабре",
@@ -248,7 +251,6 @@ export function Dashboard() {
         : received
           ? "За прошлый месяц: " + money(0)
           : "Появится после первой оплаты",
-      icon: ArrowDownLeft,
     },
     {
       label: "Должны",
@@ -256,22 +258,16 @@ export function Dashboard() {
       caption: debtors.length
         ? "Клиентов с долгом · " + debtors.length
         : "Никто не должен",
-      icon: Wallet,
     },
     {
       label: "Уроки на неделе",
-      value:
-        weekLessons.filter((l) => l.status === "Прошло").length +
-        " из " +
-        weekLessons.length,
+      value: String(weekLessons.filter((l) => l.status === "Прошло").length),
       caption: "14–20 декабря",
-      icon: CalendarDays,
     },
     {
       label: "Активные клиенты",
       value: active,
-      caption: newClients ? "Новых за месяц: " + newClients : active ? "С занятиями за 30 дней" : "Пока никого",
-      icon: UsersRound,
+      caption: newClients ? "+" + newClients + " новых в декабре" : active ? "С занятиями за 30 дней" : "Пока никого",
     },
   ];
   return (
@@ -290,38 +286,16 @@ export function Dashboard() {
           </small>
         </div>
         <div className="head-actions dashboard-actions">
-          <details className="demo-menu mc-home-demo" ref={demoMenu}>
-            <summary className="mc-btn mc-btn-secondary">Демо</summary>
-            <div className="demo-menu-body">
-              <Link className="mc-btn mc-btn-secondary" href="/demo/admin/testers">Демо бета-доступа</Link>
-              <button className="mc-btn mc-btn-secondary" onClick={loadData}>
-                Добавить демоданные
-              </button>
-              <label>
-                Время в демо
-                <select
-                  className="mc-input"
-                  value={now === "19:00" ? "19:00" : DEMO_TIME}
-                  onChange={(e) => patch({ time: e.target.value, close: null })}
-                >
-                  <option value={DEMO_TIME}>{DEMO_TIME} · до конца дня</option>
-                  <option value="19:00">
-                    19:00 · после последнего занятия
-                  </option>
-                </select>
-              </label>
-            </div>
-          </details>
           {setupComplete && (
             <>
               <button className="mc-btn mc-btn-secondary mc-home-new-client" onClick={() => setCreation("client")}>
-                + Ученик
+                <Plus size={16} /> Клиент
               </button>
               <button
                 className="mc-btn mc-btn-primary"
                 onClick={() => setCreation("lesson")}
               >
-                + Урок
+                <Plus size={16} /> Урок
               </button>
             </>
           )}
@@ -442,84 +416,31 @@ export function Dashboard() {
           </section>
         </div>
       )}
-      <section className="overview home-stats">
-        {stats.map(({ label, value, caption, icon: Icon }, i) => (
+      {!setupComplete && <h2 className="mc-home-stats-label">Статистика</h2>}
+      <section className={"overview home-stats " + (!setupComplete ? "mc-home-empty-stats" : "")}>
+        {stats.map(({ label, value, caption }, i) => (
           <article className={"metric panel" + (i === 0 ? " mc-home-revenue" : "")} key={label}>
-            <h2>
-              <Icon size={16} />
-              {i < 2 ? (
-                <Link href={i === 0 ? "/payments/summary" : "/payments/debtors"}>{label}</Link>
-              ) : <Link href={i === 2 ? "/calendar" : "/clients"}>{label}</Link>}
-            </h2>
-            <p
-              className={
-                "metric-value " + (i === 1 && debtors.length ? "negative" : "")
-              }
-            >
-              {value}
-            </p>
-            {i === 0 && (
-              <div
-                className="mini-chart"
-                aria-label="Оплаты по неделям декабря"
-              >
-                {[0, 1, 2, 3].map((n) => {
-                  const sum = records.payments
-                    .filter(
-                      (p) =>
-                        p.date.slice(0, 7) === TODAY.slice(0, 7) &&
-                        Math.min(
-                          3,
-                          Math.floor((Number(p.date.slice(-2)) - 1) / 7),
-                        ) === n,
-                    )
-                    .reduce((a, p) => a + p.amount, 0);
-                  return (
-                    <i
-                      key={n}
-                      title={money(sum)}
-                      style={{
-                        height: Math.max(3, (24 * sum) / Math.max(1, received)),
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            )}
-            {i === 1 && (
-              <div className="mini-avatars">
-                {debtors.slice(0, 3).map(({ c }) => (
-                  <span key={c.id}>
-                    {c.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                  </span>
-                ))}
-                {debtors.length > 3 && <span>+{debtors.length - 3}</span>}
-              </div>
-            )}
-            {i === 2 && (
-              <div
-                className="mini-chart week-chart"
-                aria-label="Занятия по дням недели"
-              >
-                {seven.map((i) => {
-                  const date = shift(WEEK, i);
-                  const count = weekLessons.filter(
-                    (lesson) => lesson.date === date,
-                  ).length;
-                  return (
-                    <i
-                      key={date}
-                      title={dayName(date) + " · " + count}
-                      style={{ height: Math.min(24, 3 + count * 3) }}
-                    />
-                  );
-                })}
-              </div>
-            )}
-            <p className={i === 0 && receivedBefore > 0 ? "metric-caption mc-badge mc-badge-success" : "metric-caption"}>{caption}</p>
+            <div className="mc-home-metric-copy">
+              <h2><Link href={["/payments/summary","/payments/debtors","/calendar","/clients"][i]}>{label}</Link></h2>
+              <p className={"metric-value " + (i === 1 && debtors.length ? "negative" : "")}>
+                {value}{i === 2 && <small> из {weekLessons.length}</small>}
+              </p>
+              {i === 0 && <p className={"metric-caption " + (receivedBefore > 0 ? "mc-home-trend" : "")}>{caption}</p>}
+              {i === 1 && <div className="mc-home-debt-meta">
+                {!!debtors.length && <div className="mini-avatars" aria-hidden="true">
+                  {debtors.slice(0, 3).map(({c}) => <span key={c.id}>{c.name.split(" ").map(n => n[0]).join("")}</span>)}
+                  {debtors.length > 3 && <span className="mc-overflow-avatar">+{debtors.length - 3}</span>}
+                </div>}
+                <p className="metric-caption">{debtors.length ? debtors.length + " " + (plural.select(debtors.length) === "one" ? "клиент" : plural.select(debtors.length) === "few" ? "клиента" : "клиентов") : caption}</p>
+              </div>}
+              {i === 2 && <div className="mc-home-week-chart" aria-label="Занятия по дням недели">
+                {seven.map(n => { const d = shift(WEEK,n); const lessons = weekLessons.filter(l=>l.date===d); const completed = lessons.filter(l=>l.status==="Прошло").length; return <span key={d} title={dayName(d)+" · "+lessonCount(lessons.length)} style={{height: Math.max(4, Math.min(32, lessons.length * 8))}}><i style={{height: lessons.length ? completed / lessons.length * 100 + "%" : "0%"}}/></span>; })}
+              </div>}
+              {i === 3 && <p className={"metric-caption " + (newClients ? "mc-home-new-badge" : "")}>{caption}</p>}
+            </div>
+            {i === 0 && <div className="mc-home-revenue-chart" aria-label="Оплаты по неделям декабря">
+              {weekPayments.map((sum,n) => <div key={n}><i data-empty={sum<=0} style={{height:Math.max(6,Math.round(60 * Math.max(0,sum)/chartMax))}} title={money(sum)}/><small>{["1–7","8–14","15–21","22–31"][n]}</small></div>)}
+            </div>}
           </article>
         ))}
       </section>
@@ -528,27 +449,24 @@ export function Dashboard() {
           <section className="box agenda">
             <header className="row-between">
               <div>
-                <small>
-                  {dateLabel(date, { day: "numeric", month: "long" })}
-                </small>
                 <h2>
                   {date === TODAY ? "Сегодня" : dateLabel(date, { weekday: "long" })}
-                  {" · " + lessonCount(today.filter((lesson) => lesson.status !== "Отменено").length)}
+                  <span className="mc-home-agenda-count">{" · " + lessonCount(today.filter((lesson) => lesson.status !== "Отменено").length)}</span>
                 </h2>
               </div>
               <div className="head-actions">
                 <Link
-                  className="secondary mc-home-open-calendar"
+                  className="mc-btn mc-btn-ghost mc-btn-sm mc-home-open-calendar"
                   href={"/calendar?date=" + date + "&time=" + now}
                 >
                   Открыть календарь
                 </Link>
                 {canClose && (
                   <button
-                    className="mc-btn mc-btn-dark"
+                    className="mc-btn mc-btn-dark mc-btn-sm"
                     onClick={(e) => openPanel(e.currentTarget, "close", date)}
                   >
-                    <CalendarCheck size={16} />
+                    <Check size={16} />
                     Закрыть день
                   </button>
                 )}
@@ -577,14 +495,12 @@ export function Dashboard() {
                 <button
                   key={d}
                   aria-pressed={d === date}
+                  data-empty={!records.lessons.some(l => l.date === d && l.status !== "Отменено")}
                   aria-label={dateLabel(d) + " · " + lessonCount(records.lessons.filter((l) => l.date === d && l.status !== "Отменено").length)}
                   onClick={() => patch({ date: d })}
                 >
-                  <small>{dayName(d)}</small>
-                  <b>{Number(d.slice(-2))}</b>
-                  <span>
-                    {records.lessons.filter((l) => l.date === d && l.status !== "Отменено").length}
-                  </span>
+                  <span className="mc-home-day-caption"><small>{dayName(d)}</small> <b>{Number(d.slice(-2))}</b></span>
+                  <span className="mc-home-day-total">{(() => {const count = records.lessons.filter(l => l.date === d && l.status !== "Отменено").length; return count ? lessonCount(count) : "нет уроков";})()}</span>
                 </button>
               ))}
               </div>
@@ -643,10 +559,10 @@ export function Dashboard() {
                           {started && (
                             <>
                               <button onClick={() => quickMark(l, "Прошло")}>
-                                Прошло
+                                <Check size={16} /> Прошло
                               </button>
                               <button onClick={() => quickMark(l, "Не пришёл")}>
-                                Неявка
+                                <CircleSlash size={16} /> Неявка
                               </button>
                             </>
                           )}
@@ -660,7 +576,7 @@ export function Dashboard() {
                               )
                             }
                           >
-                            Перенести
+                            <CalendarDays size={16} /> Перенести
                           </button>
                           <button
                             onClick={(e) =>
@@ -672,7 +588,7 @@ export function Dashboard() {
                               )
                             }
                           >
-                            Отменить урок
+                            <X size={16} /> Отменить урок
                           </button>
                         </div>
                       </details>
@@ -687,66 +603,63 @@ export function Dashboard() {
               </div>
             )}
           </section>
-          <section className="box attention">
+          <section className="mc-home-attention">
             <h2>Требует внимания</h2>
-            {!overdue.length && !debtors.length && !low.length && (
-              <p>Всё в порядке.</p>
-            )}
-            <div className="attention-groups">
-              {overdue.length > 0 && (
-                <div>
-                  <h3>
-                    <Clock3 size={15} />
-                    Уроки без отметки
-                  </h3>
-                  {[...new Set(overdue.map((l) => l.date))]
-                    .slice(-5)
-                    .reverse()
-                    .map((d) => (
-                      <button
-                        key={d}
-                        onClick={(e) => openPanel(e.currentTarget, "close", d)}
-                      >
-                        {dateLabel(d)}
-                        <b>{overdue.filter((l) => l.date === d).length}</b>
-                      </button>
-                    ))}
-                </div>
-              )}
-              {debtors.length > 0 && (
-                <div>
-                  <h3>
-                    <Wallet size={15} />
-                    Клиенты с долгом
-                  </h3>
-                  {debtors.slice(0, 5).map(({ c, sum }) => (
-                    <Link key={c.id} href={"/clients/" + c.id}>
-                      {c.name}
-                      <b>{money(-sum)}</b>
-                    </Link>
-                  ))}
-                </div>
-              )}
-              {low.length > 0 && (
-                <div>
-                  <h3>
-                    <Layers3 size={15} />
-                    Пакеты заканчиваются
-                  </h3>
-                  {low.slice(0, 5).map((p) => (
-                    <Link key={p.id} href={"/clients/" + p.clientId}>
-                      {records.clients.find((c) => c.id === p.clientId)?.name}
-                      <b>
-                        {p.left === 1 ? "Осталось 1" : "До " + dateLabel(p.end)}
-                      </b>
-                    </Link>
-                  ))}
-                </div>
-              )}
+            {!overdue.length && !debtors.length && !low.length && <p className="mc-home-attention-empty">Всё в порядке.</p>}
+            <div className="mc-home-attention-mobile">
+              {!!overdue.length && <button onClick={e=>openPanel(e.currentTarget,"close",[...overdue].sort((a,b)=>a.date.localeCompare(b.date))[0].date)}>Уроки без отметки <b>{overdue.length}</b></button>}
+              {!!debtors.length && <Link href="/payments/debtors">Ученики с долгом <b className="negative">{money(debtors.reduce((n,d)=>n-d.sum,0))}</b></Link>}
+              {!!low.length && <Link href={"/clients/"+low[0].clientId}>Пакеты заканчиваются <b>{low.length}</b></Link>}
+            </div>
+            <div className="mc-home-attention-grid">
+              {!!overdue.length && <article className="mc-home-attention-card">
+                <header><h3>Уроки<br/>без отметки</h3><strong>{overdue.length} <small>{lessonCount(overdue.length).split(" ")[1]}</small></strong></header>
+                <div className="mc-home-attention-rows">{[...overdue].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,3).map(l=>{
+                  const c=records.clients.find(c=>c.id===l.clientId);
+                  return <button key={l.id} onClick={e=>openPanel(e.currentTarget,"lesson",l.id)}><span><b>{c?.name}</b><small>{l.subject ?? c?.subject}</small></span><small>{dateLabel(l.date,{weekday:"short",day:"numeric"})}, {l.time}</small></button>;
+                })}</div>
+                <footer><button className="mc-btn mc-btn-secondary mc-btn-sm" onClick={e=>openPanel(e.currentTarget,"close",[...overdue].sort((a,b)=>a.date.localeCompare(b.date))[0].date)}>Отметить прошлые дни</button></footer>
+              </article>}
+              {!!debtors.length && <article className="mc-home-attention-card">
+                <header><h3>Клиенты<br/>с долгом</h3><strong className="negative">{money(debtors.reduce((n,d)=>n-d.sum,0))}</strong></header>
+                <div className="mc-home-attention-rows">{debtors.slice(0,3).map(({c,sum})=>{
+                  const last=records.lessons.filter(l=>l.clientId===c.id && l.date<=TODAY && l.status==="Прошло").sort((a,b)=>b.date.localeCompare(a.date))[0];
+                  return <Link key={c.id} href={"/clients/"+c.id}><span><b>{c.name}</b>{last && <small>последний урок {dateLabel(last.date)}</small>}</span><b>{money(-sum)}</b></Link>;
+                })}</div>
+                <footer><Link className="mc-btn mc-btn-secondary mc-btn-sm" href="/payments/debtors">Все должники · {debtors.length}</Link></footer>
+              </article>}
+              {!!low.length && <article className="mc-home-attention-card">
+                <header><h3>Пакеты<br/>заканчиваются</h3><strong>{low.length} <small>{plural.select(low.length)==="one"?"пакет":plural.select(low.length)==="few"?"пакета":"пакетов"}</small></strong></header>
+                <div className="mc-home-attention-rows">{low.slice(0,3).map(p=><Link key={p.id} href={"/clients/"+p.clientId}><span><b>{records.clients.find(c=>c.id===p.clientId)?.name}</b><small>{p.name ?? p.count+" занятий"}</small></span><small>{p.left===1?"осталось 1":"до "+dateLabel(p.end)}</small></Link>)}</div>
+                <footer><Link className="mc-btn mc-btn-secondary mc-btn-sm" href={"/clients/"+low[0].clientId}>Открыть пакеты</Link></footer>
+              </article>}
             </div>
           </section>
         </>
       )}
+      <div className="mc-home-demo-tools">          <details className="demo-menu mc-home-demo" ref={demoMenu}>
+            <summary className="mc-btn mc-btn-secondary">Демо</summary>
+            <div className="demo-menu-body">
+              <Link className="mc-btn mc-btn-secondary" href="/demo/admin/testers">Демо бета-доступа</Link>
+              <button className="mc-btn mc-btn-secondary" onClick={loadData}>
+                Добавить демоданные
+              </button>
+              <label>
+                Время в демо
+                <select
+                  className="mc-input"
+                  value={now === "19:00" ? "19:00" : DEMO_TIME}
+                  onChange={(e) => patch({ time: e.target.value, close: null })}
+                >
+                  <option value={DEMO_TIME}>{DEMO_TIME} · до конца дня</option>
+                  <option value="19:00">
+                    19:00 · после последнего занятия
+                  </option>
+                </select>
+              </label>
+            </div>
+          </details>
+      </div>
       {creation === "client" && (
         <DemoClientEditor close={() => setCreation(null)} onSaved={() => announce("Ученик добавлен")} />
       )}
@@ -844,9 +757,15 @@ export function Calendar() {
     );
   const hours = Array.from({ length: end - begin }, (_, i) => begin + i),
     delta = week ? 7 : 1;
-  const nowOffset = (minutes(now) / 60 - begin) * 64;
+  const hourHeight = small ? 64 : 48;
+  const unmarked = all.filter((l) => l.status === "Не отмечен");
+  const unmarkedDescription = unmarked.slice(0, 2).map((lesson) => {
+    const name = records.clients.find((client) => client.id === lesson.clientId)?.name ?? "";
+    return name + ", " + dayName(lesson.date) + " " + lesson.time;
+  }).join(" · ");
+  const nowOffset = (minutes(now) / 60 - begin) * hourHeight;
   const showNow =
-    dates.includes(TODAY) && nowOffset >= 0 && nowOffset < hours.length * 64;
+    dates.includes(TODAY) && nowOffset >= 0 && nowOffset < hours.length * hourHeight;
   const nextHour = String(Math.min(23, Math.floor(minutes(now) / 60) + 1)).padStart(2, "0");
   function openNewLesson(day: string, start: string | null = null) {
     announce("");
@@ -890,7 +809,7 @@ export function Calendar() {
   );
   return (
     <>
-      <header className="page-head">
+      <header className="page-head mc-calendar-heading">
         <div>
           <h1>
             {dateLabel(dates[0], {
@@ -943,29 +862,19 @@ export function Calendar() {
             ))}
         </div>
       )}
-      <section className="box calendar mc-calendar-workspace">
-        {!small && all.some((l) => l.status === "Не отмечен") && (
-          <div className="cal-alert">
-            <Clock3 size={16} />
-            <span>
-              Не отмечены прошедшие занятия ·{" "}
-              {all.filter((l) => l.status === "Не отмечен").map((lesson) =>
-                lesson.time + " " + (records.clients.find((client) => client.id === lesson.clientId)?.name ?? "")
-              ).join(" · ")}
-            </span>
-            <button
-              onClick={(e) =>
-                openPanel(
-                  e.currentTarget,
-                  "lesson",
-                  all.find((l) => l.status === "Не отмечен")!.id,
-                )
-              }
-            >
-              Отметить
-            </button>
+      {!small && unmarked.length > 0 && (
+        <div className="cal-alert mc-calendar-alert">
+          <span className="mc-badge mc-badge-warning">{unmarked.length}</span>
+          <div className="mc-alert-copy">
+            <strong>Не отмечены прошедшие занятия</strong>
+            <span>· {unmarkedDescription}{unmarked.length > 2 ? " · ещё " + (unmarked.length - 2) : ""}</span>
           </div>
-        )}
+          <button className="mc-btn mc-btn-ghost mc-btn-sm" onClick={(e) => openPanel(e.currentTarget, "lesson", unmarked[0].id)}>
+            Отметить
+          </button>
+        </div>
+      )}
+      <section className="box calendar mc-calendar-workspace" style={{ "--calendar-hour": hourHeight + "px" } as React.CSSProperties}>
         {!small && controls}
         {!all.length && !small && <p className="feedback">На этот период занятий нет.</p>}
         <div
@@ -982,7 +891,7 @@ export function Calendar() {
             }
             style={{
               gridTemplateColumns:
-                "48px repeat(" + dates.length + ", minmax(0, 1fr))",
+                (small ? "48px repeat(" : "40px repeat(") + dates.length + ", minmax(0, 1fr))",
             }}
           >
             <div />
@@ -1002,13 +911,13 @@ export function Calendar() {
                   onClick={() => patch({ date: d, view: "day" })}
                 >
                   {dayName(d)} <b>{Number(d.slice(-2))}</b>
-                  {!profile.hours[(new Date(d + "T12:00Z").getUTCDay() + 6) % 7].active && <small>Выходной</small>}
+
                 </button>
               ))}
             </div>
             <div className="axis">
               {hours.map((h) => (
-                <small key={h}>{h}:00</small>
+                <small key={h} data-near-now={showNow && Math.abs(h * 60 - minutes(now)) < 15}>{h}:00</small>
               ))}
               {showNow && (
                 <span className="cal-time-label" style={{ top: nowOffset }}>
@@ -1023,7 +932,8 @@ export function Calendar() {
                 <div
                   className="cal-column"
                   key={d}
-                  style={{ height: hours.length * 64 }}
+                  data-today={d === TODAY}
+                  style={{ height: hours.length * hourHeight }}
                 >
                   {hours.map((hour) => {
                     const start = String(hour).padStart(2, "0") + ":00";
@@ -1039,6 +949,7 @@ export function Calendar() {
                             ? "off-hours"
                             : "")
                         }
+                        data-time={start}
                         aria-label={"Добавить занятие: " + dateLabel(d) + ", " + start}
                         tabIndex={d === date ? 0 : -1}
                         onClick={() => openNewLesson(d, start)}
@@ -1056,6 +967,8 @@ export function Calendar() {
                             }
                           : undefined}
                         className={"event " + tone(l.status)}
+                        data-compact={l.duration / 60 * hourHeight < 42}
+                        title={records.clients.find((c) => c.id === l.clientId)?.name + " · " + l.time + " · " + (l.subject ?? "")}
                         aria-pressed={selected?.id === l.id}
                         aria-label={
                           (week ? dateLabel(l.date) + ", " : "") +
@@ -1067,8 +980,8 @@ export function Calendar() {
                           l.status
                         }
                         style={{
-                          top: (minutes(l.time) / 60 - begin) * 64,
-                          height: (l.duration / 60) * 64 - 3,
+                          top: (minutes(l.time) / 60 - begin) * hourHeight,
+                          height: Math.max(4, (l.duration / 60) * hourHeight - 1),
                           left: "calc(" + (lane / lanes) * 100 + "% + 2px)",
                           right:
                             "calc(" +
@@ -1086,14 +999,15 @@ export function Calendar() {
                           }
                         </b>
                         <span>
-                          {l.time} ·{" "}
-                          {l.subject ??
+                          {l.time}{small && "–" + String(Math.floor((minutes(l.time) + l.duration) / 60)).padStart(2, "0") + ":" + String((minutes(l.time) + l.duration) % 60).padStart(2, "0")} ·{" "}
+                          {l.status === "Отменено" ? "отменено" : l.subject ??
                             records.clients.find((c) => c.id === l.clientId)
                               ?.subject}
                         </span>
                       </button>
                     ),
                   )}
+                  {!h.active && !all.some((lesson) => lesson.date === d) && <span className="day-off-label">Выходной</span>}
                   {showNow && (
                     <i
                       className={

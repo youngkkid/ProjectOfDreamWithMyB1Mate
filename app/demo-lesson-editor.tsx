@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { ArrowRight, CalendarClock, TriangleAlert } from "lucide-react";
 import {
   dateLabel,
@@ -46,6 +46,7 @@ export function DemoLessonEditor({
   lesson,
   editingDetails = false,
   applyFollowing = false,
+  opener,
   initialClient,
   initialTime,
 }: {
@@ -55,6 +56,7 @@ export function DemoLessonEditor({
   lesson?: Lesson;
   editingDetails?: boolean;
   applyFollowing?: boolean;
+  opener?: RefObject<HTMLElement | null>;
   initialClient?: string | null;
   initialTime?: string;
 }) {
@@ -241,7 +243,7 @@ export function DemoLessonEditor({
   }
 
   const panel = (
-    <Panel nonModal title={title} close={close} initialFocus={move ? dateInput : !lesson ? clientSelect : undefined}>
+    <Panel nonModal title={title} close={close} opener={opener} initialFocus={move ? dateInput : !lesson ? clientSelect : undefined}>
       <form className="drawer-layout" onSubmit={submit} onInput={() => error && setError("")} noValidate>
         <div className="drawer-body editor-form">
           {move && lesson && lessonClient && (
@@ -279,14 +281,14 @@ export function DemoLessonEditor({
                   <input ref={dateInput} name="date" type="date" min={earliest} required defaultValue={day} onInput={(e) => setDay(e.currentTarget.value)} />
                 </label>
                 <label>
-                  {move ? "Время" : "Начало"}
+                  Время
                   <input name="time" type="time" required defaultValue={time} onInput={(e) => setTime(e.currentTarget.value)} />
                 </label>
               </>
             )}
             <label>
-              Длительность, мин
-              <input name="duration" type="number" min="5" max="480" value={duration} required onChange={(e) => { durationEdited.current = true; setDuration(e.target.value); }} />
+              Длительность
+              <span className="mc-input-unit"><input aria-label="Длительность, мин" name="duration" type="number" min="5" max="480" value={duration} required onChange={(e) => { durationEdited.current = true; setDuration(e.target.value); }} /><span aria-hidden="true">мин</span></span>
             </label>
           </div>
           {editingDetails && lesson && (
@@ -319,10 +321,10 @@ export function DemoLessonEditor({
             </div>
           )}
           {!move && (
-            <div className="editor-grid">
+            <div className="editor-grid mc-lesson-price-grid">
               <label>
-                Цена, ₽
-                <input name="price" type="number" min="0" value={price} required onChange={(e) => { priceEdited.current = true; setPrice(e.target.value); }} />
+                Цена
+                <span className="mc-input-unit"><input aria-label="Цена, ₽" name="price" type="number" min="0" value={price} required onChange={(e) => { priceEdited.current = true; setPrice(e.target.value); }} /><span aria-hidden="true">₽</span></span>
               </label>
               <label>
                 Где
@@ -331,7 +333,7 @@ export function DemoLessonEditor({
             </div>
           )}
           {!lesson && (
-            <>
+            <section className="mc-repeat-block">
               <label className="row-between">Повторять
                 <input type="checkbox" className="mc-switch" role="switch" checked={repeat} onChange={(event) => {
                   setRepeat(event.target.checked);
@@ -348,8 +350,8 @@ export function DemoLessonEditor({
                     </button>
                   ))}
                 </div>
-                <Choice label="Время занятий" options={["Одно время", "Разное время"]}
-                  value={different ? "Разное время" : "Одно время"} onChange={(value) => setDifferent(value === "Разное время")} />
+                <Choice label="Время занятий" options={["В " + time + " по всем дням", "Разное время"]}
+                  value={different ? "Разное время" : "В " + time + " по всем дням"} onChange={(value) => setDifferent(value === "Разное время")} />
                 {different && days.map((index) => <label key={index}>{weekdays[index]}
                   <input type="time" value={times[index] ?? time} onChange={(event) => setTimes({ ...times, [index]: event.target.value })} />
                 </label>)}
@@ -366,7 +368,7 @@ export function DemoLessonEditor({
                   </details>}
                 </div>
               </>}
-            </>
+            </section>
           )}
           {lesson?.seriesId && !lesson.detached && (
             <fieldset className="editor-section mc-series-scope">
@@ -382,7 +384,7 @@ export function DemoLessonEditor({
               {lesson?.status === "Подтвердил" && <p>Подтверждение сбросится — оно относится к старому времени.</p>}
               <p>Изменение появится в истории ученика.</p>
               <label className="check">
-                <input type="checkbox" role="switch" disabled />
+                <input type="checkbox" className="mc-switch" role="switch" disabled />
                 Сообщить ученику
               </label>
               <small>Отправка уведомлений требует подключения Telegram.</small>

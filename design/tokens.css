@@ -29,6 +29,7 @@
   --danger-ink:#a3321d;
   --warning-soft:#fdf0d2;
   --warning-ink:#855600;
+  --calendar-warning-edge:#e7a319;
   --info-soft:#e7eefc;
   --info-ink:#2d4f9e;
   --neutral-ink:#4b5049;
@@ -44,7 +45,8 @@
   --radius-pill:999px;
   --shadow-card:0 1px 2px rgba(31,35,32,.06);
   --shadow-pop:0 12px 32px rgba(31,35,32,.14);
-  --focus-ring:0 0 0 3px rgba(37,40,44,.14);
+  --focus-ring:0 0 0 1px rgba(95,207,174,.20),0 0 0 3px rgba(143,232,207,.13),0 0 10px 1px rgba(95,207,174,.24);
+  --warning-faint:color-mix(in srgb,var(--warning-soft) 55%,var(--surface));
   --font-sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
   /* Motion — see design/README.md, «Движение» */
   --dur-instant:80ms;
