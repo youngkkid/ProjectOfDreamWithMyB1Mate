@@ -241,6 +241,7 @@ export function ClientCard({ client }: { client: Client }) {
   const [addingTag, setAddingTag] = useState(false);
   const [status, setStatus] = useClientField(client, "status");
   const tagButton = useRef<HTMLButtonElement>(null);
+  const lessonButton = useRef<HTMLButtonElement>(null);
   const tagId = useId();
   const menuId = useId();
 
@@ -298,6 +299,7 @@ export function ClientCard({ client }: { client: Client }) {
               <button
                 type="button"
                 className="action action-secondary"
+                ref={lessonButton}
                 onClick={() => {
                   setLessonSaved(false);
                   setNewLesson(true);
@@ -451,7 +453,7 @@ export function ClientCard({ client }: { client: Client }) {
         <ClientDetails client={client} />
       </div>
       {newLesson && (
-        <DemoLessonEditor date={TODAY} initialClient={client.id} close={() => setNewLesson(false)} saved={() => {
+        <DemoLessonEditor date={TODAY} initialClient={client.id} opener={lessonButton} close={() => setNewLesson(false)} saved={() => {
           setNewLesson(false);
           setLessonSaved(true);
         }} />

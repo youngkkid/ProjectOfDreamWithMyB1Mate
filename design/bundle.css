@@ -567,6 +567,7 @@ select.mc-input:focus { border-color:var(--accent-pressed);outline:none;box-shad
   .mc-calendar-workspace .calendar-scroll { max-height:none; }
   .mc-calendar-workspace .calendar-grid.day { background:var(--bg); }
   .mc-calendar-workspace .calendar-grid.day .hour-cell:not(.off-hours) { background:var(--bg); }
+  .mc-calendar-workspace .calendar-grid.day > .axis > small:first-child { transform:none; }
   .mc-calendar-workspace .calendar-grid.day .hour-cell:not(.off-hours):is(:hover,:focus-visible) { background:var(--accent-soft); }
 }
 @media (prefers-reduced-motion:reduce) {

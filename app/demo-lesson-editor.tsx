@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { ArrowRight, CalendarClock, TriangleAlert } from "lucide-react";
 import {
   dateLabel,
@@ -46,6 +46,7 @@ export function DemoLessonEditor({
   lesson,
   editingDetails = false,
   applyFollowing = false,
+  opener,
   initialClient,
   initialTime,
 }: {
@@ -55,6 +56,7 @@ export function DemoLessonEditor({
   lesson?: Lesson;
   editingDetails?: boolean;
   applyFollowing?: boolean;
+  opener?: RefObject<HTMLElement | null>;
   initialClient?: string | null;
   initialTime?: string;
 }) {
@@ -241,7 +243,7 @@ export function DemoLessonEditor({
   }
 
   const panel = (
-    <Panel nonModal title={title} close={close} initialFocus={move ? dateInput : !lesson ? clientSelect : undefined}>
+    <Panel nonModal title={title} close={close} opener={opener} initialFocus={move ? dateInput : !lesson ? clientSelect : undefined}>
       <form className="drawer-layout" onSubmit={submit} onInput={() => error && setError("")} noValidate>
         <div className="drawer-body editor-form">
           {move && lesson && lessonClient && (
