@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Flag,
   StickyNote,
+  FileText,
   UserRound,
 } from "lucide-react";
 import type { HistoryEntry } from "./client-demo";
@@ -293,7 +294,20 @@ export function ClientHistory({ client }: { client: Client }) {
           </div>
         )}
         {grouped.size === 0 && (
-          <p className="py-3 text-muted">В этой категории пока нет записей.</p>
+          filter === "all" ? (
+            <div className="mc-empty-state">
+              <FileText size={22} aria-hidden="true" />
+              <h3>История пуста</h3>
+              <p>Здесь будут занятия, оплаты и заметки по ученику.</p>
+              <button className="mc-btn mc-btn-secondary" type="button" onClick={() => composer.current?.focus()}>
+                Добавить заметку
+              </button>
+            </div>
+          ) : (
+            <p className="py-3 text-muted">
+              {filter === "lesson" ? "Пока нет занятий" : filter === "money" ? "Пока нет оплат" : "Пока нет заметок"}
+            </p>
+          )
         )}
         {[...grouped].map(([date, items]) => (
           <section key={date} className="history-group">

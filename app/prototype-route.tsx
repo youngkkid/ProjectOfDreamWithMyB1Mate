@@ -16,6 +16,8 @@ import { ServicesPage } from "./services-page";
 import { MessagesPage } from "./messages-page";
 import { TelegramDemo } from "./telegram-preview";
 import { OperatorPreview } from "./operator-preview";
+import { MissingPage } from "./missing-page";
+import { StateCatalogue } from "./state-catalogue";
 import { SplashScreen } from "./ui";
 
 export function PrototypeRoute({ path }: { path: string }) {
@@ -62,12 +64,16 @@ export function PrototypeRoute({ path }: { path: string }) {
         <SettingsPage key={path} notifications={path.endsWith("/notifications")} />
       ) : path === "/demo/telegram" ? (
         <TelegramDemo />
+      ) : path === "/demo/states" ? (
+        <StateCatalogue />
       ) : path === "/profile" ? (
         <ProfilePage profile={profile} signOut={signOut} />
       ) : client ? (
         <ClientCard key={client.id} client={client} />
+      ) : path === "/clients" ? (
+        <ClientList />
       ) : (
-        <ClientList missing={path !== "/clients"} />
+        <MissingPage />
       )}
     </Workspace>
   );
