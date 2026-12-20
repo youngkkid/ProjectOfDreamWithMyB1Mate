@@ -137,7 +137,9 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
         <div>
           <h1>Ученики</h1>
           <small>
-            Показано {visibleCount} из {records.clients.length}
+            {records.clients.filter((client) => client.status === "active").length} активных
+            {" · "}{records.clients.filter((client) => client.status === "paused").length} на паузе
+            {" · "}{records.clients.filter((client) => client.status === "archived").length} в архиве
           </small>
         </div>
         {!showEmptyAdd && (

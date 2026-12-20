@@ -61,7 +61,7 @@ function Preview() {
   );
 }
 export function Auth({ path }: { path: string }) {
-  const { profile, setProfile } = useDemo(),
+  const { profile, records, setProfile, change } = useDemo(),
     router = useRouter(),
     token = useSearchParams().get("demo");
   const [now, setNow] = useState(Date.now),
@@ -343,11 +343,24 @@ export function Auth({ path }: { path: string }) {
                   className="uk-form uk-form-tight"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const email = String(
-                      new FormData(e.currentTarget).get("email"),
-                    ).trim();
+                    const data = new FormData(e.currentTarget);
+                    const email = String(data.get("email")).trim().toLowerCase();
                     if (!email || !profession) return;
-                    setProfile({ email });
+                    const request = {
+                      email, profession, volume,
+                      telegram: String(data.get("telegram") ?? "").trim(),
+                      submittedAt: Date.now(), status: "new" as const,
+                    };
+                    change((records) => {
+                      const requests = records.demoBetaRequests ?? [];
+                      return {
+                        ...records,
+                        demoBetaConfirmationEmail: email,
+                        demoBetaRequests: requests.some((entry) => entry.email === email)
+                          ? requests
+                          : [request, ...requests],
+                      };
+                    });
                     router.push("/beta/sent");
                   }}
                 >
@@ -429,7 +442,7 @@ export function Auth({ path }: { path: string }) {
                   <h1 className="uk-title">{t("Спасибо!")}</h1>
                   <p className="uk-lead">
                     {"Напишем на\u00a0"}
-                    <b>{profile.email || "вашу почту"}</b>
+                    <b>{records.demoBetaConfirmationEmail || "вашу почту"}</b>
                     {t(", когда откроем место. Обычно это занимает пару недель.")}
                   </p>
                 </div>
