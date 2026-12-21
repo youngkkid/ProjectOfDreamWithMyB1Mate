@@ -412,12 +412,12 @@ export function Onboarding({ step }: { step: number }) {
             <>
               <div className="uk-digest">
                 <section className="uk-digest-connect">
-                  <span className="uk-qr">
-                    <QrCode size={112} strokeWidth={1.5} aria-label="QR-код для подключения бота" />
+                  <span className="uk-qr" aria-hidden="true">
+                    <QrCode size={112} strokeWidth={1.5} />
                   </span>
                   <div>
-                    <b>Отсканируйте камерой телефона</b>
-                    <p>{t("Откроется наш бот — нажмите в нём «Start». Эта страница сама поймёт, что всё подключилось.")}</p>
+                    <b>Подключите Telegram</b>
+                    <p>{t("Нажмите «Открыть бота», чтобы попробовать подключение в демо.")}</p>
                     <button
                       className={
                         "mc-btn " +
@@ -434,8 +434,8 @@ export function Onboarding({ step }: { step: number }) {
                       role="status"
                     >
                       {profile.channel === "Telegram"
-                        ? t("Подключено — первая сводка придёт завтра в 08:00")
-                        : "Ждём нажатия Start…"}
+                        ? "Подключено в демо"
+                        : "Бот пока не подключён"}
                     </span>
                   </div>
                 </section>
