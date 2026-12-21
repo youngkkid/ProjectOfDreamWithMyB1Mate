@@ -114,6 +114,23 @@ body { margin:0; font-family:var(--font-sans); font-size:14px; line-height:20px;
 /* Payments dashboard */
 .mc-payment-dashboard-grid,.mc-payment-debt-grid { display:grid; gap:var(--space-2); grid-template-columns:repeat(4,minmax(0,1fr)); }
 .mc-payment-debt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.mc-payment-summary-panels { display:grid; gap:var(--space-2); }
+@media (min-width: 768px) {
+  .mc-payment-summary-panels {
+    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+    grid-template-areas:"chart methods" "debtors receipts" "debtors packages";
+  }
+  .mc-payment-summary-chart { grid-area:chart; }
+  .mc-payment-summary-methods { grid-area:methods; }
+  .mc-payment-summary-debtors { grid-area:debtors; }
+  .mc-payment-summary-receipts { grid-area:receipts; }
+  .mc-payment-summary-packages { grid-area:packages; }
+}
+@media (max-width: 600px) {
+  .uk-chips.mc-beta-professions,.uk-chips.mc-beta-volume { display:grid; }
+  .mc-beta-professions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .mc-beta-volume { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
 .mc-payment-chart-legend { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); margin-block:var(--space-3); }
 .mc-payment-chart-legend span::before { content:""; display:inline-block; inline-size:var(--space-2); block-size:var(--space-2); margin-inline-end:var(--space-1); background:var(--chart-current); }
 .mc-payment-chart-legend span:nth-child(2)::before { background:var(--chart-previous); }

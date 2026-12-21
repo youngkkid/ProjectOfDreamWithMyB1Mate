@@ -83,66 +83,68 @@ export function PaymentSummary({ records, month }: { records: Records; month: st
           <small>на {money(packagesSold.reduce((sum, pack) => sum + pack.price, 0))}</small>
         </article>
       </div>
-      <section className="payment-surface payment-methods">
-        <h2>Поступления по неделям</h2>
-        <p className="mc-payment-chart-legend"><span>Выбранный месяц</span><span>Предыдущий месяц</span>{week >= 0 && <span>Текущая неделя</span>}</p>
-        <ol className="mc-payment-chart">
-          {series.map((amount, index) => {
-            const end = index === 4
-              ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate()
-              : (index + 1) * 7;
-            if (index * 7 + 1 > end && !comparison[index]) return null;
-            const label = end >= index * 7 + 1 ? (index * 7 + 1) + "–" + end : "29–31";
-            return (
-              <li key={index}>
-                <div className="mc-payment-chart-bars" style={{ "--chart-zero": zero + "%" } as CSSProperties} role="img" aria-label={label + ": " + money(amount) + ", прошлый месяц " + money(comparison[index])}>
-                  {[amount, comparison[index]].map((value, column) => (
-                    <span key={column} data-current={column === 0} data-live={column === 0 && index === week}
-                      data-negative={value < 0} style={{ height: Math.abs(value) / range * 100 + "%" }} title={money(value)} />
-                  ))}
-                </div>
-                <small>{label}</small>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-      <section className="payment-surface payment-methods">
-        <h2>Способы оплаты</h2>
-        <dl>
-          {methods.map(({ label, amount }) => (
-            <div key={label}>
-              <dt>{label}<span className="mc-payment-method-bar" aria-hidden="true"><i data-negative={amount < 0} style={{ width: Math.abs(amount) / maxMethod * 100 + "%" }} /></span></dt>
-              <dd>{money(amount)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section className="payment-surface payment-methods">
-        <div className="row-between"><h2>Должны больше всех</h2><Link className="text-button" href="/payments/debtors">Все должники</Link></div>
-        {debtors.length ? <ul>{debtors.slice(0, 3).map(({ client, balance }) => (
-          <li className="mc-row" key={client.id}>
-            <Link className="mc-row-main" href={"/clients/" + client.id}>{client.name}</Link>
-            <strong className="negative">{difference(balance)}</strong>
-          </li>
-        ))}</ul> : <p className="caption">Никто не должен</p>}
-      </section>
-      <section className="payment-surface payment-methods">
-        <div className="row-between"><h2>Чеки в «Мой налог»</h2><span>{receipts.total - receipts.count} из {receipts.total}</span></div>
-        <progress className="mc-payment-receipts" aria-label="Доля оплат с чеком" max={receipts.total || 1} value={receipts.total - receipts.count} />
-        <div className="row-between">
-          <span>{receipts.count} без чека · {money(receipts.amount)}</span>
-          <Link className="text-button" href={receiptList(month)}>Показать</Link>
-        </div>
-      </section>
-      <section className="payment-surface payment-methods">
-        <h2>Пакеты</h2>
-        <dl>
-          <div><dt>Активных</dt><dd>{active.length}</dd></div>
-          <div><dt>На исходе</dt><dd>{expiring.length}</dd></div>
-          <div><dt>Продано за месяц</dt><dd>{packagesSold.length}</dd></div>
-        </dl>
-      </section>
+      <div className="mc-payment-summary-panels">
+        <section className="payment-surface payment-methods mc-payment-summary-chart">
+          <h2>Поступления по неделям</h2>
+          <p className="mc-payment-chart-legend"><span>Выбранный месяц</span><span>Предыдущий месяц</span>{week >= 0 && <span>Текущая неделя</span>}</p>
+          <ol className="mc-payment-chart">
+            {series.map((amount, index) => {
+              const end = index === 4
+                ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate()
+                : (index + 1) * 7;
+              if (index * 7 + 1 > end && !comparison[index]) return null;
+              const label = end >= index * 7 + 1 ? (index * 7 + 1) + "–" + end : "29–31";
+              return (
+                <li key={index}>
+                  <div className="mc-payment-chart-bars" style={{ "--chart-zero": zero + "%" } as CSSProperties} role="img" aria-label={label + ": " + money(amount) + ", прошлый месяц " + money(comparison[index])}>
+                    {[amount, comparison[index]].map((value, column) => (
+                      <span key={column} data-current={column === 0} data-live={column === 0 && index === week}
+                        data-negative={value < 0} style={{ height: Math.abs(value) / range * 100 + "%" }} title={money(value)} />
+                    ))}
+                  </div>
+                  <small>{label}</small>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+        <section className="payment-surface payment-methods mc-payment-summary-methods">
+          <h2>Способы оплаты</h2>
+          <dl>
+            {methods.map(({ label, amount }) => (
+              <div key={label}>
+                <dt>{label}<span className="mc-payment-method-bar" aria-hidden="true"><i data-negative={amount < 0} style={{ width: Math.abs(amount) / maxMethod * 100 + "%" }} /></span></dt>
+                <dd>{money(amount)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="payment-surface payment-methods mc-payment-summary-debtors">
+          <div className="row-between"><h2>Должны больше всех</h2><Link className="text-button" href="/payments/debtors">Все должники</Link></div>
+          {debtors.length ? <ul>{debtors.slice(0, 3).map(({ client, balance }) => (
+            <li className="mc-row" key={client.id}>
+              <Link className="mc-row-main" href={"/clients/" + client.id}>{client.name}</Link>
+              <strong className="negative">{difference(balance)}</strong>
+            </li>
+          ))}</ul> : <p className="caption">Никто не должен</p>}
+        </section>
+        <section className="payment-surface payment-methods mc-payment-summary-receipts">
+          <div className="row-between"><h2>Чеки в «Мой налог»</h2><span>{receipts.total - receipts.count} из {receipts.total}</span></div>
+          <progress className="mc-payment-receipts" aria-label="Доля оплат с чеком" max={receipts.total || 1} value={receipts.total - receipts.count} />
+          <div className="row-between">
+            <span>{receipts.count} без чека · {money(receipts.amount)}</span>
+            <Link className="text-button" href={receiptList(month)}>Показать</Link>
+          </div>
+        </section>
+        <section className="payment-surface payment-methods mc-payment-summary-packages">
+          <h2>Пакеты</h2>
+          <dl>
+            <div><dt>Активных</dt><dd>{active.length}</dd></div>
+            <div><dt>На исходе</dt><dd>{expiring.length}</dd></div>
+            <div><dt>Продано за месяц</dt><dd>{packagesSold.length}</dd></div>
+          </dl>
+        </section>
+      </div>
     </>
   );
 }
