@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Ellipsis,
+  Repeat2,
 } from "lucide-react";
 import {
   dateLabel,
@@ -640,6 +641,7 @@ export function Dashboard() {
       <div className="mc-home-demo-tools">          <details className="demo-menu mc-home-demo" ref={demoMenu}>
             <summary className="mc-btn mc-btn-secondary">Демо</summary>
             <div className="demo-menu-body">
+              <Link className="mc-btn mc-btn-secondary" href="/demo/states">Состояния интерфейса</Link>
               <Link className="mc-btn mc-btn-secondary" href="/demo/admin/testers">Демо бета-доступа</Link>
               <button className="mc-btn mc-btn-secondary" onClick={loadData}>
                 Добавить демоданные
@@ -977,7 +979,7 @@ export function Calendar() {
                           records.clients.find((c) => c.id === l.clientId)
                             ?.name +
                           " · " +
-                          l.status
+                          l.status + (l.seriesId && !l.detached ? " · Серия занятий" : "")
                         }
                         style={{
                           top: (minutes(l.time) / 60 - begin) * hourHeight,
@@ -993,10 +995,8 @@ export function Calendar() {
                         }
                       >
                         <b>
-                          {
-                            records.clients.find((c) => c.id === l.clientId)
-                              ?.name
-                          }
+                          {l.seriesId && !l.detached && <Repeat2 className="mc-calendar-repeat" size={12} aria-hidden="true" />}
+                          {records.clients.find((c) => c.id === l.clientId)?.name}
                         </b>
                         <span>
                           {l.time}{small && "–" + String(Math.floor((minutes(l.time) + l.duration) / 60)).padStart(2, "0") + ":" + String((minutes(l.time) + l.duration) % 60).padStart(2, "0")} ·{" "}

@@ -41,6 +41,7 @@ export function Workspace({
   }, []);
   const initials = profile.first.charAt(0) + profile.last.charAt(0);
   const onProfile = path === "/profile";
+  const inProfile = onProfile || path.startsWith("/settings/") || path === "/services" || path === "/messages";
   const links = [
     { href: "/home", name: "Главная", icon: House },
     { href: "/calendar", name: "Календарь", icon: CalendarDays },
@@ -137,7 +138,7 @@ export function Workspace({
             {name}
           </Link>
         ))}
-        <Link href="/profile" aria-current={onProfile ? "page" : undefined}>
+        <Link href="/profile" aria-current={inProfile ? "page" : undefined}>
           <span aria-hidden="true">
             <span className="nav-avatar">{initials}</span>
           </span>

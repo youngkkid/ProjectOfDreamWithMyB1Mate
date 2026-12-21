@@ -310,7 +310,13 @@ export function PaymentsPage({ path }: { path: string }) {
                 );
               })}
             </ul>
-          ) : <p className="payment-empty payment-surface">Никто не должен</p>}
+          ) : (
+            <div className="payment-empty payment-surface mc-debt-empty">
+              <Check size={22} aria-hidden="true" />
+              <h2>Никто не должен</h2>
+              <p>Все занятия оплачены. Новые долги появятся после отметки «Прошло».</p>
+            </div>
+          )}
         </>
       )}
 

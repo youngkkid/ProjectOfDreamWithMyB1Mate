@@ -378,7 +378,7 @@ export function Auth({ path }: { path: string }) {
                   </label>
                   <div className="uk-field" role="group" aria-label="Чем вы занимаетесь">
                     <span>Чем вы занимаетесь</span>
-                    <div className="uk-chips">
+                    <div className="uk-chips mc-beta-professions">
                       {professions.map((p) => (
                         <button
                           type="button"
@@ -395,7 +395,7 @@ export function Auth({ path }: { path: string }) {
                     <span>
                       Сколько клиентов в месяц <i>· необязательно</i>
                     </span>
-                    <div className="uk-chips">
+                    <div className="uk-chips mc-beta-volume">
                       {volumes.map((v) => (
                         <button
                           type="button"

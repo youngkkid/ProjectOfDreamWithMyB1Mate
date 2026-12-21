@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, SlidersHorizontal, Plus, MessageCircle } from "lucide-react";
+import { Search, SlidersHorizontal, Plus, MessageCircle, Users } from "lucide-react";
 import {
   balance,
   dateLabel,
@@ -69,7 +69,7 @@ function emphasize(name: string, query: string) {
   );
 }
 
-export function ClientList({ missing = false }: { missing?: boolean }) {
+export function ClientList() {
   const { records, change } = useDemo();
   const params = useSearchParams();
   const openFilters = useRef<HTMLButtonElement>(null);
@@ -110,6 +110,7 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
           },
         ];
   const filterCount = Number(filters.noContact) + filters.tags.length;
+  const canCreateFromSearch = queryMatches.length === 0 && /^\p{L}[\p{L}\p{M} .'’-]*$/u.test(query.trim()) && query.trim().length <= 80;
   const showEmptyAdd =
     visibleCount === 0 && !term && !filterCount && shownStatus !== "archived";
 
@@ -137,9 +138,11 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
         <div>
           <h1>Ученики</h1>
           <small>
-            {records.clients.filter((client) => client.status === "active").length} активных
-            {" · "}{records.clients.filter((client) => client.status === "paused").length} на паузе
-            {" · "}{records.clients.filter((client) => client.status === "archived").length} в архиве
+            {term ? "Найдено " + visibleCount : <>
+              {records.clients.filter((client) => client.status === "active").length} активных
+              {" · "}{records.clients.filter((client) => client.status === "paused").length} на паузе
+              {" · "}{records.clients.filter((client) => client.status === "archived").length} в архиве
+            </>}
           </small>
         </div>
         {!showEmptyAdd && (
@@ -151,11 +154,6 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
           </button>
         )}
       </header>
-      {missing && (
-        <p className="feedback" role="status">
-          Карточка ученика не найдена.
-        </p>
-      )}
       <div className="client-list-tools">
         <label className="client-search">
           <Search size={17} aria-hidden="true" />
@@ -163,7 +161,7 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
             type="search"
             className="mc-input"
             aria-label="Поиск учеников"
-            placeholder="Имя, телефон, @telegram или контакт"
+            placeholder="Имя, телефон, @ник"
             value={query}
             onChange={(e) => update({ q: e.target.value })}
           />
@@ -414,14 +412,22 @@ export function ClientList({ missing = false }: { missing?: boolean }) {
             </div>
           ))}
         {visibleCount === 0 && (
-          <div className="client-list-empty">
+          <div className="client-list-empty mc-empty-state">
+            {showEmptyAdd ? <Users size={22} aria-hidden="true" /> : <Search size={22} aria-hidden="true" />}
             <h2>
               {term || filterCount
-                ? "Ничего не найдено"
+                ? "Никого не нашли"
                 : shownStatus === "archived"
                   ? "В архиве никого нет"
-                  : "Пока нет учеников"}
+                  : "Добавьте первого ученика"}
             </h2>
+            {showEmptyAdd && <p>Расписание, оплаты и история появятся вокруг него.</p>}
+            {term && <p>По запросу «{query.trim()}» нет совпадений с текущими фильтрами.</p>}
+            {canCreateFromSearch && (
+              <button className="mc-btn mc-btn-secondary" onClick={() => update({ new: "1" })}>
+                Создать ученика «{query.trim()}»
+              </button>
+            )}
             {showEmptyAdd && (
               <button
                 className="mc-btn mc-btn-primary"

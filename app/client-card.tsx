@@ -100,23 +100,12 @@ function Overview({ client }: { client: Client }) {
     </section>
   );
 }
-function ClientDetails({ client }: { client: Client }) {
-  const { profile } = useDemo();
-  const baseService = profile.services.find((service) => service.name === client.subject && !service.archived);
-  const [about, setAbout] = useClientField(client, "about");
+function ClientContacts({ client }: { client: Client }) {
   const [invite, setInvite] = useState<TelegramTarget | null>(null);
   const [, setInvites] = useClientField(client, "telegramInvites");
   const [, setConnections] = useClientField(client, "telegramConnections");
   const contact = clientContacts(client);
   const person = contact.person;
-  const [editing, setEditing] = useState(false);
-  const editButton = useRef<HTMLButtonElement>(null);
-
-  function finishEditing(value?: string) {
-    if (value !== undefined) setAbout(value.trim());
-    setEditing(false);
-    requestAnimationFrame(() => editButton.current?.focus());
-  }
 
   function telegramStatus(target: TelegramTarget, handle?: string) {
     if (telegramConnected(client, target)) return (
@@ -140,8 +129,7 @@ function ClientDetails({ client }: { client: Client }) {
   }
 
   return (
-    <aside className="details-column" aria-label="Сведения о клиенте">
-      <section className="panel detail-panel contact-panel">
+    <section className="panel detail-panel contact-panel">
         <h2>Контакты</h2>
         <p className="caption">
           {printedContacts(contact) || client.contact ||
@@ -160,9 +148,28 @@ function ClientDetails({ client }: { client: Client }) {
             {telegramStatus("person", person.telegram)}
           </div>
         )}
-      </section>
       {invite && <TelegramInvitePanel client={client} target={invite} close={() => setInvite(null)} />}
+    </section>
+  );
+}
 
+
+
+function ClientDetails({ client }: { client: Client }) {
+  const { profile } = useDemo();
+  const baseService = profile.services.find((service) => service.name === client.subject && !service.archived);
+  const [about, setAbout] = useClientField(client, "about");
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+
+  function finishEditing(value?: string) {
+    if (value !== undefined) setAbout(value.trim());
+    setEditing(false);
+    requestAnimationFrame(() => editButton.current?.focus());
+  }
+
+  return (
+    <aside className="details-column" aria-label="Сведения о клиенте">
       <section className="panel detail-panel">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h2>О клиенте</h2>
@@ -448,7 +455,8 @@ export function ClientCard({ client }: { client: Client }) {
       </details>}
       {writing && <ManualMessage client={client} close={() => setWriting(false)} />}
 
-      <div className="client-content">
+      <div className="client-content mc-client-content">
+        <ClientContacts client={client} />
         <ClientHistory client={client} />
         <ClientDetails client={client} />
       </div>

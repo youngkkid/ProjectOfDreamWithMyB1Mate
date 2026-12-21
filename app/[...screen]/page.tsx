@@ -18,6 +18,7 @@ const known = [
   "/settings/profile",
   "/settings/notifications",
   "/demo/telegram",
+  "/demo/states",
   "/demo/admin/testers",
   "/demo/admin/requests",
   "/payments/debtors",

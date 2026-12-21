@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type RefObject } from "react";
-import { ArrowRight, CalendarClock, TriangleAlert } from "lucide-react";
+import { ArrowRight, CalendarClock, TriangleAlert, X } from "lucide-react";
 import {
   dateLabel,
   newRecordId,
@@ -73,6 +73,7 @@ export function DemoLessonEditor({
   const defaultService = services[serviceFor(initialSelection)];
   const [serviceIndex, setServiceIndex] = useState(serviceFor(initialSelection));
   const [clientId, setClientId] = useState(initialSelection?.id ?? "");
+  const selectedClient = clients.find((client) => client.id === clientId);
   const [addingClient, setAddingClient] = useState(false);
   const [error, setError] = useState("");
   const [day, setDay] = useState(lesson?.date ?? date);
@@ -122,6 +123,11 @@ export function DemoLessonEditor({
   const conflict = repeat ? undefined : conflicts[0];
   const conflictClient = conflict && records.clients.find((c) => c.id === conflict.clientId);
   const title = editingDetails ? "Редактировать занятие" : move ? "Перенести занятие" : "Новое занятие";
+
+  function changeRepeat(enabled: boolean) {
+    setRepeat(enabled);
+    if (enabled && !days.length && validDay(day)) setDays([weekday(day)]);
+  }
 
   function chooseService(index: number) {
     const service: Service | undefined = services[index];
@@ -254,14 +260,31 @@ export function DemoLessonEditor({
           )}
           {!lesson && (
             <>
-              <label>
-                Ученик
-                <select ref={clientSelect} name="client" value={clientId} onChange={(e) => chooseClient(e.target.value)} required>
-                  <option value="">Выберите ученика</option>
-                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  <option value="new">+ Новый ученик</option>
-                </select>
-              </label>
+              <div className="mc-lesson-client">
+                <label>
+                  Ученик
+                  <span className="mc-lesson-client-field" data-selected={Boolean(selectedClient)}>
+                    {selectedClient && <span className="mc-avatar" aria-hidden="true">
+                      {selectedClient.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("")}
+                    </span>}
+                    <select ref={clientSelect} name="client" value={clientId} onChange={(event) => chooseClient(event.target.value)} required>
+                      <option value="">Выберите ученика</option>
+                      {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+                      <option value="new">+ Новый ученик</option>
+                    </select>
+                  </span>
+                </label>
+                {selectedClient && <button
+                  className="mc-btn mc-btn-ghost"
+                  type="button"
+                  aria-label="Очистить выбранного ученика"
+                  onClick={() => {
+                    setClientId("");
+                    setError("");
+                    clientSelect.current?.focus({ preventScroll: true });
+                  }}
+                ><X size={16} aria-hidden="true" /></button>}
+              </div>
               <label>
                 Услуга
                 <select name="subject" value={selectedService ? serviceIndex : ""} onChange={(e) => chooseService(Number(e.target.value))} required>
@@ -335,10 +358,18 @@ export function DemoLessonEditor({
           {!lesson && (
             <section className="mc-repeat-block">
               <label className="row-between">Повторять
-                <input type="checkbox" className="mc-switch" role="switch" checked={repeat} onChange={(event) => {
-                  setRepeat(event.target.checked);
-                  if (!days.length && validDay(day)) setDays([weekday(day)]);
-                }} />
+                <input
+                  type="checkbox"
+                  className="mc-switch"
+                  role="switch"
+                  checked={repeat}
+                  onChange={(event) => changeRepeat(event.currentTarget.checked)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    if (!event.repeat) changeRepeat(!event.currentTarget.checked);
+                  }}
+                />
               </label>
               {repeat && <>
                 <div className="mc-series-days" role="group" aria-label="Дни недели">
