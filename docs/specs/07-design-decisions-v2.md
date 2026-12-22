@@ -1,6 +1,6 @@
 # Design decisions v2
 
-Confirmed by Nikita Tolpekin (design) on 4–7 December 2026. Reference: the published artboards and `design/boards/`, change log in [`design/CHANGELOG.md`](../../design/CHANGELOG.md).
+Confirmed by Nikita Tolpekin (design) on 4–7 December 2026. D1.7 and D6.5 were added and D6.3 revised on 23 December 2026. Reference: the published artboards and `design/boards/`, change log in [`design/CHANGELOG.md`](../../design/CHANGELOG.md).
 
 **Precedence.** These decisions supersede any conflicting text and acceptance criteria in scenarios 1–6. Each row names the criteria it replaces. Where a board and a scenario disagree and this file says nothing, ask before implementing — do not pick the scenario text by default.
 
@@ -14,6 +14,7 @@ Confirmed by Nikita Tolpekin (design) on 4–7 December 2026. Reference: the pub
 | D1.4 | **Client record → “Lesson”** opens New lesson in place with the client preselected (not the calendar page). | AC-3.1 | `Client`, `M_Client` |
 | D1.5 | **Phone, fifth tab is “Профиль”** with the user’s initials: My data and sign-in, Notifications, Services, Client messages, Support; “Выйти из аккаунта” at the bottom. | design README “Ещё” | `M_More` |
 | D1.6 | **One primary (mint) button per screen.** One add entry point per list: either the header button or an “Add …” row at the end of the list, not both (Services uses the row). | — | `Services`, `M_Services` |
+| D1.7 | **“Закрыть день” on Home follows AC-5.15.** The v2 boards show the button while lessons are still ahead; the designer will correct them. | Button visibility on the v2 boards | `Main`, `M_Main` |
 
 ## D2. Clients
 
@@ -52,5 +53,6 @@ Confirmed by Nikita Tolpekin (design) on 4–7 December 2026. Reference: the pub
 | --- | --- |
 | D6.1 | Keyboard focus = hover background + `--focus-ring`, no outline (except forced-colors). |
 | D6.2 | Page title → subtitle gap: 10 px desktop, 6 px phone. |
-| D6.3 | Do not add new colours, sizes, radii or shadows in `app/*.css`. Use `design/tokens.css` and the `mc-*` classes from `design/bundle.css`. If a value is missing, add it to the design system first. |
+| D6.3 | Do not add new colours, sizes, radii or shadows in `app/*.css`. Use `design/tokens.css` and the `mc-*` classes from `design/bundle.css`. Screen layout dimensions come from the board. `design/**` is read-only in UI tasks: if a value is missing, stop and ask the designer, who adds it in a separate pull request. |
 | D6.4 | States (hover, pressed, disabled, empty, skeleton, error, toast) follow `design/boards/States.png`. |
+| D6.5 | The product font is Manrope. The v2 boards were exported with another font. Until they are re-exported, text width and wrapping differences caused by the font are not defects, and sizes are not adjusted for them. |
