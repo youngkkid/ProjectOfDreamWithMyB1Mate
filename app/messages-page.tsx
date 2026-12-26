@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clientContacts } from "./demo-client-contact";
 import { messageTemplates, renderTemplate, templateSample, type TemplateKey } from "./message-templates";
@@ -66,10 +67,15 @@ export function MessagesPage() {
 
   return (
     <section className="mc-p0-stack mc-template-page" data-editor-open={editorOpen}>
-      <header className="page-head"><div><h1>Сообщения клиентам</h1><small>Шаблоны для учеников и родителей</small></div></header>
+      <header className="page-head">
+        <div>
+          <Link className="text-button uk-phone-only template-profile-link" href="/profile">‹ Профиль</Link>
+          <h1>Сообщения клиентам</h1><small>Что бот отправляет ученикам и родителям</small>
+        </div>
+      </header>
       <div className="mc-p0-columns">
         <div className="mc-p0-stack mc-template-list">
-          <nav className="panel mc-p0-card" aria-label="Шаблоны сообщений">
+          <nav className="panel mc-p0-card template-navigation" aria-label="Шаблоны сообщений">
             {Object.entries(messageTemplates).map(([id, entry]) => (
               <button key={id} className="mc-row mc-p0-row-button" aria-pressed={id === key} onClick={(event) => {
                 const templateKey = id as TemplateKey;
@@ -88,6 +94,7 @@ export function MessagesPage() {
                 }
               }}>
                 <span><strong>{entry.label}</strong><small>{entry.description}</small></span>
+                <ChevronRight className="uk-phone-only" size={16} aria-hidden="true" />
               </button>
             ))}
           </nav>
@@ -106,7 +113,7 @@ export function MessagesPage() {
           <button type="button" className="mc-btn mc-btn-ghost mc-template-back" onClick={returnToTemplates}>
             <ChevronLeft size={16} aria-hidden="true" /> К шаблонам
           </button>
-          <div className="row-between">
+          <div className="row-between template-heading">
             <div><h2 ref={editorHeading} tabIndex={-1}>{template.label}</h2><small>{template.description}</small></div>
             <button type="button" className="mc-btn mc-btn-ghost" onClick={() => {
               setDraft(template.text);
@@ -125,14 +132,15 @@ export function MessagesPage() {
             {hasUnpairedBraces && "Проверьте фигурные скобки. "}
             {draft.length} / 1000
           </p>
+          <p className="caption">Нажмите, чтобы вставить переменную</p>
           <div className="mc-wrap" aria-label="Переменные">
             {allowed.map((name) => <button type="button" className="mc-btn mc-btn-sm mc-btn-secondary" key={name} onClick={() => insert(name)}>{"{" + name + "}"}</button>)}
           </div>
-          <div className="editor-section">
-            <h3>{client ? "Предпросмотр для " + client.name : "Предпросмотр на примере"}</h3>
-            <p className="whitespace-pre-wrap">{preview}</p>
-          </div>
-          <div className="mc-wrap">
+          <figure className="mc-p0-stack template-preview">
+            <figcaption className="caption">{recipient ? "Как увидит " + recipient : "Предпросмотр на примере"}</figcaption>
+            <blockquote className="editor-section whitespace-pre-wrap">{preview}</blockquote>
+          </figure>
+          <div className="mc-wrap template-actions">
             <button className="mc-btn mc-btn-primary" disabled={invalid || !draft.trim() || draft === saved}>Сохранить</button>
             <button className="mc-btn mc-btn-secondary" type="button" disabled={invalid || !draft.trim()} onClick={() => void copyPreview()}>Скопировать текст</button>
           </div>

@@ -1,0 +1,44 @@
+.notify-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .notify-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas: "form preview" "messages preview";
+  }
+  .notify-form { grid-area: form; }
+  .notify-preview { grid-area: preview; }
+  .notify-messages { grid-area: messages; }
+}
+
+.notify-layout .choices {
+  flex-wrap: wrap;
+}
+
+.template-navigation {
+  gap: 0;
+}
+
+.template-heading,
+.template-actions {
+  align-items: start;
+}
+
+.template-preview blockquote {
+  justify-self: start;
+  max-inline-size: 100%;
+}
+
+@media (max-width: 600px) {
+  .template-profile-link {
+    margin-block-end: var(--space-2);
+    text-align: start;
+  }
+
+  .template-actions > :first-child {
+    flex: 1;
+  }
+}
