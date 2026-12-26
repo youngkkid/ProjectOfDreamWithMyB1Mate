@@ -92,11 +92,15 @@ export function Panel({
   nonModal = false,
   opener,
   initialFocus,
+  headingBefore,
+  headingAfter,
 }: {
   centered?: boolean;
   nonModal?: boolean;
   opener?: RefObject<HTMLElement | null>;
   initialFocus?: RefObject<HTMLElement | null>;
+  headingBefore?: ReactNode;
+  headingAfter?: ReactNode;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -193,7 +197,11 @@ export function Panel({
     >
       <div className="drawer-layout">
         <header className="row-between">
-          <h2 id={id}>{title}</h2>
+          <div>
+            {headingBefore}
+            <h2 id={id}>{title}</h2>
+            {headingAfter}
+          </div>
           <button
             className="icon-action"
             aria-label="Закрыть панель"
@@ -212,7 +220,9 @@ export function Choice({
   value,
   onChange,
   label,
+  disabledOptions,
 }: {
+  disabledOptions?: string[];
   options: string[];
   value: string;
   onChange: (v: string) => void;
@@ -225,6 +235,7 @@ export function Choice({
           type="button"
           key={option}
           aria-pressed={option === value}
+          disabled={disabledOptions?.includes(option)}
           onClick={() => onChange(option)}
         >
           {option}

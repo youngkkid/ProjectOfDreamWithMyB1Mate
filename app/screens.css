@@ -1493,3 +1493,16 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+
+/* Confirmation uses the shared callout and button styles. */
+.uk-sent-content { display:grid; justify-items:center; gap:var(--space-4); }
+.uk-sent-content .uk-stack-8 { inline-size:100%; justify-items:center; }
+.uk-sent-content :is(.uk-sent-open-mail,.uk-sent-expiry-mobile) { display:none; }
+
+@media (max-width:600px) {
+  .uk-sent-content .uk-sent-open-mail { display:inline-flex; }
+  .uk-sent-content .uk-sent-expiry-mobile { display:flex; }
+  .uk-sent-content .uk-sent-expiry-desktop { display:none; }
+  .service-editor > .drawer-body > .editor-grid:first-child { grid-template-columns:minmax(0,1fr); }
+}

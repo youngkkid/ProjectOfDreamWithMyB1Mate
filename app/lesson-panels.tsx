@@ -364,12 +364,15 @@ export function LessonPanel({
       <Panel
         nonModal
         opener={trigger}
-        title={cancel ? "Отмена занятия" : "Занятие"}
+        title={cancel ? "Отмена занятия" : client.name}
+        headingBefore={!cancel && <div className="mc-wrap lesson-heading-meta">
+          <span className="mc-badge mc-badge-neutral">{l.status}</span>
+          <small>{dateLabel(l.date, { weekday: "short", day: "numeric", month: "short" })} · {l.time}</small>
+        </div>}
+        headingAfter={!cancel && <small>{subject} · {l.duration} мин · {money(l.price)}</small>}
         close={close}
       >
         <div className="drawer-body">
-          <div className="row-between">
-            <span className="pill">{l.status}</span>
             {!cancel && canChange && (
               <details className="context-menu lesson-more">
                 <summary
@@ -406,31 +409,7 @@ export function LessonPanel({
                 </div>
               </details>
             )}
-          </div>
-          <h2>
-            {dateLabel(l.date, {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}{" "}
-            · {l.time}
-          </h2>
-          <p>
-            {subject} · {l.duration} мин
-          </p>
-          <Link className="client-link" href={"/clients/" + client.id}>
-            <span className="avatar">
-              {client.name
-                .split(" ")
-                .map((n) => n[0])
-                .join("")}
-            </span>
-            <div>
-              <b>{client.name}</b>
-              <small>Карточка клиента</small>
-            </div>
-            <ArrowUpRight size={18} />
-          </Link>
+          {cancel && <p>{client.name} · {dateLabel(l.date)} · {l.time}</p>}
           {cancel ? (
             <>
               {l.seriesId && !l.detached && <Choice label="Что отменить" options={["Только это занятие", "Это и следующие"]}
@@ -600,6 +579,19 @@ export function LessonPanel({
                   </button>
                 </div>
               )}
+              <Link className="client-link" href={"/clients/" + client.id}>
+            <span className="avatar">
+              {client.name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")}
+            </span>
+            <div>
+              <b>{client.name}</b>
+              <small>Карточка клиента</small>
+            </div>
+            <ArrowUpRight size={18} />
+          </Link>
               <dl className="facts">
                 {[
                   ["Услуга", subject],

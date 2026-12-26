@@ -3,8 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { money, newRecordId, TODAY, type PackageOffer, type Service } from "./model";
 import { useDemo } from "./store";
-import { Panel } from "./ui";
+import { Choice, Panel } from "./ui";
 
+const standardMinutes = ["30", "45", "60", "90"];
 const emptyService: Service = { name: "", price: "", minutes: 60, group: false, capacity: 2 };
 
 export function ServicesPage() {
@@ -59,6 +60,9 @@ function ServiceEditor({ service, existing, close, saved }: {
   close: () => void;
   saved: (service: Service) => void;
 }) {
+  const initialMinutes = String(service.minutes);
+  const [duration, setDuration] = useState(standardMinutes.includes(initialMinutes) ? initialMinutes : "Своя");
+  const [customMinutes, setCustomMinutes] = useState(initialMinutes);
   const [group, setGroup] = useState(service.group);
   const [offers, setOffers] = useState(service.offers ?? []);
   const [error, setError] = useState("");
@@ -92,17 +96,24 @@ function ServiceEditor({ service, existing, close, saved }: {
 
   return (
     <Panel nonModal title={existing ? service.name : "Новая услуга"} close={close}>
-      <form className="drawer-layout" onSubmit={submit}>
+      <form className="drawer-layout editor-form service-editor" onSubmit={submit}>
         <div className="drawer-body">
           <div className="editor-grid">
             <label>Название<input name="name" required maxLength={80} defaultValue={service.name} /></label>
             <label>Цена, ₽<input name="price" type="number" required min="0" step="1" defaultValue={service.price} /></label>
           </div>
-          <div className="editor-grid">
-            <label>Длительность, мин<input name="minutes" type="number" min="5" max="480" required defaultValue={service.minutes} /></label>
-            <label>Формат<select value={group ? "group" : "individual"} onChange={(event) => setGroup(event.target.value === "group")}>
-              <option value="individual">Индивидуально</option><option value="group">Группа</option>
-            </select></label>
+          <div className="mc-p0-stack">
+            <div className="mc-field">
+              <span>Длительность, мин</span>
+              <Choice label="Длительность, мин" options={[...standardMinutes, "Своя"]} value={duration} onChange={setDuration} />
+              {duration === "Своя" ? (
+                <input className="mc-input" aria-label="Своя длительность, мин" name="minutes" type="number" min="5" max="480" required value={customMinutes} onChange={(event) => setCustomMinutes(event.target.value)} />
+              ) : <input type="hidden" name="minutes" value={duration} />}
+            </div>
+            <div className="mc-field">
+              <span>Формат</span>
+              <Choice label="Формат" options={["Индивидуально", "Группа"]} value={group ? "Группа" : "Индивидуально"} onChange={(format) => setGroup(format === "Группа")} />
+            </div>
           </div>
           {group && <label>Вместимость<input name="capacity" type="number" min="2" required defaultValue={service.capacity} /></label>}
           <label>Где<input name="location" maxLength={300} defaultValue={service.location} placeholder="Ссылка или адрес" /></label>

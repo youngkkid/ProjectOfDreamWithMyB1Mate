@@ -166,8 +166,8 @@ export function Auth({ path }: { path: string }) {
               </>
             )}
             {sent && (
-              <>
-                <span className="uk-state-icon is-accent">
+              <div className="uk-sent-content">
+                <span className="uk-state-icon is-soft">
                   <Mail size={28} aria-hidden="true" />
                 </span>
                 <div>
@@ -175,11 +175,17 @@ export function Auth({ path }: { path: string }) {
                   <p className="uk-lead">
                     {"Отправили ссылку на\u00a0"}
                     <b>{profile.email || "указанную почту"}</b>.
-                    <br />
-                    {t("Она действует 15 минут.")}
+                    <span className="uk-sent-expiry-desktop"> {t("Она действует 15 минут.")}</span>
                   </p>
                 </div>
+                <div className="uk-callout uk-sent-expiry-mobile">
+                  <Info size={16} aria-hidden="true" />
+                  Ссылка действует 15 минут
+                </div>
                 <div className="uk-stack-8">
+                  <a className="mc-btn mc-btn-primary uk-btn-lg uk-sent-open-mail" href="mailto:">
+                    Открыть почту
+                  </a>
                   <button
                     className="mc-btn mc-btn-secondary uk-btn-lg"
                     disabled={wait > 0}
@@ -187,7 +193,7 @@ export function Auth({ path }: { path: string }) {
                   >
                     Отправить ещё раз{timer}
                   </button>
-                  <Link className="mc-btn mc-btn-ghost" href="/login">
+                  <Link className="uk-link" href="/login">
                     Изменить почту
                   </Link>
                 </div>
@@ -201,7 +207,7 @@ export function Auth({ path }: { path: string }) {
                 >
                   Демо: открыть ссылку из письма
                 </Link>
-              </>
+              </div>
             )}
             {verify && (
               <>
