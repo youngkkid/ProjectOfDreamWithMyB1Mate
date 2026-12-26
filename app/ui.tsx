@@ -94,6 +94,7 @@ export function Panel({
   initialFocus,
   headingBefore,
   headingAfter,
+  headerAction,
 }: {
   centered?: boolean;
   nonModal?: boolean;
@@ -101,6 +102,7 @@ export function Panel({
   initialFocus?: RefObject<HTMLElement | null>;
   headingBefore?: ReactNode;
   headingAfter?: ReactNode;
+  headerAction?: ReactNode;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -202,8 +204,10 @@ export function Panel({
             <h2 id={id}>{title}</h2>
             {headingAfter}
           </div>
+          {headerAction}
           <button
             className="icon-action"
+            autoFocus={!!headerAction}
             aria-label="Закрыть панель"
             onClick={close}
           >

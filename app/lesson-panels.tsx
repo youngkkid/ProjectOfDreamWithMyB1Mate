@@ -366,49 +366,49 @@ export function LessonPanel({
         opener={trigger}
         title={cancel ? "Отмена занятия" : client.name}
         headingBefore={!cancel && <div className="mc-wrap lesson-heading-meta">
-          <span className="mc-badge mc-badge-neutral">{l.status}</span>
+          <span className={"mc-badge " + (l.status === "Не отмечен" ? "mc-badge-warning" : "mc-badge-neutral")}>{l.status}</span>
           <small>{dateLabel(l.date, { weekday: "short", day: "numeric", month: "short" })} · {l.time}</small>
         </div>}
         headingAfter={!cancel && <small>{subject} · {l.duration} мин · {money(l.price)}</small>}
+        headerAction={!cancel && canChange && (
+          <details className="context-menu lesson-more">
+            <summary
+              className="icon-action"
+              aria-label="Действия с занятием"
+            >
+              <Ellipsis size={20} />
+            </summary>
+            <div
+              className="menu-popover"
+              onClick={(e) =>
+                e.currentTarget.closest("details")?.removeAttribute("open")
+              }
+            >
+              <button onClick={() => setEditor("reschedule")}>
+                Перенести
+              </button>
+              <button onClick={() => setEditor("edit")}>
+                Редактировать
+              </button>
+              {l.status === "Подтвердил" && (
+                <button onClick={() => confirm("Запланирован")}>
+                  Снять подтверждение
+                </button>
+              )}
+              <button onClick={() => setCancel(true)}>
+                Отменить занятие
+              </button>
+              {canDelete && (
+                <button onClick={() => setDeleting(true)}>
+                  Удалить занятие
+                </button>
+              )}
+            </div>
+          </details>
+        )}
         close={close}
       >
         <div className="drawer-body">
-            {!cancel && canChange && (
-              <details className="context-menu lesson-more">
-                <summary
-                  className="icon-action"
-                  aria-label="Действия с занятием"
-                >
-                  <Ellipsis size={20} />
-                </summary>
-                <div
-                  className="menu-popover"
-                  onClick={(e) =>
-                    e.currentTarget.closest("details")?.removeAttribute("open")
-                  }
-                >
-                  <button onClick={() => setEditor("reschedule")}>
-                    Перенести
-                  </button>
-                  <button onClick={() => setEditor("edit")}>
-                    Редактировать
-                  </button>
-                  {l.status === "Подтвердил" && (
-                    <button onClick={() => confirm("Запланирован")}>
-                      Снять подтверждение
-                    </button>
-                  )}
-                  <button onClick={() => setCancel(true)}>
-                    Отменить занятие
-                  </button>
-                  {canDelete && (
-                    <button onClick={() => setDeleting(true)}>
-                      Удалить занятие
-                    </button>
-                  )}
-                </div>
-              </details>
-            )}
           {cancel && <p>{client.name} · {dateLabel(l.date)} · {l.time}</p>}
           {cancel ? (
             <>
