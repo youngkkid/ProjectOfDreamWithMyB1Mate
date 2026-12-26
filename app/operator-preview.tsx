@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Brand } from "./ui";
+import "./operator.css";
 import { useDemo } from "./store";
 
 const testers = [
@@ -23,43 +25,65 @@ export function OperatorPreview({ requests }: { requests: boolean }) {
     }));
   }
 
+  const newCount = queue.filter((entry) => entry.status === "new").length;
   return (
     <section className="mc-p0-stack">
+      <div className="mc-side operator-bar">
+        <div className="mc-wrap"><Brand tone="dark" /><span className="mc-badge mc-badge-neutral">Админка · демо</span></div>
+        <Link className="mc-nav" href="/home">В кабинет →</Link>
+      </div>
       <header className="page-head"><div><h1>Бета-доступ</h1><small>Операторский экран · демо</small></div></header>
       <nav className="payments-tabs" aria-label="Бета-доступ">
-        <Link href="/demo/admin/testers" aria-current={!requests ? "page" : undefined}>Тестировщики</Link>
-        <Link href="/demo/admin/requests" aria-current={requests ? "page" : undefined}>Заявки</Link>
-        <Link href="/home">В кабинет</Link>
+        <Link href="/demo/admin/testers" aria-current={!requests ? "page" : undefined}>Тестировщики {demoTesters.length}</Link>
+        <Link href="/demo/admin/requests" aria-current={requests ? "page" : undefined}>Заявки {newCount}</Link>
       </nav>
       {requests ? (
         <section className="panel mc-p0-card">
-          <h2>Заявки · {queue.filter((entry) => entry.status === "new").length} новых</h2>
-          {queue.length ? <ul>{queue.map((entry) => (
-            <li className="mc-row mc-p0-operator-row" key={entry.email}>
-              <span className="mc-p0-row-detail">
-                <strong>{entry.email}</strong>
-                <small>{[entry.profession, entry.volume, entry.telegram].filter(Boolean).join(" · ")}</small>
-              </span>
-              {entry.status === "new" ? (
-                <span className="mc-wrap">
-                  <button className="mc-btn mc-btn-dark mc-btn-sm" onClick={() => decide(entry.email, "invited")}>Пригласить в демо</button>
-                  <button className="mc-btn mc-btn-ghost mc-btn-sm" onClick={() => decide(entry.email, "rejected")}>Отклонить</button>
-                </span>
-              ) : <span role="status" className="mc-badge mc-badge-neutral">{entry.status === "invited" ? "Приглашён · демо" : "Отклонена"}</span>}
-            </li>
-          ))}</ul> : <p>Заявок пока нет. <Link className="text-button" href="/beta">Открыть демоформу заявки</Link></p>}
+          <h2>Заявки · {newCount} новых</h2>
+          {queue.length ? (
+            <table className="operator-table" role="table">
+              <thead role="rowgroup"><tr role="row">
+                <th scope="col">Почта</th><th scope="col">Профессия</th><th scope="col">Клиентов</th>
+                <th scope="col">Telegram</th><th scope="col">Дата</th><th scope="col">Действия</th>
+              </tr></thead>
+              <tbody role="rowgroup">{queue.map((entry) => (
+                <tr key={entry.email} role="row" tabIndex={-1}>
+                  <th scope="row" data-label="Почта">{entry.email}</th>
+                  <td role="cell" data-label="Профессия">{entry.profession}</td>
+                  <td role="cell" data-label="Клиентов">{entry.volume || "—"}</td>
+                  <td role="cell" data-label="Telegram">{entry.telegram || "—"}</td>
+                  <td role="cell" data-label="Дата"><time dateTime={new Date(entry.submittedAt).toISOString()}>
+                    {new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "Europe/Moscow" }).format(entry.submittedAt)}
+                  </time></td>
+                  <td role="cell" data-label="Действия">{entry.status === "new" ? (
+                    <div className="mc-wrap">
+                      <button className="mc-btn mc-btn-dark mc-btn-sm" onClick={(event) => { event.currentTarget.closest("tr")?.focus(); decide(entry.email, "invited"); }}>Пригласить в демо</button>
+                      <button className="mc-btn mc-btn-ghost mc-btn-sm" onClick={(event) => { event.currentTarget.closest("tr")?.focus(); decide(entry.email, "rejected"); }}>Отклонить</button>
+                    </div>
+                  ) : <span role="status" className="mc-badge mc-badge-neutral">{entry.status === "invited" ? "Приглашён · демо" : "Отклонена"}</span>}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          ) : <p>Заявок пока нет. <Link className="text-button" href="/beta">Открыть демоформу заявки</Link></p>}
           <p className="caption">Статусы меняются в этом браузере. Письма и приглашения требуют серверной интеграции.</p>
         </section>
       ) : (
         <section className="panel mc-p0-card">
           <h2>Тестировщики</h2>
-          <ul>{demoTesters.map((entry) => (
-            <li className="mc-row mc-p0-operator-row" key={entry.email}>
-              <span className="mc-p0-row-detail"><strong>{entry.email}</strong><small>Последний вход · {entry.last}</small></span>
-              <span className="mc-badge mc-badge-neutral">{entry.status}</span>
-              <small>{entry.mail}</small>
-            </li>
-          ))}</ul>
+          <table className="operator-table" role="table">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col">Почта</th><th scope="col">Приглашение</th>
+              <th scope="col">Последнее письмо</th><th scope="col">Последний вход</th>
+            </tr></thead>
+            <tbody role="rowgroup">{demoTesters.map((entry) => (
+              <tr key={entry.email} role="row" tabIndex={-1}>
+                <th scope="row" data-label="Почта">{entry.email}</th>
+                <td role="cell" data-label="Приглашение"><span className="mc-badge mc-badge-neutral">{entry.status}</span></td>
+                <td role="cell" data-label="Последнее письмо">{entry.mail}</td>
+                <td role="cell" data-label="Последний вход">{entry.last}</td>
+              </tr>
+            ))}</tbody>
+          </table>
           <p className="caption">Выпуск и отзыв ссылок, почтовый журнал и проверка роли администратора относятся к серверной части.</p>
         </section>
       )}

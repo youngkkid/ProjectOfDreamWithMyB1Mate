@@ -1,0 +1,47 @@
+.operator-bar {
+  display: flex;
+  inline-size: 100%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.operator-bar > .mc-wrap {
+  align-items: center;
+}
+
+.operator-table {
+  width: 100%;
+  text-align: start;
+}
+
+.operator-table :is(th, td) {
+  padding: var(--space-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+@media (max-width: 600px) {
+  .operator-table :is(tbody, tr) {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .operator-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .operator-table :is(th, td) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .operator-table td::before {
+    content: attr(data-label);
+  }
+}
