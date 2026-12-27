@@ -191,9 +191,8 @@ input[type="checkbox"] {
   gap: 4px;
 }
 .choices {
-  background: #f0f2ee;
-  border-radius: 10px;
-  padding: 4px;
+  background: var(--surface-sunken);
+  padding: var(--space-1);
 }
 .choices button {
   flex: 1;
@@ -203,11 +202,6 @@ input[type="checkbox"] {
   white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
-}
-.choices [aria-pressed="true"] {
-  background: var(--graphite);
-  color: var(--on-graphite);
-  box-shadow: none;
 }
 .chips button,
 .pill {
@@ -1385,17 +1379,14 @@ input[type="checkbox"] {
 .sidebar :is(.profile, .menu-item):focus-visible {
   box-shadow: var(--focus-ring);
 }
-.mc-btn-secondary:focus-visible,
-.mc-btn-ghost:focus-visible {
-  background: var(--surface-pressed);
-}
 .profile-page {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: min(100%, 520px);
 }
-.profile-page .page-head small {
+.profile-page .page-head small,
+.client-list .page-head small {
   text-transform: none;
 }
 .profile-page-identity,
@@ -1745,14 +1736,13 @@ input[type="checkbox"] {
 .chips button[aria-pressed="true"] {
   background: var(--graphite);
   color: var(--on-graphite);
-  box-shadow: none;
   opacity: 1;
 }
 .week-strip button[aria-pressed="true"] :is(small, span),
 .cal-days button.is-today :is(small, span) {
   color: var(--on-graphite);
 }
-.choices button:not([aria-pressed="true"]):hover,
+.choices button:not(:disabled, [aria-pressed="true"]):is(:hover, :focus-visible),
 .week-strip button:not([aria-pressed="true"]):hover {
   background: var(--surface-pressed);
 }

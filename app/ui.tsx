@@ -92,16 +92,23 @@ export function Panel({
   nonModal = false,
   opener,
   initialFocus,
+  headingBefore,
+  headingAfter,
+  headerAction,
 }: {
   centered?: boolean;
   nonModal?: boolean;
   opener?: RefObject<HTMLElement | null>;
   initialFocus?: RefObject<HTMLElement | null>;
+  headingBefore?: ReactNode;
+  headingAfter?: ReactNode;
+  headerAction?: ReactNode;
   title: string;
   close: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
+    closeButton = useRef<HTMLButtonElement>(null),
     id = useId();
   const closeRef = useRef(close);
   useLayoutEffect(() => {
@@ -117,7 +124,9 @@ export function Panel({
       if (dialog.open) dialog.close();
       if (!nonModal || centered || phone.matches) dialog.showModal();
       else dialog.show();
-      initialFocus?.current?.focus({ preventScroll: true });
+      // The dialog must be open before its close button can receive focus.
+      const focusTarget = initialFocus?.current ?? closeButton.current;
+      focusTarget?.focus({ preventScroll: true });
     }
     function handleEscape(event: KeyboardEvent) {
       if (
@@ -193,9 +202,15 @@ export function Panel({
     >
       <div className="drawer-layout">
         <header className="row-between">
-          <h2 id={id}>{title}</h2>
+          <div>
+            {headingBefore}
+            <h2 id={id}>{title}</h2>
+            {headingAfter}
+          </div>
+          {headerAction}
           <button
             className="icon-action"
+            ref={headerAction ? closeButton : undefined}
             aria-label="Закрыть панель"
             onClick={close}
           >
@@ -212,7 +227,9 @@ export function Choice({
   value,
   onChange,
   label,
+  disabledOptions,
 }: {
+  disabledOptions?: string[];
   options: string[];
   value: string;
   onChange: (v: string) => void;
@@ -225,6 +242,7 @@ export function Choice({
           type="button"
           key={option}
           aria-pressed={option === value}
+          disabled={disabledOptions?.includes(option)}
           onClick={() => onChange(option)}
         >
           {option}

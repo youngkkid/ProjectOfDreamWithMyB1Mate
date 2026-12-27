@@ -1,4 +1,5 @@
 "use client";
+import { DigestPreview } from "./digest-preview";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -439,28 +440,7 @@ export function Onboarding({ step }: { step: number }) {
                     </span>
                   </div>
                 </section>
-                <aside className="uk-digest-preview">
-                  <small>Пример сводки</small>
-                  <div className="uk-bubble">
-                    <b>Доброе утро, {profile.first}!</b>
-                    <br />
-                    Сегодня 4 занятия:
-                    <br />
-                    10:00 Маша Ковалёва
-                    <br />
-                    12:30 Илья Петров
-                    <br />
-                    15:00 Соня Орлова
-                    <br />
-                    17:30 Дима Ершов
-                    <br />
-                    <br />
-                    Должны: 7 клиентов, 12 500 ₽
-                    <br />
-                    Пакеты заканчиваются: 3
-                    <time>08:00</time>
-                  </div>
-                </aside>
+                <DigestPreview first={profile.first} />
               </div>
               <p className="uk-note uk-center">
                 {profile.channel === "Почта" ? (

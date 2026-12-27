@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { DigestPreview } from "./digest-preview";
 import { useDemo } from "./store";
-import { Panel } from "./ui";
+import { Choice, Panel } from "./ui";
 
 const professions = ["Репетитор", "Тренер", "Ментор", "Другое"];
 const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const zones = ["Калининград, UTC+2", "Москва, UTC+3", "Самара, UTC+4", "Екатеринбург, UTC+5", "Новосибирск, UTC+7", "Владивосток, UTC+10"];
+const suggestedTimes = ["07:00", "07:30", "08:00", "08:30", "09:00"];
 const digestTimes = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
 
 export function SettingsPage({ notifications }: { notifications: boolean }) {
@@ -16,6 +18,7 @@ export function SettingsPage({ notifications }: { notifications: boolean }) {
   const [profession, setProfession] = useState(profile.profession);
   const [hours, setHours] = useState(profile.hours);
   const [channel, setChannel] = useState(profile.channel || "Выкл");
+  const [time, setTime] = useState(profile.digestTime ?? "08:00");
   const [connection, setConnection] = useState(false);
   const [telegram, setTelegram] = useState(profile.demoTelegramConnected ?? (profile.channel === "Telegram"));
   const [error, setError] = useState("");
@@ -44,37 +47,52 @@ export function SettingsPage({ notifications }: { notifications: boolean }) {
         <Link href="/settings/notifications" aria-current={notifications ? "page" : undefined}>Уведомления</Link>
       </nav>
       {notifications ? (
-        <div className="mc-p0-columns">
-          <form className="panel mc-p0-card" onSubmit={(event) => {
+        <div className="notify-layout">
+          <form className="panel mc-p0-card notify-form" onSubmit={(event) => {
             event.preventDefault();
-            const time = String(new FormData(event.currentTarget).get("time") ?? "");
             if (!digestTimes.includes(time) || (channel === "Telegram" && !telegram)) return;
             setProfile({ channel, digestTime: time });
             setNotice("Настройки уведомлений сохранены");
           }}>
-            <h2>Утренняя сводка</h2>
-            <label className="mc-field">Канал
-              <select className="mc-input" value={channel} onChange={(event) => setChannel(event.target.value)}>
-                <option>Выкл</option><option value="Email">Почта</option>
-                <option disabled={!telegram}>Telegram</option>
-              </select>
-            </label>
-            <label className="mc-field">Время сводки
-              <select className="mc-input" name="time" defaultValue={profile.digestTime ?? "08:00"}>
-                {digestTimes.map((time) => <option key={time}>{time}</option>)}
-              </select>
-            </label>
-            <p className="caption">{profile.zone} · доставка требует серверной интеграции</p>
+            <div>
+              <h2>Сводка дня</h2>
+              <p className="caption">Каждое утро: занятия на день, должники и пакеты на исходе</p>
+            </div>
+            <div className="mc-field">
+              <span>Куда присылать</span>
+              <Choice label="Куда присылать" options={["Telegram", "Почта", "Выключено"]}
+                value={channel === "Email" || channel === "Почта" ? "Почта" : channel === "Telegram" ? "Telegram" : "Выключено"}
+                disabledOptions={!telegram ? ["Telegram"] : undefined}
+                onChange={(option) => setChannel(option === "Почта" ? "Email" : option === "Выключено" ? "Выкл" : option)} />
+            </div>
+            <div className="row-between">
+              <p>{telegram ? "Telegram подключён в демо" : "Telegram не подключён"}</p>
+              {telegram ? <button type="button" className="mc-btn mc-btn-secondary" onClick={() => {
+                setTelegram(false);
+                setChannel(channel === "Telegram" ? "Email" : channel);
+                setProfile({ channel: profile.channel === "Telegram" ? "Email" : profile.channel, demoTelegramConnected: false });
+                setNotice("Telegram отключён в демо");
+              }}>Отключить</button> : <button type="button" className="mc-btn mc-btn-secondary" onClick={() => setConnection(true)}>Подключить</button>}
+            </div>
+            <div className="mc-field">
+              <span>Во сколько</span>
+              <Choice label="Частое время сводки" options={suggestedTimes} value={time} onChange={setTime} />
+              <details>
+                <summary className="text-button">Другое время{!suggestedTimes.includes(time) ? " · " + time : ""}</summary>
+                <select className="mc-input" aria-label="Время сводки" value={time} onChange={(event) => setTime(event.target.value)}>
+                  {digestTimes.map((entry) => <option key={entry}>{entry}</option>)}
+                </select>
+              </details>
+            </div>
+            <p className="caption">{profile.zone} · шаг 30 минут</p>
             <button className="mc-btn mc-btn-primary">Сохранить</button>
           </form>
-          <section className="panel mc-p0-card">
-            <h2>Telegram</h2><p>{telegram ? "Telegram подключён в демо" : "Telegram не подключён"}</p>
-            {telegram ? <button className="mc-btn mc-btn-secondary" onClick={() => {
-              setTelegram(false);
-              setChannel(channel === "Telegram" ? "Email" : channel);
-              setProfile({ channel: profile.channel === "Telegram" ? "Email" : profile.channel, demoTelegramConnected: false });
-              setNotice("Telegram отключён в демо");
-            }}>Отключить</button> : <button className="mc-btn mc-btn-secondary" onClick={() => setConnection(true)}>Подключить</button>}
+          <div className="notify-preview"><DigestPreview first={profile.first} time={time} /></div>
+          <section className="panel mc-p0-card notify-messages">
+            <div className="row-between">
+              <div><h2>Сообщения ученикам</h2><p className="caption">Напоминания, переносы и отмены занятий</p></div>
+              <Link className="mc-btn mc-btn-secondary" href="/messages">Открыть</Link>
+            </div>
           </section>
         </div>
       ) : (

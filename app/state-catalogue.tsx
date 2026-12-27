@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, CircleAlert, Clock, FileText, Search, Users, WifiOff } from "lucide-react";
+import { CalendarDays, Check, CircleAlert, FileText, Search, Users, WifiOff } from "lucide-react";
 import { Choice, Panel } from "./ui";
 
 const buttonKinds = [
@@ -54,8 +54,11 @@ export function StateCatalogue() {
           {buttonKinds.map(([label, kind, text]) => (
             <div className="mc-wrap" key={kind}>
               <button className={`mc-btn mc-btn-${kind}`} onClick={(event) => openPanel(event, label)}>{text}</button>
-              <button className={`mc-btn mc-btn-${kind}`} disabled>{text}</button>
-              <button className={`mc-btn mc-btn-${kind}`} disabled aria-busy="true"><Clock size={16} aria-hidden="true" />{text}</button>
+              <span className={`mc-btn mc-btn-${kind} is-hover`} aria-label={text + " · наведение"}>{text}</span>
+              <span className={`mc-btn mc-btn-${kind} is-pressed`} aria-label={text + " · нажатие"}>{text}</span>
+              <span className={`mc-btn mc-btn-${kind} is-focus`} aria-label={text + " · фокус"}>{text}</span>
+              <button className={`mc-btn mc-btn-${kind}`} disabled aria-label={text + " · недоступно"}>{text}</button>
+              <button className={`mc-btn mc-btn-${kind} is-loading`} disabled aria-busy="true" aria-label={text + " · загрузка"}>{text}</button>
             </div>
           ))}
         </div>
