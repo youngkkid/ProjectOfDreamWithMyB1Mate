@@ -108,6 +108,7 @@ export function Panel({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
+    closeButton = useRef<HTMLButtonElement>(null),
     id = useId();
   const closeRef = useRef(close);
   useLayoutEffect(() => {
@@ -123,7 +124,9 @@ export function Panel({
       if (dialog.open) dialog.close();
       if (!nonModal || centered || phone.matches) dialog.showModal();
       else dialog.show();
-      initialFocus?.current?.focus({ preventScroll: true });
+      // The dialog must be open before its close button can receive focus.
+      const focusTarget = initialFocus?.current ?? closeButton.current;
+      focusTarget?.focus({ preventScroll: true });
     }
     function handleEscape(event: KeyboardEvent) {
       if (
@@ -207,7 +210,7 @@ export function Panel({
           {headerAction}
           <button
             className="icon-action"
-            autoFocus={!!headerAction}
+            ref={headerAction ? closeButton : undefined}
             aria-label="Закрыть панель"
             onClick={close}
           >
