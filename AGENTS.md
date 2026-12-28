@@ -28,7 +28,7 @@
 ## Working in this repository
 
 - Check `git status` before editing and preserve existing changes.
-- Work on a dedicated branch and use pull requests into `main` for integration.
+- Start feature and UI branches from current `develop` and target `develop` in pull requests. Reserve `main` for explicitly requested releases.
 - Review `git status` and `git diff` before committing.
 - Stage only changes related to the current task.
 - Use Conventional Commits.
@@ -51,6 +51,9 @@
 - Avoid duplicating shared instructions in tool-specific configuration files.
 
 ## Design
+
+- Follow [UI acceptance](docs/ui-acceptance.md) for all user-visible changes. The implementer owns visual fidelity. Never simplify, substitute or rearrange the approved UI for implementation convenience. Resolve missing states and proposed exceptions with the designer before coding them.
+- Keep UI PRs in draft while evidence or fixes are missing. Attach matched comparisons to the PR. Do not merge until the designer explicitly accepts the current UI revision and all differences in scope are resolved or approved. Passing automated checks alone cannot grant design approval.
 
 - Use the shared [design tokens](design/tokens.css), [component styles](design/bundle.css), and [reference boards](design/boards/).
 - [Design decisions v2](docs/specs/07-design-decisions-v2.md) override conflicting acceptance criteria. When a board and a scenario disagree and the decisions file does not cover it, ask before implementing.
