@@ -16,6 +16,10 @@ description: Review a specific diff or pull request for bugs, regressions, and m
    Give a concrete trigger and user or data impact. Distinguish observed
    defects from open questions and gaps in test coverage.
 
+4. For UI changes, apply `docs/ui-acceptance.md`. Check the PR evidence against
+   the final code, the reference boards and design decisions. Report missing
+   comparisons, unresolved differences and missing designer sign-off as blockers.
+
 ## Deliverable
 
 List actionable findings in priority order, with a file and line, trigger,

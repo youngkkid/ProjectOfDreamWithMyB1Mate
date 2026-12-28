@@ -6,6 +6,10 @@ The [MVP specification](docs/specs/README.md) is the current source for the six 
 
 The [design system](design/README.md) contains the desktop and mobile references. [Design comparison](docs/design-sync.md) tracks changes to the prototype.
 
+## UI delivery
+
+Target `develop` for development. Follow [UI acceptance](docs/ui-acceptance.md) and copy the [PR checklist](.github/pull_request_template.md) into UI PRs if GitHub does not prefill it. Track unresolved issues in [design QA](docs/design-qa.md).
+
 ## Run the web prototype
 
 From the repository root:

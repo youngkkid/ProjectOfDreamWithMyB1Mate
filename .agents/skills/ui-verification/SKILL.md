@@ -5,6 +5,8 @@ description: Verify a running screen or user flow for responsive layout, interac
 
 # UI verification
 
+Apply the full matrix in `docs/ui-acceptance.md`, including intermediate widths, stress data, motion in both directions and regression checks for shared controls. Link the evidence in the PR and block acceptance for missing checks or unapproved differences.
+
 1. Identify the screen, route, build, and actions to check. Read the relevant
    acceptance criteria and use the project's current run instructions. Use
    demo data or a designated test account.
