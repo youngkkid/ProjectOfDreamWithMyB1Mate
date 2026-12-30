@@ -46,22 +46,22 @@ function readSession(): Session {
   }
   return initial;
 }
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const [session, update] = useState<Session>(readSession);
+export function DemoProvider({ children, preview }: { children: ReactNode; preview?: Session }) {
+  const [session, update] = useState<Session>(()=>preview ?? readSession());
   const ready = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
   useEffect(() => {
-    if (ready) {
+    if (ready && !preview) {
       try {
         sessionStorage.setItem(key, JSON.stringify(session));
       } catch {
         /* In-memory mode. */
       }
     }
-  }, [session, ready]);
+  }, [session, ready, preview]);
   return (
     <Context.Provider value={{ session, update, ready }}>
       {children}

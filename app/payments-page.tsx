@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Check, Plus } from "lucide-react";
+import { PaymentFilter } from "./payment-filter";
+import { Check, ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
 import { dateLabel, demoLessonEnded, finalLesson, money, TODAY, type Client, type Payment } from "./model";
 import { PaymentSummary, receiptList, unreceipted } from "./payment-summary";
 import { PaymentPanel } from "./payment-panel";
 import { getDebtors, getMonthlyTotals, paymentMethods, paymentMonth } from "./payments-data";
 import { useDemo } from "./store";
 import { ManualMessage } from "./manual-message";
-import { Panel } from "./ui";
+import { Panel, usePaymentPanel } from "./ui";
 
 const tabs = [
   { id: "list", label: "Все оплаты" },
@@ -19,9 +20,9 @@ const tabs = [
 ] as const;
 
 const shortDate = (day: string) =>
-  dateLabel(day, { day: "numeric", month: "short" });
+  dateLabel(day, { weekday:"short", day: "numeric", month: "short" }).replace(/\.$/, "");
 const monthLabel = (month: string) =>
-  dateLabel(month + "-01", { month: "long", year: "numeric" });
+  dateLabel(month + "-01", { month: "long", year: "numeric" }).replace(/\sг\.$/, "");
 const validMonth = (value: string | null): value is string =>
   value !== null && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value);
 const signedMoney = (amount: number) =>
@@ -43,7 +44,7 @@ function ClientName({ client, note }: { client: Client; note?: string }) {
 }
 
 type Editor = { clientId: string; previous?: Payment };
-type Feedback = { payment: Payment; previous?: Payment };
+type Feedback = { payment: Payment; packagePrice?: number; previous?: Payment };
 
 export function PaymentsPage({ path }: { path: string }) {
   const { records, change } = useDemo();
@@ -52,6 +53,7 @@ export function PaymentsPage({ path }: { path: string }) {
   const [recipient, setRecipient] = useState<Client>();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const picker = usePaymentPanel(() => setChoosing(false));
   const [clientId, setClientId] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const opener = useRef<HTMLElement>(null);
@@ -151,14 +153,15 @@ export function PaymentsPage({ path }: { path: string }) {
     if (noReceipt) filterControl.current?.focus();
   }
 
+  const monthIndex = availableMonths.indexOf(month);
+  const previous = new Date(month + "-01T00:00:00Z");
+  previous.setUTCDate(0);
+  const comparison = ["январём","февралём","мартом","апрелем","маем","июнем","июлем","августом","сентябрём","октябрём","ноябрём","декабрём"][previous.getUTCMonth()];
   function monthField() {
     return (
-      <label className="payment-filter">
-        Месяц
-        <select className="mc-input" value={month} onChange={(event) => filter("month", event.target.value)}>
-          {availableMonths.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}
-        </select>
-      </label>
+      <PaymentFilter label="Месяц" month value={month}
+        options={availableMonths.map(key => [key, monthLabel(key)])}
+        onChange={value => filter("month", value)} />
     );
   }
 
@@ -167,7 +170,7 @@ export function PaymentsPage({ path }: { path: string }) {
       <header className="page-head">
         <div>
           <h1>Оплаты</h1>
-          <small>Долги, поступления и итоги месяца</small>
+          <small>Долги, поступления и итоги<span className="pay-wide"> месяца</span></small>
         </div>
         <button
           ref={addButton}
@@ -182,6 +185,7 @@ export function PaymentsPage({ path }: { path: string }) {
           <Plus size={16} aria-hidden="true" /> Оплата
         </button>
       </header>
+      <div className="payments-controls">
       <nav className="payments-tabs" aria-label="Разделы оплат">
         {tabs.map(({ id, label }) => (
           <Link
@@ -193,38 +197,47 @@ export function PaymentsPage({ path }: { path: string }) {
           </Link>
         ))}
       </nav>
+      {tab === "summary" && <div className="summary-period">
+        <button className="pay-small" aria-label="Предыдущий месяц" disabled={!availableMonths[monthIndex+1]} onClick={() => filter("month", availableMonths[monthIndex+1])}><ChevronLeft size={16} /></button>
+        {monthField()}
+        <span>сравнение с {comparison}</span>
+        <button className="pay-small" aria-label="Следующий месяц" disabled={!monthIndex} onClick={() => filter("month", availableMonths[monthIndex-1])}><ChevronRight size={16} /></button>
+      </div>}
+      </div>
 
-      {recipient && <ManualMessage client={recipient} initial="debt" close={() => setRecipient(undefined)} />}
+      {recipient && <ManualMessage paymentPanel client={recipient} initial="debt" close={() => setRecipient(undefined)} />}
       {feedback && (
         <div className="mc-toast payment-feedback">
           <p role="status">
-            {feedback.previous ? "Изменения сохранены" : feedback.payment.amount < 0 ? "Возврат записан" : "Оплата внесена"}
-            {" · " + money(Math.abs(feedback.payment.amount))}
+            {feedback.packagePrice !== undefined ? "Пакет продан" : feedback.previous ? "Изменения сохранены" : feedback.payment.amount < 0 ? "Возврат записан" : "Оплата внесена"}
+            {" · " + money(feedback.packagePrice ?? Math.abs(feedback.payment.amount))}
           </p>
-          <button type="button" onClick={undo}>Отменить</button>
+          {feedback.packagePrice === undefined && <button type="button" onClick={undo}>Отменить</button>}
         </div>
       )}
 
       {tab === "list" && (
         <>
           <div className="payment-filters">
-            {monthField()}
-            <label className="payment-filter">
-              Способ оплаты
-              <select className="mc-input" value={methodLabel ? method : ""} onChange={(event) => filter("method", event.target.value)}>
-                <option value="">Все способы</option>
-                {Object.entries(paymentMethods).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </label>
-            <label className="check payment-receipt-filter">
-              <input ref={filterControl} type="checkbox" checked={noReceipt} onChange={(event) => filter("no_receipt", event.target.checked ? "1" : "")} />
-              Только без чека
-            </label>
-            <p className="payment-filter-total" aria-live="polite">Записей: {visiblePayments.length} · {money(displayedTotal)}</p>
+            <div className="payment-strip">
+              <div className="payment-scroll" role="group" aria-label="Фильтры оплат">
+                {monthField()}
+                <PaymentFilter label="Способ оплаты" value={methodLabel ? method : ""}
+                  options={[["", "Все способы"], ...Object.entries(paymentMethods).filter(([key]) =>
+                    key !== "other" || method === key || records.payments.some(entry => entry.method === paymentMethods.other))]}
+                  onChange={value => filter("method", value)} />
+                <label className="check payment-receipt-filter">
+                  <input ref={filterControl} type="checkbox" checked={noReceipt} onChange={(event) => filter("no_receipt", event.target.checked ? "1" : "")} />
+                  <span className="receipt-mark" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>
+                  <span className="pay-wide">Только без чека</span><span className="pay-small">Без чека · {receipts.count}</span>
+                </label>
+              </div>
+            </div>
+            <p className="payment-filter-total" aria-live="polite"><b>{visiblePayments.length} {({one:"оплата",few:"оплаты",many:"оплат"} as Record<string,string>)[new Intl.PluralRules("ru").select(visiblePayments.length)]}</b> · {money(displayedTotal)}</p>
           </div>
 
           {visiblePayments.length ? (
-            <div className="payment-surface">
+            <div className="payment-surface ledger">
               <div className="payment-table-header" aria-hidden="true">
                 <span>Дата</span>
                 <span>Ученик</span>
@@ -233,10 +246,11 @@ export function PaymentsPage({ path }: { path: string }) {
                 <span>Чек</span>
               </div>
               <ul className="payment-list" aria-label="Список оплат">
-                {visiblePayments.map((payment) => {
+                {visiblePayments.map((payment, index) => {
                   const client = clients.get(payment.clientId);
                   return (
                     <li className="payment-list-row" key={payment.id}>
+                      {visiblePayments[index-1]?.date !== payment.date && <b className="pay-small ledger-day">{dateLabel(payment.date, {weekday:"short",day:"numeric",month:"long"})}</b>}
                       <button
                         className="payment-row-main"
                         type="button"
@@ -265,6 +279,7 @@ export function PaymentsPage({ path }: { path: string }) {
                   );
                 })}
               </ul>
+              <p className="pay-wide ledger-note">Клик по строке открывает редактирование оплаты. Возвраты — со знаком минус.</p>
             </div>
           ) : (
             <p className="payment-empty payment-surface">
@@ -284,12 +299,13 @@ export function PaymentsPage({ path }: { path: string }) {
             </article>
             <article className="payment-metric payment-surface">
               <h2>Без чека</h2>
-              <strong>{receipts.count} оплат</strong>
+              <strong>{receipts.count} <small>оплат</small></strong>
               <Link className="text-button" href={receiptList(month)}>{money(receipts.amount)} · Показать</Link>
             </article>
           </div>
           {debtors.length ? (
-            <ul className="payment-surface payment-list" aria-label="Список должников">
+            <ul className="payment-surface payment-list debts" aria-label="Список должников">
+              <li className="debt-heading" aria-hidden="true"><span className="pay-small">Сначала больший долг</span><span className="pay-wide">Ученик</span><span className="pay-wide">Последнее занятие</span><span className="pay-wide">Долг</span></li>
               {debtors.map(({ client, balance }) => {
                 const last = records.lessons
                   .filter((lesson) => lesson.clientId === client.id && lesson.status !== "Отменено" && lesson.date <= TODAY && (demoLessonEnded(lesson) || finalLesson(lesson)))
@@ -297,14 +313,18 @@ export function PaymentsPage({ path }: { path: string }) {
                 return (
                   <li className="payment-debtor" key={client.id}>
                     <Link href={"/clients/" + client.id}>
-                      <ClientName client={client} note={last ? "Последний урок — " + dateLabel(last.date, { weekday: "short", day: "numeric", month: "short" }) : undefined} />
+                      <ClientName client={client} note={last ? (last.status === "Не пришёл" ? "Неявка" : "Урок") + " · " + shortDate(last.date) : undefined} />
+                      <span className="pay-wide">{last && (last.status === "Не пришёл" ? "Неявка — " : "Последний урок — ") + shortDate(last.date)}</span>
                     </Link>
                     <strong className="negative">{"−" + money(-balance)}</strong>
-                    <div className="mc-p0-stack">
-                    <button className="mc-btn mc-btn-secondary" aria-label={"Внести оплату: " + client.name} onClick={(event) => editPayment(event, client)}>
-                      Внести
-                    </button>
-                    <button className="text-button" aria-label={"Напомнить об оплате: " + client.name} onClick={() => setRecipient(client)}>Напомнить</button>
+                    <div className="debt-actions">
+                      <button className="mc-btn mc-btn-secondary" aria-label={"Внести оплату: " + client.name} onClick={(event) => editPayment(event, client)}>
+                        <span>Внести<span className="pay-wide"> оплату</span></span>
+                      </button>
+                      <button className="mc-btn mc-btn-ghost" aria-label={"Напомнить об оплате: " + client.name} onClick={() => setRecipient(client)}>
+                        <MessageCircle size={16} aria-hidden="true" />
+                        Напомнить
+                      </button>
                     </div>
                   </li>
                 );
@@ -322,14 +342,14 @@ export function PaymentsPage({ path }: { path: string }) {
 
       {tab === "summary" && (
         <>
-          <div className="payment-filters">{monthField()}</div>
-          <PaymentSummary records={records} month={month} />
+
+          <PaymentSummary key={month} records={records} month={month} />
         </>
       )}
       {!records.clients.length && <p className="caption">Чтобы внести оплату, сначала <Link className="text-button" href="/clients">добавьте ученика</Link>.</p>}
 
       {choosing && (
-        <Panel nonModal opener={opener} title="Выберите ученика" close={() => setChoosing(false)}>
+        <Panel {...picker} opener={opener} title="Выберите ученика">
           <form className="drawer-layout" onSubmit={(event) => {
             event.preventDefault();
             if (!clients.has(clientId)) return;
@@ -337,17 +357,14 @@ export function PaymentsPage({ path }: { path: string }) {
             setEditor({ clientId });
           }}>
             <div className="drawer-body">
-              <label>Ученик
-                <select value={clientId} required onChange={(event) => setClientId(event.target.value)}>
-                  <option value="">Выберите ученика</option>
-                  {records.clients.map((client) => (
-                    <option key={client.id} value={client.id}>{client.name}{client.status === "archived" ? " · в архиве" : ""}</option>
-                  ))}
-                </select>
-              </label>
+              <div className="student-picker">
+                <span className="mc-label">Ученик</span>
+                <PaymentFilter label="Ученик" placeholder="Выберите ученика" value={clientId} onChange={setClientId}
+                  options={records.clients.map(client => [client.id, client.name + (client.status === "archived" ? " · в архиве" : "")])} />
+              </div>
             </div>
             <footer className="drawer-footer">
-              <button type="button" className="mc-btn mc-btn-secondary" onClick={() => setChoosing(false)}>Отмена</button>
+              <button type="button" className="mc-btn mc-btn-secondary" onClick={picker.close}>Отмена</button>
               <button className="mc-btn mc-btn-primary" disabled={!clientId}>Далее</button>
             </footer>
           </form>
@@ -363,7 +380,7 @@ export function PaymentsPage({ path }: { path: string }) {
           close={closeEditor}
           ledger={{
             previous: editor.previous,
-            saved: (payment) => setFeedback({ payment, previous: editor.previous }),
+            saved: (payment, packagePrice) => setFeedback({ payment, packagePrice, previous: editor.previous }),
           }}
         />
       )}

@@ -55,7 +55,7 @@ export function TelegramInvitePanel({ client, target, close }: {
         <button className="mc-btn mc-btn-secondary" onClick={() => void copy(new URL(href, window.location.origin).href)}>Скопировать ссылку</button>
         <p className="caption">Одноразовая ссылка действует 30 дней в текущей демосессии. Повторное приглашение создаёт новую.</p>
         <label>Текст приглашения
-          <textarea className="mc-input" readOnly value={text} />
+          <textarea className="mc-input invite-text" rows={9} readOnly value={text} />
         </label>
         <Link className="text-button" href={href}>Открыть демоприглашение</Link>
         <p className="caption">После подключения статус появится в карточке. Отправка из интерфейса требует Telegram-бота.</p>

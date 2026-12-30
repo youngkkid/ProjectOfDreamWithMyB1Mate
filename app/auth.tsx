@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Clock3, Lock, Info, Send, ArrowLeft } from "lucide-react";
 import { useDemo } from "./store";
-import { Brand } from "./ui";
+import { Brand, Panel } from "./ui";
 import { t } from "./typography";
 import { steps } from "./routes";
 
@@ -68,6 +68,7 @@ export function Auth({ path }: { path: string }) {
     [notice, setNotice] = useState(""),
     [profession, setProfession] = useState(""),
     [volume, setVolume] = useState("");
+  const [info,setInfo]=useState("");
   const sent = path === "/login/sent",
     invite = path === "/invite/demo",
     expired = path === "/invite/expired",
@@ -243,8 +244,12 @@ export function Auth({ path }: { path: string }) {
                     const first = String(f.get("first")).trim(),
                       last = String(f.get("last")).trim();
                     if (!first || !last) return;
+                    const offset=-new Date().getTimezoneOffset();
+                    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+                    const city=zone==="Europe/Moscow"?"Москва":zone.split("/").pop()?.replaceAll("_"," ");
+                    const utc=(offset>=0?"+":"−")+Math.floor(Math.abs(offset)/60)+(offset%60?":"+String(Math.abs(offset)%60).padStart(2,"0"):"");
                     setProfile({
-                      signed: true,
+                      signed: true, zone:city+", UTC"+utc,
                       first,
                       last,
                       email: "anna.smirnova@example.com",
@@ -260,7 +265,7 @@ export function Auth({ path }: { path: string }) {
                       <span>Имя</span>
                       <input
                         className="mc-input"
-                        name="first"
+                        name="first" maxLength={60}
                         defaultValue={profile.first}
                         required
                         pattern={".*\\S.*"}
@@ -270,7 +275,7 @@ export function Auth({ path }: { path: string }) {
                       <span>Фамилия</span>
                       <input
                         className="mc-input"
-                        name="last"
+                        name="last" maxLength={60}
                         defaultValue={profile.last}
                         required
                         pattern={".*\\S.*"}
@@ -288,8 +293,8 @@ export function Auth({ path }: { path: string }) {
                   <label className="uk-check">
                     <input type="checkbox" required />
                     <span>
-                      Принимаю <a href="#">условия</a> и{" "}
-                      <a href="#">политику обработки данных</a>
+                      Принимаю <button type="button" className="auth-info" onClick={()=>setInfo("условия")}>условия</button> и{" "}
+                      <button type="button" className="auth-info" onClick={()=>setInfo("политику обработки данных")}>политику обработки данных</button>
                     </span>
                   </label>
                   <button className="mc-btn mc-btn-primary uk-btn-lg">Создать кабинет</button>
@@ -427,7 +432,7 @@ export function Auth({ path }: { path: string }) {
                   <label className="uk-check">
                     <input type="checkbox" required />
                     <span>
-                      Согласен на <a href="#">обработку данных</a>
+                      Согласен на <button type="button" className="auth-info" onClick={()=>setInfo("обработку данных")}>обработку данных</button>
                     </span>
                   </label>
                   <button
@@ -460,11 +465,15 @@ export function Auth({ path }: { path: string }) {
           </div>
         </div>
         <footer className="uk-auth-foot">
-          <a href="#">Условия</a>
-          <a href="#">Политика обработки данных</a>
-          <a href="#">Поддержка</a>
+          <button type="button" className="auth-info" onClick={()=>setInfo("Условия")}>Условия</button>
+          <button type="button" className="auth-info" onClick={()=>setInfo("Политика обработки данных")}>Политика обработки данных</button>
+          <button type="button" className="auth-info" onClick={()=>setInfo("Поддержка")}>Поддержка</button>
         </footer>
       </main>
+      {info && <Panel centered title={info.charAt(0).toUpperCase()+info.slice(1)} close={()=>setInfo("")}>
+        <div className="drawer-body">{info==="Поддержка"?"Связь с поддержкой в демоверсии недоступна.":"В демоверсии документы не опубликованы. Используйте вымышленные данные. Согласие не отправляется."}</div>
+        <footer className="drawer-footer"><button className="mc-btn mc-btn-secondary" onClick={()=>setInfo("")}>Закрыть</button></footer>
+      </Panel>}
     </div>
   );
 }

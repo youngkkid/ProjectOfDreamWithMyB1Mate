@@ -1,4 +1,5 @@
 "use client";
+import { observeFields } from "./field-motion";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import type { HistoryEntry } from "./client-demo";
 import { clientHistory, newRecordId, type Client } from "./model";
+import { PaymentFilter } from "./payment-filter";
 import { useClientField, useDemo } from "./store";
 
 const filters = [
@@ -192,7 +194,7 @@ export function ClientHistory({ client }: { client: Client }) {
             className="action action-small reminder-action"
             onClick={() => resolveReminder(reminder)}
           >
-            Выполнено
+            <span className="wide-only">Выполнено</span><span className="phone-only">Готово</span>
           </button>
         </section>
       ))}
@@ -200,6 +202,10 @@ export function ClientHistory({ client }: { client: Client }) {
       <section className="panel timeline" aria-labelledby="history-title">
         <header className="timeline-header">
           <h2 id="history-title">История</h2>
+          <div className="history-mobile-filter">
+            <PaymentFilter label="Фильтр истории" value={filter} options={filters.map(item => [item.id,item.label])}
+              onChange={value => { setFilter(filters.find(f => f.id === value)?.id ?? "all"); setExpanded(false); }} />
+          </div>
           <div className="filters" role="group" aria-label="Фильтр истории">
             {filters.map(({ id, label }) => (
               <button
@@ -219,7 +225,7 @@ export function ClientHistory({ client }: { client: Client }) {
         </header>
 
         <form
-          className="note-form"
+          ref={observeFields} className="note-form"
           onSubmit={(event) => {
             event.preventDefault();
             saveNote();
@@ -250,7 +256,7 @@ export function ClientHistory({ client }: { client: Client }) {
               <label className="flex items-start gap-2 text-[0.8125rem]">
                 <input
                   type="checkbox"
-                  className="mt-1 accent-accent"
+                  className="uk-box mt-1"
                   checked={remind}
                   onChange={(event) => setRemind(event.currentTarget.checked)}
                 />
@@ -327,7 +333,7 @@ export function ClientHistory({ client }: { client: Client }) {
                       <Icon size={16} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-semibold">{entry.title}</p>
+                      <p className="font-semibold">{entry.title}</p><small className="phone-only">{date.split(",")[0]}</small>
                       <p
                         className={
                           isNote

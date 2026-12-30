@@ -1,0 +1,332 @@
+/* Day review: scroll the list independently of the totals. */
+html:has(.day-review) { overflow:hidden }
+.drawer.centered:has(.day-review) {
+  width:min(680px,calc(100% - 32px)); inset:0; margin:auto; border-radius:24px;
+  max-height:calc(100dvh - 48px); background:var(--surface);
+}
+.drawer.centered:has(.day-review)::backdrop { background:rgb(31 35 32 / 36%) }
+.drawer.centered:has(.day-review) .drawer-layout { max-height:calc(100dvh - 48px); height:auto }
+.drawer.centered:has(.day-review) header { border:none; padding:22px 28px 0; flex:none }
+.drawer.centered:has(.day-review) h2 { font-size:24px; line-height:30px }
+.drawer.centered .day-review { display:block; padding:0 28px 4px; flex:1 1 auto; scrollbar-width:thin }
+.day-caption { color:var(--ink-muted); margin:0 0 12px; font-size:14px }
+.day-caption::first-letter { text-transform:uppercase }
+.day-settled { background:var(--bg); border-radius:var(--radius-md); margin-bottom:4px; font-size:13px }
+.day-settled summary { display:flex; align-items:center; gap:8px; padding:0 14px; cursor:pointer; min-height:40px; border-radius:inherit }
+.day-settled summary::-webkit-details-marker { display:none }
+.day-settled svg:first-child { color:var(--success-ink) }
+.day-settled svg,.day-settled b,.day-expand,.day-collapse { flex:none }
+.day-settled p { padding:4px 14px 10px }
+.day-expand,.day-collapse { margin-left:auto; font-weight:650 }
+.day-settled:not([open]) .day-collapse,.day-settled[open] .day-expand,.day-settled[open] .day-preview { display:none }
+.day-settled[open] svg:last-child { transform:rotate(180deg) }
+.day-preview { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink-muted) }
+.day-lesson { display:grid; grid-template-columns:46px minmax(0,1fr) auto; gap:8px 12px; align-items:center; border-top:1px solid var(--line); padding:11px 0; min-height:63px }
+.day-lesson time,.day-info p { font-size:13px; line-height:20px; color:var(--ink-muted) }
+.day-lesson time,.day-link { font-weight:650 }
+.day-info { overflow-wrap:anywhere }
+.day-info h3 { font-weight:700; font-size:14px; line-height:20px }
+.day-owed { color:var(--danger-ink) }
+.day-info .day-link { text-decoration:underline; text-underline-offset:2px; color:var(--ink); margin-left:3px; padding:0 }
+.day-lesson .choices,.lesson-editor .mc-repeat-block .choices { background:var(--surface-sunken); padding:3px; gap:2px; border-radius:var(--radius-md); display:flex; flex-wrap:nowrap }
+.day-lesson .choices button,.lesson-editor .mc-repeat-block .choices button { background:transparent; color:var(--ink-muted); min-height:30px; border-radius:var(--radius-sm); font-size:13px; font-weight:650; padding:0 11px; white-space:nowrap }
+.day-lesson .choices button[aria-pressed=true] { background:var(--graphite); color:var(--on-graphite) }
+.day-reason,.day-lesson .check { grid-column:2/-1 }
+.day-lesson .check { display:flex; align-items:center; gap:8px; cursor:pointer; min-height:36px }
+input.uk-box[type=checkbox],.day-lesson input[type=checkbox],.lesson-editor .mc-series-scope input[type=radio] { appearance:none; padding:0; width:16px; height:16px; min-height:16px; margin:0; border:1.5px solid var(--control-border); border-radius:4px; background:var(--surface); display:grid; place-items:center; flex:none }
+input.uk-box[type=checkbox]:checked,.day-lesson input[type=checkbox]:checked { background:var(--graphite); border-color:var(--graphite) }
+input.uk-box[type=checkbox]:checked::after,.day-lesson input:checked::after { content:""; width:6px; height:10px; border:solid white; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg) }
+.drawer.centered .day-footer { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:12px 28px 24px; gap:18px; border:0 }
+.day-footer > small { font-size:12px; color:var(--ink-muted); line-height:18px; max-width:295px }
+.day-footer .row-between { gap:8px; flex-wrap:nowrap }
+.day-totals { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px; border-radius:var(--radius-lg); padding:14px 20px; background:var(--graphite); color:var(--on-graphite) }
+.day-totals > div { position:relative; display:grid; gap:3px; align-content:start }
+.day-totals small { color:var(--on-graphite-muted); font-size:12px }
+.day-totals b { font-size:20px; line-height:24px; overflow-wrap:anywhere }
+.day-totals > div:nth-child(2) b { color:var(--accent) }
+.day-totals > div:last-child b { color:#ffca59 }
+.day-totals > div + div::before { content:"="; position:absolute; left:-23px; bottom:2px; color:var(--on-graphite-muted) }
+.day-totals > div:last-child::before { content:"+" }
+.drawer .lesson-editor .editor-available { display:flex; align-items:center; gap:6px; font-size:13px }
+.drawer .lesson-editor .editor-summary { padding:12px; border-radius:var(--radius-md) }
+.lesson-editor .editor-summary-icon { display:grid; place-items:center; flex:none; font-size:13px; font-weight:700 }
+.lesson-editor .editor-move-preview > div { padding:16px; gap:4px; font-size:14px }
+.lesson-editor .editor-move-preview small { color:var(--ink-muted); font-weight:700 }
+.drawer .lesson-editor .mc-repeat-block { background:none; padding:0; display:grid; gap:12px; min-width:0 }
+.lesson-editor .mc-repeat-block .editor-section { background:var(--accent-soft); gap:4px; font-size:13px }
+.lesson-editor .mc-series-scope { background:none; padding:0; border:none; gap:6px; min-width:0 }
+.lesson-editor .mc-series-scope legend { padding-bottom:8px; font-weight:650 }
+.lesson-editor .mc-series-scope .check { display:flex; align-items:center; cursor:pointer; padding:12px; gap:12px; background:var(--bg); border-radius:var(--radius-md) }
+.lesson-editor .mc-series-scope .check:has(:checked) { background:var(--accent-soft) }
+.lesson-editor .mc-series-scope input[type=radio] { width:20px; height:20px; border-radius:50% }
+.lesson-editor .mc-series-scope input[type=radio]:checked { border:6px solid var(--graphite) }
+.lesson-min-label { display:none }
+@media (max-width:680px) {
+  .drawer.centered:has(.day-review) { inset:auto 0 0; margin:0; width:100%; border-radius:16px 16px 0 0 }
+  .drawer.centered:has(.day-review) .drawer-layout { height:calc(100dvh - 48px) }
+  .drawer.centered:has(.day-review) header { padding:20px 16px 0 }
+  .drawer.centered:has(.day-review) h2 { font-size:20px; line-height:26px }
+  .drawer.centered .day-review { padding:0 16px 8px }
+  .day-caption { font-size:13px }
+  .day-settled summary { padding-inline:10px; gap:5px; font-size:12px }
+  .day-settled svg:last-child { display:none }
+  .day-lesson { grid-template-columns:44px minmax(0,1fr); align-items:start; gap:10px; padding:12px 0 }
+  .day-lesson time { color:var(--ink) }
+  .day-lesson .choices,.day-lesson .check,.day-reason { grid-column:1/-1; width:100% }
+  .day-lesson .choices button { padding:0 2px; flex:1; min-height:34px; font-size:clamp(12px,3.35vw,13px) }
+  .drawer.centered .day-footer { grid-template-columns:1fr; gap:10px; padding:12px 16px max(16px,env(safe-area-inset-bottom)); border-top:1px solid var(--line) }
+  .day-footer > small,.day-totals > div + div::before { display:none }
+  .day-totals { padding:12px; gap:6px; border-radius:var(--radius-md) }
+  .day-totals small { font-size:clamp(10px,2.85vw,12px); line-height:16px }
+  .day-totals b { font-size:clamp(14px,4.2vw,18px); line-height:21px }
+  .day-footer .row-between .mc-btn { height:52px; width:auto }
+  .day-footer .row-between .mc-btn-primary { flex:1 }
+  .lesson-editor .editor-time-grid .lesson-min-label { display:block }
+  .lesson-editor .editor-time-grid .lesson-duration-label,.lesson-editor .editor-time-grid .mc-input-unit > span { display:none }
+  .lesson-editor .editor-time-grid input[name=duration] { padding-right:8px }
+}
+@media (min-width:375px) and (max-width:600px) {
+  .drawer .lesson-editor .editor-time-grid:has(.lesson-date) { grid-template-columns:1.3fr 1.08fr 1fr }
+  .drawer .lesson-editor .editor-time-grid .lesson-date { grid-column:auto; position:static }
+  .lesson-editor .editor-time-grid .lesson-date-trigger svg { display:none }
+  .lesson-editor .editor-time-grid input[type=time] { padding-inline:6px }
+}
+@media (hover:hover) and (pointer:fine) {
+  .day-settled summary:hover,.day-lesson .choices button[aria-pressed=false]:hover { background:var(--surface-pressed) }
+  .day-info .day-link:hover { color:var(--accent-ink) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .day-review :is(button,summary),.day-settled svg,.day-footer button,.lesson-editor .mc-series-scope .check { transition:background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out),box-shadow var(--dur-base) var(--ease-out) }
+  .drawer:has(.day-review)[open] { animation:day-enter 220ms var(--ease-out) }
+}
+@keyframes day-enter { from { opacity:0; transform:translateY(12px) } }
+@media (prefers-reduced-motion:no-preference) {
+  .drawer.centered[data-payment-panel][open]:has(.day-review):not([data-closing]) { animation:day-enter 220ms var(--ease-out) }
+  .drawer.centered[data-payment-panel][open][data-closing]:has(.day-review) { --payment-exit-offset:translateY(14px) }
+}
+@media (max-width:359px) {
+  .day-preview { display:none }
+}
+
+.drawer .lesson-editor .mc-repeat-block .repeat-description {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--space-1);
+  padding:var(--space-3) var(--space-4);
+  border-radius:var(--radius-md);
+  text-align:left;
+  justify-items:stretch;
+  line-height:20px;
+  overflow-wrap:anywhere;
+}
+.repeat-description > p { margin:0; padding:0; text-align:left }
+.repeat-description > p:first-child { font-weight:650 }
+.repeat-description .lesson-conflicts { min-width:0; margin-top:var(--space-1) }
+@media (max-width:600px) {
+  .drawer .lesson-editor .mc-repeat-block .repeat-description { padding:var(--space-3) }
+}
+.day-info p > span,.agenda-payment-note { margin-inline-start:var(--space-2) }
+
+/* Shared panel close control, including mobile sheets and confirmations. */
+.drawer .drawer-layout > header > button.icon-action {
+  display:grid;
+  place-items:center;
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+  min-height:36px;
+  padding:0;
+  border-radius:var(--radius-md);
+  color:var(--ink);
+}
+@media (max-width:600px) {
+  .drawer .drawer-layout > header > button.icon-action { background:var(--surface-sunken) }
+}
+@media (hover:hover) and (pointer:fine) {
+  .drawer .drawer-layout > header > button.icon-action:hover { background:var(--surface-pressed) }
+}
+.drawer .drawer-layout > header > button.icon-action:active { background:var(--line) }
+
+/* The calendar popover belongs to the entire date/time row. */
+.drawer .lesson-editor .editor-time-grid .lesson-date { position:static }
+.drawer .lesson-editor .editor-time-grid .lesson-month {
+  position:absolute; inset:calc(100% + 6px) auto auto 0;
+  width:min(100%,328px); z-index:20;
+}
+@media (max-width:600px) {
+  .drawer .lesson-editor .editor-time-grid .lesson-month { width:100% }
+  .drawer .lesson-editor .editor-summary { padding:0; background:none }
+  .drawer .lesson-editor .editor-move-preview > div { padding:12px }
+}
+.drawer .lesson-editor .mc-series-scope { display:grid; margin:0; padding:0; border:0; background:none }
+.drawer .lesson-editor .mc-series-scope .check { display:flex; text-align:left; margin:0; align-items:center }
+.lesson-editor .mc-series-scope input[type=radio] { flex:none; margin:0 }
+.lesson-editor .mc-series-scope .check span { display:grid; gap:2px; font-size:14px; line-height:20px; font-weight:650 }
+.lesson-editor .mc-series-scope .check small { color:var(--ink-muted); font-weight:500; font-size:12px; line-height:16px }
+.drawer .lesson-more > summary.icon-action {
+  display:grid; place-items:center; width:36px; height:36px; min-height:36px;
+  padding:0; border-radius:var(--radius-md); background:var(--surface-sunken); cursor:pointer;
+}
+.drawer .lesson-more > summary.icon-action:hover,.drawer .lesson-more[open] > summary.icon-action { background:var(--surface-pressed) }
+.drawer .lesson-card .reminder {
+  display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:start;
+  gap:10px; padding:14px; background:var(--warning-faint); border-radius:var(--radius-md);
+  font-size:14px; line-height:20px; color:var(--ink);
+}
+.drawer .lesson-card .reminder > svg { display:block; width:16px; height:16px; margin:2px 0 0; color:var(--warning-ink) }
+.drawer .lesson-card .reminder p { margin:2px 0 0; font-size:13px; overflow-wrap:anywhere; color:var(--ink-muted) }
+.drawer .lesson-card .reminder-action {
+  grid-column:3; align-self:center; font-size:13px; font-weight:650; padding:0 8px; min-height:36px;
+  border-radius:var(--radius-md); color:var(--ink); background:transparent;
+}
+.drawer .lesson-card .reminder-action:hover { background:var(--warning-soft) }
+.drawer .lesson-card .lesson-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.drawer .lesson-card .lesson-actions:has(> :nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.drawer .lesson-card .lesson-actions > button.mc-btn {
+  grid-column:auto; width:100%; min-width:0; height:44px; min-height:44px;
+  padding:0 4px; white-space:normal; font-size:13px; line-height:16px;
+}
+@media(max-width:600px) {
+  .drawer .lesson-card .lesson-actions > button.mc-btn { height:48px }
+  .drawer .lesson-card .reminder { grid-template-columns:16px minmax(0,1fr); gap:4px 10px }
+  .drawer .lesson-card .reminder-action { grid-column:2; justify-self:start; margin-inline-start:-8px }
+}
+@media(max-width:359px) {
+  .drawer .lesson-card .lesson-actions:has(> :nth-child(3)) { grid-template-columns:1fr }
+}
+
+/* Reserve space continuously in both directions. Inert rows cannot receive focus. */
+.day-lesson { row-gap:0 }
+.day-reveal { grid-column:2/-1; display:grid; grid-template-rows:1fr; margin-top:8px; min-width:0 }
+.day-reveal > div { min-height:0; min-width:0 }
+.day-reveal[inert] { grid-template-rows:0fr; margin-top:0; opacity:0; visibility:hidden }
+.day-reveal[inert] > div { overflow:clip }
+@media(max-width:600px) {
+  .day-lesson > .choices,.day-reveal { margin-top:10px }
+  .day-reveal { grid-column:1/-1 }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .day-reveal {
+    transition:grid-template-rows var(--dur-screen) var(--ease-in-out),margin-top var(--dur-screen) var(--ease-in-out),
+      opacity var(--dur-slow) var(--ease-out) 80ms,visibility 0s;
+  }
+  .day-reveal[inert] { transition-delay:0s,0s,0s,var(--dur-screen) }
+  .day-reveal > div { animation:none }
+  .day-reveal:not([inert]) > div { animation:field-unclip var(--dur-screen) }
+  @keyframes field-unclip { from,to { overflow:clip } }
+  .drawer .lesson-card,.drawer .lesson-more[open] .menu-popover { animation:lesson-content-in var(--dur-slow) var(--ease-out) }
+  @keyframes lesson-content-in { from { opacity:0; translate:0 5px } }
+  .drawer .lesson-card .reminder-action,.drawer .lesson-more > summary.icon-action { transition:background-color var(--dur-base) var(--ease-out) }
+}
+.drawer .drawer-body.lesson-card { grid-auto-rows:max-content; grid-template-columns:minmax(0,1fr) }
+.drawer .lesson-card .reminder { min-height:max-content; height:auto }
+.drawer .lesson-card details.editor-section[open] > button {
+  display:flex; align-items:center; justify-content:center; width:100%; min-height:44px;
+  margin-top:8px; border-radius:var(--radius-md);
+}
+.drawer .lesson-card + .drawer-footer > button,
+.drawer .lesson-editor + .drawer-footer > button.mc-btn { min-height:44px; height:44px }
+@media(max-width:600px) {
+  .drawer .lesson-card + .drawer-footer > button,
+  .drawer .lesson-editor + .drawer-footer > button.mc-btn { min-height:52px; height:52px }
+}
+
+.series-tools {
+  background:var(--bg); border-radius:var(--radius-md); min-width:0;
+  color:var(--ink); font-size:14px; line-height:20px;
+}
+.series-tools :is(.series-toggle,.series-row) {
+  display:flex; align-items:center; justify-content:space-between; width:100%;
+  gap:12px; text-align:left; color:var(--ink); font-weight:600; padding:12px 14px;
+  min-height:46px; border-radius:var(--radius-md); cursor:pointer;
+}
+.series-tools .series-toggle { font-weight:700 }
+.series-tools .series-toggle small {
+  display:block; font-size:13px; font-weight:500; line-height:18px; margin-top:3px; color:var(--ink-muted);
+}
+.series-tools svg { flex:none; color:var(--ink-muted) }
+.series-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
+.series-tools .series-row { border-top:1px solid var(--line); border-radius:0 }
+.series-tools .series-row:last-child { border-radius:0 0 var(--radius-md) var(--radius-md) }
+.series-tools .series-fold { display:grid; grid-template-rows:1fr; opacity:1 }
+.series-fold[inert] { grid-template-rows:0fr; opacity:0; visibility:hidden }
+.series-fold > div { min-height:0; min-width:0; overflow:clip }
+.series-tools .series-form { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:14px; border-top:1px solid var(--line) }
+.series-tools .series-form p,.series-tools .series-fold > div > p { font-size:13px; line-height:19px; color:var(--ink-muted); margin:0 }
+.series-tools .series-fold > div > p { padding:0 14px 14px }
+.series-tools .series-form p[role=status] { color:var(--ink); font-weight:650 }
+.series-tools p[role=status] span { display:block; font-weight:500; color:var(--ink-muted) }
+.series-tools .series-buttons { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px }
+.series-tools .series-buttons .mc-btn { min-width:0; padding:6px 10px; white-space:normal; line-height:17px; font-size:13px; min-height:44px; height:auto }
+.series-tools .series-form .lesson-month { position:static; width:100%; padding:6px; gap:2px }
+.series-tools .lesson-month button { min-width:0 }
+.series-tools :is(.series-toggle,.series-row):focus-visible { outline:0; box-shadow:inset 0 0 0 2px var(--accent-pressed),var(--focus-ring) }
+@media(hover:hover) {
+  .series-tools :is(.series-row,.series-toggle):hover { background:var(--surface-sunken) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .series-tools :is(.series-toggle,.series-row) { transition:background-color var(--dur-base) var(--ease-out) }
+  .series-tools .series-toggle svg { transition:transform var(--dur-slow) var(--ease-out) }
+  .series-fold { transition:grid-template-rows var(--dur-slow) var(--ease-out),opacity var(--dur-base) var(--ease-out),visibility 0s }
+  .series-fold[inert] { transition-delay:0s,0s,var(--dur-slow) }
+  .series-form { animation:lesson-content-in var(--dur-slow) var(--ease-out) }
+}
+
+/* Only the lesson note grows. Cancellation keeps its compact reason field. */
+.drawer .drawer-body.lesson-card:has(> .facts + label textarea) {
+  display:flex;
+  flex-direction:column;
+}
+.drawer .lesson-card:has(> .facts + label textarea) > * { flex:none }
+.drawer .lesson-card > .facts + label:has(textarea) {
+  flex:1 0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:var(--space-2);
+}
+.drawer .lesson-card > .facts + label textarea {
+  flex:1 0 auto;
+  box-sizing:border-box;
+  width:100%;
+  height:176px;
+  min-height:176px;
+  resize:vertical;
+  padding:12px;
+  line-height:20px;
+}
+
+/* Lesson decisions share the editor footer and the day review controls. */
+.drawer .drawer-footer.lesson-decision {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px;
+}
+.drawer .drawer-footer.lesson-decision > .mc-btn {
+  height:44px; min-width:0; white-space:normal; line-height:18px; padding:4px 12px;
+}
+@media(max-width:600px) {
+  .drawer .drawer-footer.lesson-decision > .mc-btn { height:52px }
+}
+.drawer .lesson-cancel .choices {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px;
+  padding:3px; border-radius:var(--radius-md);
+}
+.drawer .lesson-cancel .choices button {
+  min-width:0; min-height:36px; border-radius:var(--radius-sm);
+  white-space:normal; padding:6px; line-height:17px; text-wrap:balance;
+}
+.drawer .lesson-cancel h3 { font-size:14px; line-height:20px; margin:4px 0 -4px }
+.drawer .lesson-card label.check:has(.uk-box) {
+  display:flex; align-items:center; gap:8px; min-height:36px; cursor:pointer;
+}
+input.uk-box[type=checkbox] { cursor:pointer; box-sizing:border-box }
+input.uk-box[type=checkbox]::after { box-sizing:border-box }
+summary.icon-action { list-style:none }
+summary.icon-action::-webkit-details-marker { display:none }
+:is(summary.icon-action, input.uk-box, .lesson-cancel .choices button, .drawer-footer .mc-btn):focus-visible {
+  outline:2px solid transparent; box-shadow:var(--focus-ring);
+}
+@media(prefers-reduced-motion:no-preference) {
+  :is(input.uk-box, .choices button, summary.icon-action, .menu-popover button) {
+    transition:background-color var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),box-shadow var(--dur-base) var(--ease-out);
+  }
+}

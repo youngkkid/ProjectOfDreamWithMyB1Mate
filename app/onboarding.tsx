@@ -1,20 +1,22 @@
 "use client";
+import { observeFields } from "./field-motion";
 import { DigestPreview } from "./digest-preview";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
-  ChevronDown,
+
   Plus,
   Send,
   QrCode,
   X,
   Globe,
 } from "lucide-react";
+import { PaymentFilter } from "./payment-filter";
 import { Brand } from "./ui";
 import { t } from "./typography";
 import { steps } from "./routes";
-import { initialProfile, servicePresets, type Service } from "./model";
+import { validCapacity, initialProfile, servicePresets, type Service } from "./model";
 import { useDemo } from "./store";
 
 const names = ["Репетитор", "Тренер", "Ментор", "Другое"];
@@ -82,6 +84,7 @@ export function Onboarding({ step }: { step: number }) {
         ? [...edited, ...servicePresets(profession)]
         : profile.services,
     });
+    setCustomMinutes(null);
     setOpen(0);
     move(1);
   }
@@ -90,7 +93,7 @@ export function Onboarding({ step }: { step: number }) {
     router.push(steps[i]);
   }
   function finish(channel: string) {
-    setProfile({ complete: true, channel });
+    setProfile({ complete: true, channel, digestTime:"08:00", demoTelegramConnected:profile.demoTelegramConnected || channel==="Telegram", services:profile.services.filter(validService).map(s=>({...s,name:s.name.trim()})) });
     router.push("/home");
   }
   function service(i: number, patch: Partial<Service>) {
@@ -105,9 +108,10 @@ export function Onboarding({ step }: { step: number }) {
     Number.isInteger(s.minutes) &&
     s.minutes >= 5 &&
     s.minutes <= 480 &&
-    /^\d+$/.test(s.price) &&
+    /^\d+$/.test(s.price) && Number.isSafeInteger(Number(s.price)) &&
     (!s.group ||
-      (Number.isInteger(s.capacity) && s.capacity >= 2 && s.capacity <= 50));
+      validCapacity(s.capacity));
+  const duplicate = profile.services.some((s,i,list)=>s.name.trim() && list.slice(0,i).some(x=>x.name.trim().toLowerCase()===s.name.trim().toLowerCase()));
   const valid =
     step === 0
       ? profession !== "Другое" || !!other.trim()
@@ -121,8 +125,8 @@ export function Onboarding({ step }: { step: number }) {
           : !!profile.channel;
   const leads = [
     "Подстроим слова в интерфейсе и заготовки услуг. Поменять можно потом в настройках.",
-    "Мы уже добавили частые услуги. Поправьте названия и цены под себя — нужна хотя бы одна.",
-    "Нужно для онлайн-записи: клиенты увидят только свободные окна. Если запись пока не нужна — пропустите.",
+    "Укажите цену хотя бы для одной услуги. Остальные можно добавить позже.",
+    "Клиенты увидят только свободные окна. Можно пропустить.",
     "Каждое утро в 8:00 — занятия на день, кто должен и у кого заканчивается пакет. Можно подключить сейчас или позже в настройках.",
   ];
   const priceLabel = (s: Service) =>
@@ -144,12 +148,12 @@ export function Onboarding({ step }: { step: number }) {
       <div className="uk-onb-progress" aria-hidden="true">
         <div>
           {steps.map((route, i) => (
-            <span key={route} data-on={i <= step} />
+            <span key={route} data-on={i === step} data-done={i < step} />
           ))}
         </div>
         <small>Шаг {step + 1} из 4</small>
       </div>
-      <main className="uk-onb-main">
+      <main ref={observeFields} className="uk-onb-main">
         <div className="uk-onb-inner uk-step" data-direction={direction} key={step}>
           <div className="uk-onb-head">
             <h1 className="uk-title">{t(headings[step])}</h1>
@@ -204,7 +208,7 @@ export function Onboarding({ step }: { step: number }) {
                         <span>Название</span>
                         <input
                           className="mc-input"
-                          value={s.name}
+                          maxLength={80} value={s.name}
                           placeholder="Например, Английский"
                           onChange={(e) => service(i, { name: e.target.value })}
                         />
@@ -219,12 +223,13 @@ export function Onboarding({ step }: { step: number }) {
                             step="1"
                             inputMode="numeric"
                             value={s.price}
-                            placeholder="например, 1 500"
+                            placeholder="Например, 1 500"
                             onChange={(e) => service(i, { price: e.target.value })}
                           />
                           <i>₽</i>
                         </span>
-                        {s.price === "" && <small>Без цены дальше не пройти</small>}
+                        {s.price === "" && <small>Для бесплатного занятия укажите 0</small>}
+                        {s.price !== "" && (!/^\d+$/.test(s.price)||!Number.isSafeInteger(Number(s.price))) && <small className="negative">Укажите целую сумму от 0 ₽</small>}
                       </label>
                     </div>
                     <div className="uk-service-options">
@@ -316,6 +321,7 @@ export function Onboarding({ step }: { step: number }) {
                             services: profile.services.filter((_, idx) => idx !== i),
                           });
                           setOpen(open > i ? open - 1 : open);
+                          setCustomMinutes(null);
                         }}
                       >
                         <X size={16} />
@@ -339,12 +345,18 @@ export function Onboarding({ step }: { step: number }) {
                 <Plus size={16} />
                 Ещё услуга
               </button>
+              {duplicate && <small role="status">Названия совпадают. Различить услуги можно по длительности.</small>}
+              {profile.services.some(s=>s.edited&&!validService(s)) && <small className="negative" role="status">Проверьте название, цену и длительность от 5 до 480 минут. В группе может быть от 2 до 50 человек.</small>}
               <small className="uk-footnote">{t("Цену можно менять для конкретного клиента — это делается в его карточке")}</small>
             </div>
           )}
           {step === 2 && (
             <>
               <section className="uk-hours">
+                <div className="zone-row">
+                  <span><Globe size={16}/>Часовой пояс</span>
+                  <PaymentFilter label="Часовой пояс" value={profile.zone} options={Array.from(new Set(["Калининград, UTC+2","Москва, UTC+3","Самара, UTC+4","Екатеринбург, UTC+5","Омск, UTC+6","Новосибирск, UTC+7","Иркутск, UTC+8","Якутск, UTC+9","Владивосток, UTC+10","Магадан, UTC+11","Камчатка, UTC+12",profile.zone])).map(z=>[z,z])} onChange={zone=>setProfile({zone})}/>
+                </div>
                 {profile.hours.map((h, i) => {
                   function patch(p: Partial<typeof h>) {
                     setProfile({
@@ -361,7 +373,7 @@ export function Onboarding({ step }: { step: number }) {
                         className="uk-switch"
                         onClick={() => patch({ active: !h.active })}
                       />
-                      <span className="uk-hour-day">{weekdays[i]}</span>
+                      <span className="uk-hour-day"><span>{weekdays[i]}</span><abbr title={weekdays[i]}>{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i]}</abbr></span>
                       {h.active ? (
                         <span className="uk-hour-time uk-enter">
                           <input
@@ -387,26 +399,7 @@ export function Onboarding({ step }: { step: number }) {
                   );
                 })}
               </section>
-              <p className="uk-zone">
-                <Globe size={16} aria-hidden="true" />
-                <span>
-                  Часовой пояс:{" "}
-                  <span className="uk-zone-pick">
-                    <b>{profile.zone}</b>
-                    <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" />
-                    <select
-                      aria-label="Часовой пояс"
-                      value={profile.zone}
-                      onChange={(e) => setProfile({ zone: e.target.value })}
-                    >
-                      {["Москва, UTC+3", "Екатеринбург, UTC+5", "Новосибирск, UTC+7"].map((z) => (
-                        <option key={z}>{z}</option>
-                      ))}
-                    </select>
-                  </span>{" "}
-                  · определили по браузеру
-                </span>
-              </p>
+              {!valid && <p className="negative" role="alert">Укажите начало и конец рабочего дня. Время окончания должно быть позже начала.</p>}
             </>
           )}
           {step === 3 && (
@@ -414,7 +407,7 @@ export function Onboarding({ step }: { step: number }) {
               <div className="uk-digest">
                 <section className="uk-digest-connect">
                   <span className="uk-qr" aria-hidden="true">
-                    <QrCode size={112} strokeWidth={1.5} />
+                    <QrCode size={96} strokeWidth={1.5} /><small>Демо</small>
                   </span>
                   <div>
                     <b>Подключите Telegram</b>
@@ -424,7 +417,7 @@ export function Onboarding({ step }: { step: number }) {
                         "mc-btn " +
                         (profile.channel === "Telegram" ? "mc-btn-secondary" : "mc-btn-primary")
                       }
-                      onClick={() => setProfile({ channel: "Telegram" })}
+                      onClick={() => setProfile({ channel: "Telegram",demoTelegramConnected:true })}
                     >
                       <Send size={15} />
                       {profile.channel === "Telegram" ? "Бот подключён" : "Открыть бота"}
@@ -448,7 +441,7 @@ export function Onboarding({ step }: { step: number }) {
                 ) : (
                   <>
                     Нет Telegram?{" "}
-                    <button className="uk-link" onClick={() => setProfile({ channel: "Почта" })}>
+                    <button className="uk-link" onClick={() => finish("Почта")}>
                       Присылать на почту
                     </button>
                   </>
