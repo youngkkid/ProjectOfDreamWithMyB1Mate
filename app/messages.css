@@ -1,0 +1,55 @@
+.mc-template-page .mc-p0-columns {align-items:stretch}
+.mc-template-page .mc-template-list {grid-template-rows:1fr auto;gap:16px}
+.mc-template-page .template-navigation {align-content:stretch;grid-auto-rows:1fr;padding:8px;gap:0}
+.mc-template-page .template-navigation .mc-row {display:flex;align-items:center;justify-content:space-between;padding:12px;border:0;text-decoration:none;gap:8px;transition:background-color .2s ease}
+.mc-template-page .template-navigation .mc-row small {margin-top:4px;line-height:1.4}
+.mc-template-page .template-navigation .mc-row svg {flex:none}
+.mc-template-page .mc-template-editor {display:flex;flex-direction:column;gap:12px}
+.mc-template-page .template-actions {margin-top:auto;padding-top:4px}
+.msg-title,.msg-names a,.msg-stats button,.msg-bot .check {display:flex;align-items:center;gap:12px;min-width:0}
+.msg-title h2:focus {outline:none;box-shadow:none}
+.msg-bot .check {justify-content:space-between;flex-direction:row-reverse;font-size:14px}
+.msg-bot .check input {flex-shrink:0}
+.msg-stats,.msg-names {display:grid;gap:4px}
+.msg-stats button,.msg-names a {justify-content:space-between;text-align:left;background:transparent;color:inherit;text-decoration:none;font-size:14px;border:0;border-radius:var(--radius-md);padding:10px 12px;transition:background-color .2s ease}
+.msg-stats button {background:var(--surface-sunken,#f4f5f2)}
+.msg-stats strong {margin-left:auto;font-size:16px}
+.msg-stats button svg {transition:transform .22s ease}
+.msg-stats button[aria-expanded=true] {background:var(--accent-soft)}
+.msg-stats button[aria-expanded=true] svg {transform:rotate(90deg)}
+.msg-names {max-height:200px;overflow:auto}
+@media(min-width:768px){
+ .mc-template-page .mc-p0-columns {grid-template-columns:minmax(290px,1fr) minmax(0,2fr)}
+ .mc-template-page .template-heading {flex-wrap:wrap;gap:8px}
+ .mc-template-page .template-navigation .mc-row[aria-pressed=true] {background:var(--accent-soft)}
+}
+@media(max-width:767px){
+ .mc-template-page .template-navigation .mc-row[aria-pressed] {background:transparent;box-shadow:none}
+ .mc-template-page .mc-p0-columns {grid-template-columns:minmax(0,1fr)}
+ .mc-template-page .template-navigation {grid-auto-rows:auto;padding:4px}
+ .mc-template-page[data-editor-open=false] .mc-template-editor,.mc-template-page[data-editor-open=true] .mc-template-list,.mc-template-page[data-editor-open=true]>.page-head {display:none}
+ .mc-template-page .template-heading {display:grid;gap:12px}
+ .mc-template-page .mc-template-back.mc-btn {display:inline-flex;flex:none;width:40px;height:40px;padding:0}
+ .mc-template-page .template-heading>.mc-btn {justify-self:start;padding:0;min-height:32px;font-size:13px}
+ .mc-template-page .template-actions {display:grid;grid-template-columns:minmax(0,1fr)}
+ .mc-template-page .template-actions button {width:100%}
+ .mc-template-page .mc-template-editor {padding:16px}
+ .mc-template-page .template-navigation .mc-row svg {display:block}
+}
+@media(hover:hover){
+ .mc-template-page .template-navigation .mc-row[aria-pressed=false]:hover,.msg-names a:hover,.msg-stats button:hover {background:#ebeee9}
+}
+.drawer.centered:has(.student-discard-actions) {
+  inset:0;margin:auto;width:min(500px,calc(100% - 32px));height:fit-content;
+  max-height:calc(100dvh - 32px);border-radius:16px
+}
+.drawer.centered:has(.student-discard-actions)::backdrop {background:rgb(31 35 32 / 38%)}
+.drawer.centered:has(.student-discard-actions)::before,
+.drawer.centered:has(.student-discard-actions) .drawer-layout::before {display:none}
+.drawer.centered:has(.student-discard-actions) .drawer-layout {max-height:calc(100dvh - 32px)}
+.drawer.centered:has(.student-discard-actions) .drawer-footer {display:grid;grid-template-columns:1fr;gap:8px}
+.drawer.centered:has(.student-discard-actions) .mc-btn {width:100%;height:auto;min-height:44px;white-space:normal}
+@media (prefers-reduced-motion:no-preference) {
+ .drawer.centered[open]:has(.student-discard-actions) {animation:msg-enter .22s ease-out}
+ @keyframes msg-enter {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}

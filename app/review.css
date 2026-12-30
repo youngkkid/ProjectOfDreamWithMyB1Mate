@@ -1,0 +1,79 @@
+/* Согласованная типографика полей и фильтров */
+button.filter-trigger[role=combobox] {font-size:var(--field-size)!important}
+.client-header .identity>div {min-width:0}
+@media(min-width:768px){.client-header .identity h1 {line-height:36px}}
+.settings-view .mc-p0-profile {align-items:start}
+.settings-view .mc-p0-card {gap:var(--space-4);padding:var(--space-6);overflow:visible}
+.settings-view .mc-field,.settings-view .editor-grid {min-width:0;align-items:start}
+.settings-view .editor-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.settings-view .mc-field {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
+.settings-view .mc-input,.settings-view .filter-trigger {min-width:0;min-height:44px;width:100%;border-radius:var(--radius-md)}
+.settings-view .caption {font-weight:500;line-height:1.45;color:var(--ink-muted)}
+.settings-view .payment-filter {position:relative}
+.settings-view .payment-filter .filter-trigger {justify-content:space-between;border:1px solid var(--field-edge,var(--control-border));background:var(--field-fill,var(--surface));font-weight:var(--field-weight)}
+.settings-view .filter-trigger[aria-expanded=true] {box-shadow:var(--focus-ring);background:var(--surface);border-color:var(--accent-pressed)}
+.settings-view .filter-list {width:100%;min-width:0}
+.settings-view .filter-list button {width:100%;white-space:normal;min-height:40px}
+.settings-view .filter-list svg {flex:none}
+.settings-view .choices {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-1)}
+.settings-view .choices button {padding:var(--space-1);min-height:36px}
+.settings-view :is(.job-options,.notify-form) .choices:not([aria-label="Куда присылать"]) {background:none;padding:0}
+.settings-view .choices:not([aria-label="Куда присылать"]) button {min-height:40px;border-radius:var(--radius-md)}
+.settings-view .choices:not([aria-label="Куда присылать"]) button[aria-pressed=false] {background:var(--surface-sunken)}
+.settings-view .choices button[aria-pressed=true] {background:var(--graphite);color:var(--surface)}
+.settings-view .bot-connection {padding:var(--space-3);border-radius:var(--radius-md);background:var(--bg);font-size:14px;gap:8px;flex-wrap:wrap}
+.settings-view .bot-connection[data-connected=true] {background:var(--accent-soft)}
+.settings-view .bot-connection button {min-height:40px;background:var(--surface)}
+.settings-view .hours-heading {border-top:1px solid var(--line);padding-top:var(--space-3)}
+.settings-view .hours-heading h3 {font-size:14px}
+.settings-view .hours-heading button {font-size:13px;font-weight:650;text-decoration:underline}
+.hours-week {display:grid;grid-template-columns:repeat(7,minmax(42px,1fr));gap:4px;overflow-x:auto}
+.hours-week>div {display:grid;gap:6px;justify-items:center;align-content:center;padding:8px 0;background:var(--bg);border-radius:var(--radius-sm);font-size:12px}
+.hours-week>div[data-active=false] {background:repeating-linear-gradient(135deg,var(--bg) 0 5px,var(--surface) 5px 10px)}
+.hours-week span {font-size:11px;color:var(--ink-muted);overflow-wrap:normal;text-align:center}
+#working-hours:not([hidden]) {display:grid;gap:8px}
+.settings-view .settings-save {justify-self:end}
+.settings-back {display:none}
+.settings-view .uk-digest-preview {background:var(--surface)}
+.settings-view .uk-bubble {background:var(--bg);color:var(--ink)}
+@media(max-width:1023px){
+ .settings-view .settings-contacts {grid-template-columns:minmax(0,1fr)}
+ .settings-view .job-options .choices {grid-auto-flow:row;grid-template-columns:1fr 1fr}
+}
+@media(max-width:767px){
+ .settings-back {display:inline-flex;align-items:center;gap:4px;justify-self:start;color:var(--ink);font-size:14px;font-weight:650;text-decoration:none}
+ .settings-view .mc-p0-card {padding:var(--space-4)}
+ .settings-view .settings-save {width:100%;min-height:52px}
+ .settings-view .mc-input,.settings-view .filter-trigger {min-height:48px}
+ .settings-view .uk-digest-preview {background:transparent;padding:0}
+ .settings-view .uk-bubble {background:var(--surface);width:100%;max-width:none}
+ .settings-view .notify-form .choices button {font-size:12px;padding:2px}
+ .settings-view .mc-p0-hours .mc-input {padding-inline:4px}
+}
+@media(max-width:359px){
+ .settings-view .mc-p0-hours {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .settings-view .mc-p0-hours label {grid-column:1/-1}
+}
+@media(hover:hover) and (pointer:fine){
+ .settings-view .choices:not([aria-label="Куда присылать"]) button[aria-pressed=false]:hover,.settings-view .bot-connection button:hover {background:var(--surface-pressed)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .settings-view :is(.filter-trigger,.bot-connection,.text-button),.msg-names a {transition:background-color var(--dur-base) var(--ease-out),box-shadow var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out)}
+ .msg-names {animation:msg-enter var(--dur-base) var(--ease-out)}
+}
+.settings-view .payment-filter .filter-list {max-width:100%;width:100%;min-width:0}
+.settings-view .mc-p0-card h2 {font-size:20px;line-height:26px}
+.settings-view .mc-p0-card .mc-input[readonly] {background-color:var(--surface-sunken)!important;color:var(--ink-muted)}
+@media(min-width:1024px){
+ .client-header .identity h1 {font-size:28px;line-height:36px}
+}
+@media(max-width:767px){
+ .phone-brand:has(~ .client-main .settings-view) {display:none}
+ .settings-view .mc-p0-card h2 {font-size:16px;line-height:22px}
+ .settings-view .page-head h1 {font-size:26px;line-height:32px}
+ .settings-view .page-head small {display:block;margin-top:6px}
+ .settings-view .payments-tabs a {min-height:34px;padding-block:6px}
+ .settings-view .mc-field {font-size:13px;font-weight:650}
+ .settings-view .caption {font-size:12px}
+ .settings-view .payment-filter .filter-list button {min-height:44px}
+}

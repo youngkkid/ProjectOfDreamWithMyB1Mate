@@ -5,16 +5,18 @@ import { clientContacts } from "./demo-client-contact";
 import { messageTemplates, renderTemplate } from "./message-templates";
 import { balance, dateLabel, demoLessonEnded, finalLesson, money, type Client, type Lesson } from "./model";
 import { useDemo } from "./store";
-import { Panel } from "./ui";
+import { Panel, usePaymentPanel } from "./ui";
 
 type MessageKind = "debt" | "reminder" | "move" | "cancel";
 
-export function ManualMessage({ client, lesson, initial, close }: {
+export function ManualMessage({ client, lesson, initial, close, paymentPanel }: {
+  paymentPanel?: boolean;
   client: Client;
   lesson?: Lesson;
   initial?: MessageKind;
   close: () => void;
 }) {
+  const payment = usePaymentPanel(close);
   const { records, profile } = useDemo();
   const contact = clientContacts(client);
   const next = lesson ?? records.lessons.filter((item) =>
@@ -46,7 +48,7 @@ export function ManualMessage({ client, lesson, initial, close }: {
     }
   }
   return (
-    <Panel nonModal title="Отправить вручную" close={close}>
+    <Panel title="Отправить вручную" {...(paymentPanel ? payment : { nonModal: true, close })}>
       <div className="drawer-body">
         <strong>{recipient.name}</strong>
         <label>Шаблон

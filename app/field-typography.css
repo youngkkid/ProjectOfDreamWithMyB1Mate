@@ -1,0 +1,16 @@
+/* One type scale for entered values, irrespective of form-specific sizing rules.
+   Do not change control geometry, labels, switches, or action buttons. */
+:root {
+  --field-size: 0.875rem;
+  --field-weight: 500;
+}
+input:not([type=hidden],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=file],[type=image],[type=color],[type=range]),
+textarea, select, .drawer button[role=combobox], .drawer .lesson-date-trigger,
+.drawer .finance .money-field > span {
+  font-size:var(--field-size) !important;
+  font-weight:var(--field-weight) !important;
+}
+input::placeholder, textarea::placeholder {
+  font-size:var(--field-size) !important;
+  font-weight:400 !important;
+}

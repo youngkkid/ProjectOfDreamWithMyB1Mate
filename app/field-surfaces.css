@@ -1,0 +1,71 @@
+/* Uklad field surfaces. Retain the component's border width and layout. */
+html:not([data-fields="classic"]) {
+  --field-fill:#f3f4f1;
+  --field-edge:#dfe3dd;
+}
+html:not([data-fields="classic"]) :is(.mc-repeat-block,.student-contact,.editor-section,.series-tools,.finance-custom) {
+  --field-fill:#fff;
+  --field-edge:#dce1da;
+}
+html:not([data-fields="classic"]) :is(
+  input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=tel],[type=url],[type=date],[type=time],[type=number],[type=datetime-local]),
+  textarea,select,.drawer button[role=combobox],.lesson-date-trigger
+):not(.uk-chip-input,.uk-zone-pick select,[aria-hidden=true],[hidden],.sr-only) {
+  background-color:var(--field-fill) !important;
+  border-color:var(--field-edge) !important;
+  box-shadow:var(--field-shadow,none) !important;
+  &::placeholder {color:#686e68;opacity:1}
+  @media (prefers-reduced-motion:no-preference) {
+    transition:background-color var(--dur-base) var(--ease-out),border-color var(--dur-base) var(--ease-out),box-shadow var(--dur-base) var(--ease-out);
+  }
+  @media (hover:hover) and (pointer:fine) {
+    &:enabled:hover:where(:not(:focus,[aria-expanded=true],[aria-invalid=true],:user-invalid,.is-error,.is-focus)) { background-color:#eef0ec !important; border-color:#cdd3cb !important }
+  }
+  &:is(:focus,[aria-expanded=true],.is-focus) {
+    background-color:var(--surface) !important; border-color:var(--accent-pressed) !important;
+    --field-shadow:var(--focus-ring);
+    outline:2px solid transparent;
+  }
+  &:is([aria-invalid=true],:user-invalid,.is-error) {
+    background-color:#fff6f4 !important; border-color:#ce7868 !important;
+    &:focus {--field-shadow:0 0 0 3px rgba(163,50,29,.10)}
+  }
+  &:disabled {background-color:var(--surface-sunken) !important; border-color:transparent !important; color:var(--ink-muted);cursor:not-allowed}
+  @media (prefers-contrast:more), (forced-colors:active) {
+    border-color:currentColor !important;
+    &:focus { outline:2px solid currentColor; outline-offset:2px }
+  }
+}
+/* Multiline controls need their own block sizing and vertical padding. */
+.drawer-body:has(.invite-text) {grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start}
+.drawer .drawer-body:has(.invite-text) > * {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.drawer .drawer-body:has(.invite-text) label {grid-template-columns:minmax(0,1fr);gap:8px}
+.drawer textarea.mc-input,textarea.mc-input.mc-p0-message {
+  display:block;box-sizing:border-box;min-width:0;max-width:100%;height:auto;
+  padding:10px 12px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;
+  min-height:122px;resize:vertical;
+}
+.drawer .drawer-body textarea.invite-text {
+  field-sizing:content;min-height:142px;max-height:clamp(222px,48dvh,480px);
+  resize:none;overflow-y:auto;cursor:text;user-select:text;
+}
+.drawer .lesson-cancel textarea,.drawer .student-editor textarea {
+  min-height:102px;line-height:20px;padding:10px 12px;
+}
+.drawer textarea,.mc-client-content textarea {overflow-wrap:anywhere;max-width:100%}
+.drawer .drawer-body:has(.invite-text) .mc-btn,.drawer-body:has(.invite-text)+.drawer-footer .mc-btn {
+  white-space:normal;height:auto;min-height:44px;padding:8px 12px;
+}
+@media(max-width:600px){
+  .drawer-body:has(.invite-text)+.drawer-footer .mc-btn {width:100%;min-height:52px}
+}
+@media(min-width:601px) and (max-width:980px){
+ .uk-auth-hero{padding-inline:clamp(20px,4vw,36px);min-width:0}
+ .uk-auth-slogan{font-size:clamp(26px,4vw,39px);line-height:1.2;text-wrap:balance}
+}
+.mc-template-editor,.mc-template-editor .mc-field,.mc-template-editor .template-preview {min-width:0;grid-template-columns:minmax(0,1fr)}
+.mc-template-editor blockquote,.mc-template-editor #template-validation {overflow-wrap:anywhere;white-space:pre-wrap}
+.mc-template-editor textarea.mc-p0-message {field-sizing:content;max-height:clamp(182px,42dvh,400px);overflow-y:auto}
+@media(max-width:600px){
+ .drawer-body:has(.invite-text) input.mc-input,.mc-template-editor .mc-input:not(textarea){min-height:48px}
+}

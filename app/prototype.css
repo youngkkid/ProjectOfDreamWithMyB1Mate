@@ -2026,7 +2026,7 @@ input[type="checkbox"] {
   background: var(--graphite);
   color: var(--on-graphite);
 }
-.home-stats .metric:first-child :is(h2, .metric-caption) {
+.home-stats .metric:first-child :is(h2, .metric-caption:not(.mc-home-trend)) {
   color: var(--on-graphite-muted);
 }
 .calendar-day-strip {
@@ -3026,4 +3026,22 @@ input[type="checkbox"] {
     font-size: 10px;
     padding-inline: 3px;
   }
+}
+
+/* Revenue comparison follows the available space beside the chart. */
+.mc-home-revenue .mc-home-metric-copy { container:revenue-copy / inline-size }
+.mc-home-main .home-stats .mc-home-revenue .mc-home-trend {
+  color:var(--ink);
+  white-space:nowrap;
+  padding:2px 10px;
+}
+.mc-home-trend .trend-short { display:none }
+@container revenue-copy (max-width:199px) {
+  .mc-home-trend .trend-full { display:none }
+  .mc-home-trend .trend-short { display:inline }
+}
+@media (max-width:600px) {
+  .mc-home-main .home-stats .mc-home-revenue .mc-home-trend { padding:4px var(--space-2) }
+  .mc-home-trend .trend-full { display:none }
+  .mc-home-trend .trend-short { display:inline }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { observeFields } from "./field-motion";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -11,9 +12,10 @@ import {
   normalizeTelegram,
   primaryContactLabel,
 } from "./demo-client-contact";
-import { createClient, TODAY, type Client, type ClientContact } from "./model";
+import { newClientForServices, type Service, type Client, type ClientContact } from "./model";
 import { useDemo } from "./store";
-import { Panel } from "./ui";
+import { PaymentFilter } from "./payment-filter";
+import { Panel, usePaymentPanel } from "./ui";
 
 function initialDraft(client: Client | undefined, initialName: string) {
   const contacts = client ? clientContacts(client) : {};
@@ -78,6 +80,7 @@ function secondary(draft: Draft): ClientContact {
 export function DemoClientEditor({
   client,
   initialName = "",
+  initialService,
   close,
   onSaved,
   nested = false,
@@ -85,6 +88,7 @@ export function DemoClientEditor({
 }: {
   client?: Client;
   initialName?: string;
+  initialService?: Service;
   close: () => void;
   onSaved?: (client: Client) => void;
   nested?: boolean;
@@ -144,9 +148,15 @@ export function DemoClientEditor({
     if (field === "telegram" || field === "phone") setApproved("");
   }
 
-  function leave(href?: string) {
+  const destination = useRef<string | undefined>(undefined);
+  const drawer = usePaymentPanel(() => {
     close();
-    if (href) router.push(href);
+    if (destination.current) router.push(destination.current);
+  });
+  function leave(href?: string) {
+    destination.current = href;
+    setDiscard(null);
+    drawer.close();
   }
 
   function requestLeave(href?: string) {
@@ -187,7 +197,7 @@ export function DemoClientEditor({
     const changedPerson = originalContact?.person?.telegram !== person?.telegram ||
       originalContact?.person?.phone !== person?.phone || Boolean(originalContact?.person) !== Boolean(person);
     const saved = {
-      ...(client ?? { ...createClient(name), createdOn: TODAY }),
+      ...(client ?? newClientForServices(name, profile.services, initialService)),
       name,
       about: draft.about.trim(),
       tags: appendTag(),
@@ -274,9 +284,9 @@ export function DemoClientEditor({
 
   return (
     <>
-      <Panel nonModal title={title} initialFocus={focusContact ? telegramInput : nameInput} close={() => requestLeave()}>
+      <Panel panelRef={drawer.panelRef} title={title} initialFocus={focusContact ? telegramInput : nameInput} close={() => requestLeave()}>
         <form className="drawer-layout" onSubmit={save} noValidate>
-          <div className="drawer-body editor-form">
+          <div ref={observeFields} className="drawer-body editor-form student-editor">
             {added && (
               <p className="feedback" role="status">
                 {added.name} · карточка создана.{" "}
@@ -314,12 +324,12 @@ export function DemoClientEditor({
                 <>
                   <div className="editor-grid">
                     {input("personName", "Имя контакта")}
-                    <label>
-                      Кем приходится
-                      <select value={draft.relation} onChange={(e) => update("relation", e.target.value)}>
-                        <option>Мама</option><option>Папа</option><option>Другое</option>
-                      </select>
-                    </label>
+                    <div className="student-picker">
+                      <span className="mc-label">Кем приходится</span>
+                      <PaymentFilter label="Кем приходится" value={draft.relation}
+                        options={["Мама","Папа","Другое"].map(v => [v,v])}
+                        onChange={v => update("relation",v)} />
+                    </div>
                   </div>
                   <div className="editor-grid">
                     {input("personTelegram", "Telegram контакта", "@ник или ссылка")}
@@ -381,9 +391,9 @@ export function DemoClientEditor({
         </form>
       </Panel>
       {discard && (
-        <Panel nonModal title="Закрыть без сохранения?" close={() => setDiscard(null)}>
+        <Panel centered title="Закрыть без сохранения?" close={() => setDiscard(null)}>
           <div className="drawer-body">Изменения в карточке будут потеряны.</div>
-          <footer className="drawer-footer">
+          <footer className="drawer-footer student-discard-actions">
             <button className="mc-btn mc-btn-secondary" onClick={() => setDiscard(null)}>Продолжить редактирование</button>
             <button className="mc-btn mc-btn-danger" onClick={() => leave(discard.href)}>Не сохранять</button>
           </footer>

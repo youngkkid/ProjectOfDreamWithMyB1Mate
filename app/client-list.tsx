@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, SlidersHorizontal, Plus, MessageCircle, Users } from "lucide-react";
+import { Search, ListFilter, Plus, Send, Phone, UserRound, Ellipsis, Users } from "lucide-react";
 import {
   balance,
   dateLabel,
@@ -15,6 +15,7 @@ import {
 import { DemoClientEditor } from "./demo-client-editor";
 import { clientContacts, primaryContactLabel, printedContacts } from "./demo-client-contact";
 import { useDemo } from "./store";
+import { PaymentPanel } from "./payment-panel";
 import { Panel } from "./ui";
 
 const statuses = [
@@ -74,6 +75,15 @@ export function ClientList() {
   const params = useSearchParams();
   const openFilters = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<Filters | null>(null);
+  const [quick, setQuick] = useState<{client:Client; action:"pay"|"edit"} | null>(null);
+  useEffect(() => {
+    if (!draft) return;
+    function outside(e: PointerEvent) {
+      if (!openFilters.current?.parentElement?.contains(e.target as Node)) setDraft(null);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [draft]);
   const [tagSearch, setTagSearch] = useState("");
   const query = params.get("q") ?? "";
   const term = normalize(query);
@@ -85,7 +95,7 @@ export function ClientList() {
     statuses.find((s) => s.id === params.get("status"))?.id ?? "active";
   const shownStatus = term ? "all" : previousStatus;
   const allTags = [...new Set(records.clients.flatMap((c) => c.tags))].sort(
-    (a, b) => a.localeCompare(b, "ru"),
+    (a, b) => a.localeCompare(b, "ru", {numeric:true}),
   );
   const queryMatches = records.clients
     .filter((c) => matchesQuery(c, term))
@@ -139,8 +149,8 @@ export function ClientList() {
           <h1>Ученики</h1>
           <small>
             {term ? "Найдено " + visibleCount : <>
-              {records.clients.filter((client) => client.status === "active").length} активных
-              {" · "}{records.clients.filter((client) => client.status === "paused").length} на паузе
+              {records.clients.filter((client) => client.status !== "archived").length} активных
+              <span className="paused-count">{" · "}{records.clients.filter((client) => client.status === "paused").length} на паузе</span>
               {" · "}{records.clients.filter((client) => client.status === "archived").length} в архиве
             </>}
           </small>
@@ -166,6 +176,7 @@ export function ClientList() {
             onChange={(e) => update({ q: e.target.value })}
           />
         </label>
+        <div className="student-status-line">
         <div
           className="choices list-status"
           role="group"
@@ -180,14 +191,33 @@ export function ClientList() {
                 update({ status: s.id === "active" ? null : s.id })
               }
             >
-              {s.label} ·{" "}
-              {s.id === "all"
-                ? matches.length
-                : s.id === "active"
-                  ? active.length
-                  : archived.length}
+              {s.label}
+              {(s.id !== "all" || term) && <span>{s.id === "all" ? matches.length : s.id === "active" ? active.length : archived.length}</span>}
             </button>
           ))}
+        </div>
+      {filterCount > 0 && (
+        <div className="chips" aria-label="Применённые фильтры">
+          {filters.noContact && (
+            <button onClick={() => update({ no_contact: null })}>
+              Без контакта ×
+            </button>
+          )}
+          {filters.tags.map((tag) => (
+            <button
+              key={tag}
+              onClick={() =>
+                update({ tag: filters.tags.filter((t) => t !== tag) })
+              }
+            >
+              {tag} ×
+            </button>
+          ))}
+          <button onClick={() => update({ no_contact: null, tag: null })}>
+            Сбросить
+          </button>
+        </div>
+      )}
         </div>
         <div className="client-filter">
           <button
@@ -200,7 +230,7 @@ export function ClientList() {
               setDraft(draft ? null : filters);
             }}
           >
-            <SlidersHorizontal size={16} />
+            <ListFilter size={16} />
             <span>Фильтры</span>
             {filterCount > 0 && <b>{filterCount}</b>}
           </button>
@@ -224,7 +254,7 @@ export function ClientList() {
                 <b>Без контакта</b>
                 <input
                   type="checkbox"
-                  checked={draft.noContact}
+                  role="switch" className="mc-switch" checked={draft.noContact}
                   onChange={(e) =>
                     setDraft({ ...draft, noContact: e.target.checked })
                   }
@@ -232,14 +262,14 @@ export function ClientList() {
               </label>
               <fieldset>
                 <legend>Теги · можно несколько</legend>
-                <input
+                <div className="client-search"><Search size={15} aria-hidden="true"/><input
                   type="search"
                   className="mc-input"
                   aria-label="Найти тег"
                   placeholder="Найти тег"
                   value={tagSearch}
                   onChange={(e) => setTagSearch(e.target.value)}
-                />
+                /></div>
                 <div className="filter-tags">
                   {allTags
                     .filter((tag) =>
@@ -300,28 +330,6 @@ export function ClientList() {
           )}
         </div>
       </div>
-      {filterCount > 0 && (
-        <div className="chips" aria-label="Применённые фильтры">
-          {filters.noContact && (
-            <button onClick={() => update({ no_contact: null })}>
-              Без контакта ×
-            </button>
-          )}
-          {filters.tags.map((tag) => (
-            <button
-              key={tag}
-              onClick={() =>
-                update({ tag: filters.tags.filter((t) => t !== tag) })
-              }
-            >
-              {tag} ×
-            </button>
-          ))}
-          <button onClick={() => update({ no_contact: null, tag: null })}>
-            Сбросить
-          </button>
-        </div>
-      )}
       <div className="box client-table">
         <div className="client-list-row client-table-heading">
           <span>Имя и контакт</span>
@@ -338,7 +346,9 @@ export function ClientList() {
               )}
               {group.clients.map((client) => {
                 const sum = balance(records, client.id),
-                  contact = contactOf(client);
+                  details = clientContacts(client),
+                  contact = details.telegram ? "@" + details.telegram : contactOf(client),
+                  ContactIcon = details.telegram ? Send : details.phone ? Phone : UserRound;
                 const next = records.lessons
                   .filter(
                     (l) =>
@@ -350,10 +360,10 @@ export function ClientList() {
                     (a.date + a.time).localeCompare(b.date + b.time),
                   )[0];
                 return (
+                  <div className="student-record" key={client.id}>
                   <Link
                     className="client-list-row"
                     data-status={client.status}
-                    key={client.id}
                     href={"/clients/" + client.id}
                   >
                     <div className="client-list-name">
@@ -374,7 +384,7 @@ export function ClientList() {
                           </span>
                         )}
                         <small>
-                          {contact ? <MessageCircle size={12} /> : <i />}
+                          {contact ? <ContactIcon size={12} aria-hidden="true" /> : <i />}
                           {emphasize(contact || "нет контакта", term)}
                         </small>
                       </div>
@@ -407,6 +417,19 @@ export function ClientList() {
                       {money(sum)}
                     </strong>
                   </Link>
+                  <details className="context-menu student-menu"
+                    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
+                    onKeyDown={e => { if (e.key === "Escape") {
+                      e.currentTarget.open = false;
+                      e.currentTarget.querySelector("summary")?.focus();
+                    } }}>
+                    <summary aria-label={"Действия · " + client.name}><Ellipsis size={18}/></summary>
+                    <div className="menu-popover" onClick={e => e.currentTarget.closest("details")?.removeAttribute("open")}>
+                      <button onClick={() => setQuick({client,action:"pay"})}>Внести оплату</button>
+                      <button onClick={() => setQuick({client,action:"edit"})}>Редактировать</button>
+                    </div>
+                  </details>
+                  </div>
                 );
               })}
             </div>
@@ -439,6 +462,8 @@ export function ClientList() {
           </div>
         )}
       </div>
+      {quick?.action === "pay" && <PaymentPanel client={quick.client} initial="Внести оплату" close={() => setQuick(null)} />}
+      {quick?.action === "edit" && <DemoClientEditor client={quick.client} close={() => setQuick(null)} />}
       {params.get("new") === "1" && (
         <DemoClientEditor
           initialName={query}

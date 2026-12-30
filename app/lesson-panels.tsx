@@ -1,9 +1,11 @@
 "use client";
+import { observeFields } from "./field-motion";
 import { useState, type RefObject } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarCheck, Ellipsis, Flag } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Ellipsis, Flag } from "lucide-react";
 import { useDemo } from "./store";
 import {
+  noticeIsLate,
   balance,
   dateLabel,
   finalLesson,
@@ -20,7 +22,8 @@ import {
   type Mark,
   type Outcome,
 } from "./model";
-import { Panel, Choice } from "./ui";
+import { PaymentFilter } from "./payment-filter";
+import { Panel, Choice, usePaymentPanel } from "./ui";
 import { PaymentPanel } from "./payment-panel";
 import { SeriesActions } from "./series-actions";
 import { ManualMessage } from "./manual-message";
@@ -38,7 +41,7 @@ export function CloseDay({
   close: () => void;
   trigger: RefObject<HTMLElement | null>;
 }) {
-  const { records, change } = useDemo(),
+  const { records, change, profile } = useDemo(),
     all = records.lessons
       .filter((l) => l.date === date)
       .sort((a, b) => a.time.localeCompare(b.time)),
@@ -54,6 +57,7 @@ export function CloseDay({
     setMarks((ms) => ms.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   }
   const [paymentFor, setPaymentFor] = useState<Lesson | null>(null);
+  const review = usePaymentPanel(close);
   const preview = settle(records, marks);
   const day = preview.lessons.filter((l) => l.date === date);
   const settlement = dailySettlement(preview, date);
@@ -71,41 +75,21 @@ export function CloseDay({
   )?.payment;
   return (
     <>
-      <Panel centered opener={trigger} title="Закрыть день" close={close}>
-        <div className="drawer-body">
-          <div className="panel-intro">
-            <CalendarCheck />
-            <div>
-              <b>
-                {dateLabel(date, {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-              </b>
-              <p>
-                {all.length}{" "}
-                {all.length === 1
-                  ? "занятие"
-                  : all.length < 5
-                    ? "занятия"
-                    : "занятий"}{" "}
-                · {done.length} уже отмечено
-              </p>
-            </div>
-          </div>
+      <Panel centered opener={trigger} title="Закрыть день" {...review}>
+        <div ref={observeFields} className="drawer-body day-review">
+          <p className="day-caption">
+            {dateLabel(date, { weekday:"long", day:"numeric", month:"long" })} · {all.length} {all.length === 1 ? "занятие" : all.length < 5 ? "занятия" : "занятий"}
+          </p>
           {done.length > 0 && (
-            <details className="box settled">
+            <details className="day-settled">
               <summary>
-                ✓ Уже отмечено · {done.length} <span>Показать</span>
+                <Check size={16} aria-hidden="true"/>
+                <b>{done.length} уже отмечено</b>
+                {done.length === 1 && <span className="day-preview">{records.clients.find(c => c.id === done[0].clientId)?.name}, {done[0].time}</span>}
+                <span className="day-expand">Показать</span><span className="day-collapse">Скрыть</span>
+                <ChevronDown size={16} aria-hidden="true"/>
               </summary>
-              {done.map((l) => (
-                <p key={l.id}>
-                  {l.time} ·{" "}
-                  {records.clients.find((c) => c.id === l.clientId)?.name} ·{" "}
-                  {l.status}
-                </p>
-              ))}
+              {done.map(l => <p key={l.id}>{l.time} {records.clients.find(c => c.id === l.clientId)?.name}, {l.status.toLowerCase()}{l.packageId && ", из пакета"}</p>)}
             </details>
           )}
           {pending.map((l) => {
@@ -117,7 +101,7 @@ export function CloseDay({
               (pack) => pack.id === result.packageId,
             );
             const paymentStatus = result.packageId
-              ? "Из пакета · остаток " + (cap?.left ?? 0)
+              ? "Из пакета, осталось " + (cap?.left ?? 0)
               : !row
                 ? "Без списания"
                 : row.paid === row.price
@@ -126,16 +110,19 @@ export function CloseDay({
                     : "Покрыто предоплатой"
                   : "Ждём " +
                     money(row.price - row.paid) +
-                    (row.paid ? " · покрыто " + money(row.paid) : "");
+                    (row.paid ? ", покрыто " + money(row.paid) : "");
             return (
-              <section className="mark-card" key={l.id}>
-                <div className="row-between">
+              <section className="day-lesson" key={l.id}>
+                <time>{l.time}</time>
+                <div className="day-info">
                   <h3>{c.name}</h3>
-                  <time>{l.time}</time>
+                  <p>{l.subject || c.subject} <span className={row && row.price > row.paid ? "day-owed" : undefined}>{paymentStatus}</span>
+                    {row && !result.packageId && (row.paid < row.price || m.payment) && <>
+                      {" "}<button className="day-link" type="button" aria-label={(m.payment ? "Изменить оплату" : "Внести оплату") + ", " + c.name} onClick={() => setPaymentFor(l)}>{m.payment ? "Изменить оплату" : "Внести"}</button>
+                      {m.payment && <button className="day-link" type="button" onClick={() => update(l.id, { payment:undefined })}>Убрать оплату</button>}
+                    </>}
+                  </p>
                 </div>
-                <p>
-                  {c.subject} · {l.duration} мин · {paymentStatus}
-                </p>
                 <Choice
                   label={"Отметка для " + c.name}
                   options={outcomes}
@@ -143,34 +130,21 @@ export function CloseDay({
                   onChange={(v) =>
                     update(l.id, {
                       outcome: v as Outcome,
-                      billable: v === "Прошло",
+                      billable: v === "Прошло" || (v === "Не пришёл" && !!profile.chargeAbsent),
                       payment: v === "Прошло" ? m.payment : undefined,
                       reason: v === "Отменено" ? "Я" : undefined,
                     })
                   }
                 />
-                {m.outcome === "Отменено" && (
-                  <label>
-                    Кто отменил
-                    <select
-                      value={m.reason ?? "Я"}
-                      onChange={(e) =>
-                        update(l.id, {
-                          reason: e.target.value,
-                          billable: false,
-                          payment: undefined,
-                        })
-                      }
-                    >
-                      {["Я", "Клиент заранее", "Клиент поздно"].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {(m.outcome === "Не пришёл" ||
-                  m.reason === "Клиент поздно") && (
-                  <label className="check">
+                <div className="day-reveal" inert={m.outcome !== "Отменено"}>
+                  <div className="day-reason">
+                    <PaymentFilter inlineLabel label="Кто отменил" value={m.reason ?? "Я"}
+                      options={["Я","Клиент заранее","Клиент поздно"].map(v => [v,v])}
+                      onChange={reason => update(l.id, { reason, billable:reason === "Клиент поздно" && !!profile.chargeLate, payment:undefined })}/>
+                  </div>
+                </div>
+                <div className="day-reveal" inert={m.outcome !== "Не пришёл" && m.reason !== "Клиент поздно"}>
+                  <div><label className="check">
                     <input
                       type="checkbox"
                       checked={!!m.billable}
@@ -182,36 +156,14 @@ export function CloseDay({
                       }
                     />
                     Списать как проведённое
-                  </label>
-                )}
-                {row &&
-                  !result.packageId &&
-                  (row.paid < row.price || m.payment) && (
-                    <div className="row-payment">
-                      <button
-                        className="text-button"
-                        type="button"
-                        onClick={() => setPaymentFor(l)}
-                      >
-                        {m.payment ? "Изменить оплату" : "Внести оплату"}
-                      </button>
-                      {m.payment && (
-                        <button
-                          className="text-button"
-                          type="button"
-                          onClick={() => update(l.id, { payment: undefined })}
-                        >
-                          Убрать оплату
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  </label></div>
+                </div>
               </section>
             );
           })}
         </div>
-        <footer className="drawer-footer block-footer">
-          <div className="totals">
+        <footer className="drawer-footer day-footer">
+          <div className="day-totals" aria-live="polite">
             {[
               ["За день", sum],
               ["Оплачено", paid],
@@ -227,9 +179,9 @@ export function CloseDay({
             Неоплаченное станет долгом клиента. Внести оплату можно и позже.
           </small>
           <div className="row-between">
-            <button onClick={close}>Позже</button>
+            <button className="mc-btn mc-btn-ghost" onClick={review.close}>Позже</button>
             <button
-              className="primary"
+              className="mc-btn mc-btn-primary"
               disabled={!pending.length}
               onClick={() => {
                 change((d) => settle(d, marks));
@@ -250,7 +202,7 @@ export function CloseDay({
           )!}
           close={() => setPaymentFor(null)}
           lessonPayment={{
-            amount: paymentFor.price,
+            amount: Math.max(0, paymentFor.price - (settlement.get(paymentFor.id)?.paid ?? 0)),
             draft: draftPayment,
             lastMethod,
             save: (payment) => {
@@ -278,12 +230,23 @@ export function LessonPanel({
   trigger: RefObject<HTMLElement | null>;
   close: () => void;
 }) {
-  const { records, change } = useDemo(),
+  const { records, change, profile } = useDemo(),
     client = records.clients.find((c) => c.id === l.clientId)!;
+  const card = usePaymentPanel(close);
+  const [summary,setSummary] = useState("");
+  const [absence,setAbsence] = useState(false);
+  const late = noticeIsLate(l,now,profile.lateHours);
+  function openCancel() {
+    setWhen(late ? "Поздно" : "Заранее");
+    setWho("Клиент");
+    setBill(late && !!profile.chargeLate);
+    setWhy("");
+    setCancel(true);
+  }
   const [cancel, setCancel] = useState(initialAction === "cancel"),
     [who, setWho] = useState("Клиент"),
-    [when, setWhen] = useState("Заранее"),
-    [bill, setBill] = useState(false),
+    [when, setWhen] = useState(late ? "Поздно" : "Заранее"),
+    [bill, setBill] = useState(late && !!profile.chargeLate),
     [why, setWhy] = useState(""),
     [note, setNote] = useState("");
   const [editor, setEditor] = useState<"reschedule" | "edit" | null>(
@@ -326,6 +289,7 @@ export function LessonPanel({
       return { ...updated, lessons: updated.lessons.filter((item) =>
         item.seriesId !== l.seriesId || item.detached || item.date <= l.date || finalLesson(item)) };
     });
+    setSummary("");
     if (outcome === "Отменено") setNotice("cancel");
     setCancel(false);
   }
@@ -347,7 +311,7 @@ export function LessonPanel({
                   day: l.date,
                   date: dateLabel(l.date),
                   kind: "note",
-                  title: "Заметка к занятию · " + l.time,
+                  title: "Заметка к занятию в " + l.time,
                   body,
                 },
                 ...c.notes,
@@ -359,17 +323,43 @@ export function LessonPanel({
     setNote("");
     setRemindNext(false);
   }
+  const [seriesMove, setSeriesMove] = useState<Lesson>();
+  if (seriesMove) return <DemoLessonEditor lesson={seriesMove} date={seriesMove.date} applyFollowing
+    opener={trigger} close={close} back={() => setSeriesMove(undefined)} saved={(date, result) => {
+      setSummary(result ?? "");
+      if (seriesMove.id === l.id) moved(date);
+      setSeriesMove(undefined);
+      setNotice("move");
+    }} />;
+  if (editor && canChange) return (
+    <DemoLessonEditor
+      date={l.date}
+      lesson={l}
+      editingDetails={editor === "edit"}
+      opener={trigger}
+      close={close}
+      back={() => setEditor(null)}
+      saved={(date, result) => {
+        setSummary(result ?? "");
+        if (editor === "reschedule") {
+          moved(date);
+          setNotice("move");
+        }
+        setEditor(null);
+      }}
+    />
+  );
   return (
     <>
       <Panel
-        nonModal
+        {...card}
         opener={trigger}
         title={cancel ? "Отмена занятия" : client.name}
         headingBefore={!cancel && <div className="mc-wrap lesson-heading-meta">
           <span className={"mc-badge " + (l.status === "Не отмечен" ? "mc-badge-warning" : "mc-badge-neutral")}>{l.status}</span>
-          <small>{dateLabel(l.date, { weekday: "short", day: "numeric", month: "short" })} · {l.time}</small>
+          <small>{dateLabel(l.date, { weekday: "short", day: "numeric", month: "short" })}, {l.time}</small>
         </div>}
-        headingAfter={!cancel && <small>{subject} · {l.duration} мин · {money(l.price)}</small>}
+        headingAfter={!cancel && <small>{subject}, {l.duration} мин за {money(l.price)}</small>}
         headerAction={!cancel && canChange && (
           <details className="context-menu lesson-more">
             <summary
@@ -384,18 +374,18 @@ export function LessonPanel({
                 e.currentTarget.closest("details")?.removeAttribute("open")
               }
             >
-              <button onClick={() => setEditor("reschedule")}>
+              {started && <button onClick={() => setEditor("reschedule")}>
                 Перенести
-              </button>
+              </button>}
               <button onClick={() => setEditor("edit")}>
-                Редактировать
+                Изменить детали
               </button>
               {l.status === "Подтвердил" && (
                 <button onClick={() => confirm("Запланирован")}>
                   Снять подтверждение
                 </button>
               )}
-              <button onClick={() => setCancel(true)}>
+              <button onClick={openCancel}>
                 Отменить занятие
               </button>
               {canDelete && (
@@ -406,15 +396,13 @@ export function LessonPanel({
             </div>
           </details>
         )}
-        close={close}
       >
-        <div className="drawer-body">
-          {cancel && <p>{client.name} · {dateLabel(l.date)} · {l.time}</p>}
+        <div key={cancel ? "cancel" : "card"} ref={observeFields} className={cancel ? "drawer-body lesson-card lesson-cancel" : "drawer-body lesson-card"}>
+          {cancel && <p>{client.name}, {dateLabel(l.date)} в {l.time}</p>}
           {cancel ? (
             <>
-              {l.seriesId && !l.detached && <Choice label="Что отменить" options={["Только это занятие", "Это и следующие"]}
-                value={following ? "Это и следующие" : "Только это занятие"} onChange={(value) => setFollowing(value === "Это и следующие")} />}
-              <small>Шаг 2 из 2</small>
+              {l.seriesId && !l.detached && <><h3>Что отменить?</h3><Choice label="Что отменить" options={["Только это занятие", "Это и следующие"]}
+                value={following ? "Это и следующие" : "Только это занятие"} onChange={(value) => setFollowing(value === "Это и следующие")} /></>}
               <h3>Кто отменил?</h3>
               <Choice
                 label="Кто отменил"
@@ -422,36 +410,37 @@ export function LessonPanel({
                 value={who}
                 onChange={(v) => {
                   setWho(v);
-                  setBill(false);
+                  setBill(v==="Клиент" && when==="Поздно" && !!profile.chargeLate);
                 }}
               />
-              {who === "Я" && <button className="text-button" onClick={() => {
+              {who === "Я" && <button className="mc-btn mc-btn-secondary" onClick={() => {
                 setCancel(false);
                 setEditor("reschedule");
               }}>Назначить новое время</button>}
               {who === "Клиент" && (
                 <>
                   <h3>Когда предупредил?</h3>
+                  <small>Поздно — меньше чем за {profile.lateHours ?? 24} ч до занятия.</small>
                   <Choice
                     label="Когда предупредили"
                     options={["Заранее", "Поздно"]}
                     value={when}
                     onChange={(v) => {
                       setWhen(v);
-                      setBill(false);
+                      setBill(v==="Поздно" && !!profile.chargeLate);
                     }}
                   />
                   {when === "Поздно" && (
                     <label className="check">
                       <input
-                        type="checkbox"
+                        className="uk-box" type="checkbox"
                         checked={bill}
                         onChange={(e) => setBill(e.target.checked)}
                       />
                       Списать как проведённое
                     </label>
                   )}
-                  {when === "Поздно" && <p>Баланс после отмены · {money(balance(records, client.id) - (bill && !pack ? l.price : 0))}</p>}
+                  {when === "Поздно" && <p>Баланс после отмены {money(balance(records, client.id) - (bill && !pack ? l.price : 0))}</p>}
                   <small>
                     {bill
                       ? pack
@@ -472,7 +461,8 @@ export function LessonPanel({
             </>
           ) : (
             <>
-              {l.seriesId && !l.detached && <SeriesActions lesson={l} onEnd={close} />}
+              {l.seriesId && !l.detached && <SeriesActions key={l.id} lesson={l} now={now} onMove={setSeriesMove} onEnd={close} />}
+              {summary && <p className="caption" role="status">{summary}</p>}
               {notice && <div className="editor-section" role="status">
                 <strong>{notice === "move" ? "Занятие перенесено" : "Занятие отменено"}</strong>
                 <button className="text-button" onClick={() => setWriting(true)}>Скопировать сообщение</button>
@@ -492,14 +482,14 @@ export function LessonPanel({
               )}
               {client.reminders.map((r) => (
                 <div className="reminder" key={r.id}>
-                  <Flag size={16} />
+                  <Flag size={16} aria-hidden="true" />
                   <div>
                     <b>Перед занятием</b>
                     <p className="whitespace-pre-wrap wrap-anywhere">
                       {r.body}
                     </p>
                   </div>
-                  <button
+                  <button className="reminder-action"
                     onClick={() =>
                       change((d) => ({
                         ...d,
@@ -533,13 +523,13 @@ export function LessonPanel({
                     </button>
                     <button
                       className="mc-btn mc-btn-secondary"
-                      onClick={() => mark("Не пришёл", false)}
+                      onClick={() => {setBill(!!profile.chargeAbsent);setAbsence(true)}}
                     >
                       Не пришёл
                     </button>
                     <button
                       className="mc-btn mc-btn-secondary"
-                      onClick={() => setCancel(true)}
+                      onClick={openCancel}
                     >
                       Отменили
                     </button>
@@ -573,7 +563,7 @@ export function LessonPanel({
                   )}
                   <button
                     className="mc-btn mc-btn-secondary"
-                    onClick={() => setCancel(true)}
+                    onClick={openCancel}
                   >
                     Отменить занятие
                   </button>
@@ -620,7 +610,7 @@ export function LessonPanel({
                       {copyStatus && <small role="status">{copyStatus}</small>}
                       </div>
                     ) : location !== "Онлайн" ? (
-                      <a className="text-button" href={"https://yandex.ru/maps/?text=" + encodeURIComponent(location)} target="_blank" rel="noreferrer">{location} · На карте</a>
+                      <a className="text-button" href={"https://yandex.ru/maps/?text=" + encodeURIComponent(location)} target="_blank" rel="noreferrer">{location} (на карте)</a>
                     ) : (
                       location
                     ),
@@ -646,11 +636,11 @@ export function LessonPanel({
                 />
               </label>
               {note.trim() && <label className="check">
-                <input type="checkbox" checked={remindNext} onChange={(event) => setRemindNext(event.target.checked)} />
+                <input className="uk-box" type="checkbox" checked={remindNext} onChange={(event) => setRemindNext(event.target.checked)} />
                 Напомнить перед следующим занятием
               </label>}
               {note.trim() && (
-                <button className="secondary" onClick={saveNote}>
+                <button className="mc-btn mc-btn-secondary" onClick={saveNote}>
                   Сохранить заметку
                 </button>
               )}
@@ -668,19 +658,19 @@ export function LessonPanel({
             </>
           )}
         </div>
-        <footer className="drawer-footer">
+        <footer className={cancel ? "drawer-footer lesson-decision" : "drawer-footer"}>
           {cancel ? (
             <>
-              <button onClick={() => setCancel(false)}>Назад</button>
+              <button type="button" className="mc-btn mc-btn-ghost" onClick={() => { setFollowing(false); setBill(false); setCancel(false); }}>Назад</button>
               <button
-                className="danger"
+                type="button" className="mc-btn mc-btn-danger"
                 onClick={() =>
                   mark(
                     "Отменено",
                     who === "Клиент" && when === "Поздно" && bill,
                     [who, who === "Клиент" ? when : "", why.trim()]
                       .filter(Boolean)
-                      .join(" · "),
+                      .join(", "),
                   )
                 }
               >
@@ -689,7 +679,7 @@ export function LessonPanel({
             </>
           ) : (
             <>
-              <button className="secondary" onClick={close}>
+              <button className="mc-btn mc-btn-secondary" onClick={card.close}>
                 Закрыть
               </button>
             </>
@@ -697,30 +687,26 @@ export function LessonPanel({
         </footer>
       </Panel>
       {writing && <ManualMessage client={client} lesson={l} initial={notice} close={() => setWriting(false)} />}
-      {editor && canChange && (
-        <DemoLessonEditor
-          date={l.date}
-          lesson={l}
-          editingDetails={editor === "edit"}
-          close={() => setEditor(null)}
-          saved={(date) => {
-            if (editor === "reschedule") {
-              moved(date);
-              setNotice("move");
-            }
-            setEditor(null);
-          }}
-        />
-      )}
+      {absence && <Panel centered title="Отметить неявку?" close={()=>setAbsence(false)}>
+        <div className="drawer-body">
+          <p>{client.name}, {dateLabel(l.date)} в {l.time}</p>
+          <label className="check"><input type="checkbox" className="uk-box" checked={bill} onChange={e=>setBill(e.target.checked)}/>Списать как проведённое</label>
+          <p className="caption">{!bill?"Без списания":pack?"Спишется 1 занятие из пакета":"Спишется "+money(l.price)}</p>
+        </div>
+        <footer className="drawer-footer lesson-decision">
+          <button className="mc-btn mc-btn-secondary" onClick={()=>setAbsence(false)}>Назад</button>
+          <button className="mc-btn mc-btn-primary" onClick={()=>{setAbsence(false);mark("Не пришёл",bill)}}>Подтвердить</button>
+        </footer>
+      </Panel>}
       {deleting && canChange && (
         <Panel nonModal title="Удалить занятие?" close={() => setDeleting(false)}>
           <div className="drawer-body">
             <p>
-              {client.name} · {dateLabel(l.date)}, {l.time}
+              {client.name}, {dateLabel(l.date)} в {l.time}
             </p>
           </div>
-          <footer className="drawer-footer">
-            <button onClick={() => setDeleting(false)}>Отмена</button>
+          <footer className="drawer-footer lesson-decision">
+            <button type="button" className="mc-btn mc-btn-ghost" onClick={() => setDeleting(false)}>Отмена</button>
             <button className="mc-btn mc-btn-danger" onClick={remove}>
               Удалить занятие
             </button>

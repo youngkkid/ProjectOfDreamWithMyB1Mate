@@ -7,6 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { clientContacts } from "./demo-client-contact";
 import { messageTemplates, renderTemplate, templateSample, type TemplateKey } from "./message-templates";
 import { balance, money } from "./model";
+import { Panel } from "./ui";
+import { telegramConnected } from "./telegram-preview";
 import { useDemo } from "./store";
 
 export function MessagesPage() {
@@ -17,6 +19,11 @@ export function MessagesPage() {
   const [draft, setDraft] = useState(profile.templates?.reminder ?? messageTemplates.reminder.text);
   const [notice, setNotice] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
+  const [pending, setPending] = useState<TemplateKey | "back" | null>(null);
+  const [group, setGroup] = useState<boolean | null>(null);
+  const students = records.clients.filter(c=>c.status !== "archived");
+  const connected = students.filter(c=>telegramConnected(c, "client") ||
+    (clientContacts(c).person && telegramConnected(c, "person")));
   const field = useRef<HTMLTextAreaElement>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const templateOpener = useRef<HTMLButtonElement>(null);
@@ -60,7 +67,25 @@ export function MessagesPage() {
     }
   }
 
-  function returnToTemplates() {
+  function navigate(next:TemplateKey | "back") {
+    if(next!=="back" && next===key && editorOpen) return;
+    if(draft!==saved) setPending(next);
+    else switchTo(next);
+  }
+  function switchTo(next:TemplateKey | "back") {
+    setPending(null);
+    setNotice("");
+    if(next!=="back"){
+      setKey(next);
+      setDraft(profile.templates?.[next] ?? messageTemplates[next].text);
+      setEditorOpen(true);
+      if(window.matchMedia("(max-width: 767px)").matches) requestAnimationFrame(()=>{
+        window.scrollTo(0,0);
+        editorHeading.current?.focus({preventScroll:true});
+      });
+      return;
+    }
+    setDraft(saved);
     setEditorOpen(false);
     requestAnimationFrame(() => templateOpener.current?.focus());
   }
@@ -78,29 +103,26 @@ export function MessagesPage() {
           <nav className="panel mc-p0-card template-navigation" aria-label="Шаблоны сообщений">
             {Object.entries(messageTemplates).map(([id, entry]) => (
               <button key={id} className="mc-row mc-p0-row-button" aria-pressed={id === key} onClick={(event) => {
-                const templateKey = id as TemplateKey;
-                setKey(templateKey);
-                if (templateKey !== key) {
-                  setDraft(profile.templates?.[templateKey] ?? entry.text);
-                  setNotice("");
-                }
                 templateOpener.current = event.currentTarget;
-                setEditorOpen(true);
-                if (window.matchMedia("(max-width: 767px)").matches) {
-                  requestAnimationFrame(() => {
-                    window.scrollTo(0, 0);
-                    editorHeading.current?.focus({ preventScroll: true });
-                  });
-                }
+                navigate(id as TemplateKey);
               }}>
                 <span><strong>{entry.label}</strong><small>{entry.description}</small></span>
                 <ChevronRight className="uk-phone-only" size={16} aria-hidden="true" />
               </button>
             ))}
           </nav>
-          <section className="panel mc-p0-card">
-            <h2>Доставка</h2>
-            <p>Автоматическая отправка требует Telegram-бота.</p>
+          <section className="panel mc-p0-card msg-bot">
+            <h2>Telegram-бот</h2>
+            <div className="msg-stats">
+              {[true,false].map(flag=><button type="button" key={String(flag)} aria-expanded={group===flag} onClick={()=>setGroup(group===flag?null:flag)}>
+                <span>{flag?"Подключён":"Не подключён"}</span>
+                <strong>{flag?connected.length:students.length-connected.length}</strong><ChevronRight size={16} aria-hidden="true"/>
+              </button>)}
+            </div>
+            {group!==null && <div className="msg-names">
+              {students.filter(c=>connected.includes(c)===group).map(c=><Link key={c.id} href={"/clients/"+c.id}><span>{c.name}</span><ChevronRight size={16}/></Link>)}
+              {(group?connected.length===0:students.length===connected.length)&&<small>Список пуст</small>}
+            </div>}
             <label className="check"><input type="checkbox" className="mc-switch" role="switch" checked={profile.quietHours ?? true} onChange={(event) => setProfile({ quietHours: event.target.checked })} /> Тихие часы 22:00–09:00</label>
           </section>
         </div>
@@ -110,11 +132,8 @@ export function MessagesPage() {
           setProfile({ templates: { ...profile.templates, [key]: draft } });
           setNotice("Шаблон сохранён");
         }}>
-          <button type="button" className="mc-btn mc-btn-ghost mc-template-back" onClick={returnToTemplates}>
-            <ChevronLeft size={16} aria-hidden="true" /> К шаблонам
-          </button>
           <div className="row-between template-heading">
-            <div><h2 ref={editorHeading} tabIndex={-1}>{template.label}</h2><small>{template.description}</small></div>
+            <div className="msg-title"><button type="button" aria-label="К шаблонам" className="mc-btn mc-btn-secondary mc-template-back" onClick={()=>navigate("back")}><ChevronLeft size={20} aria-hidden="true" /></button><div><h2 ref={editorHeading} tabIndex={-1}>{template.label}</h2><small>{template.description}</small></div></div>
             <button type="button" className="mc-btn mc-btn-ghost" onClick={() => {
               setDraft(template.text);
               setNotice("");
@@ -147,6 +166,13 @@ export function MessagesPage() {
           {notice && <p role="status">{notice}</p>}
         </form>
       </div>
+      {pending && <Panel centered title="Закрыть без сохранения?" close={()=>setPending(null)}>
+        <div className="drawer-body">Изменения в шаблоне будут потеряны.</div>
+        <footer className="drawer-footer student-discard-actions">
+          <button className="mc-btn mc-btn-secondary" onClick={()=>setPending(null)}>Продолжить редактирование</button>
+          <button className="mc-btn mc-btn-danger" onClick={()=>switchTo(pending)}>Не сохранять</button>
+        </footer>
+      </Panel>}
     </section>
   );
 }

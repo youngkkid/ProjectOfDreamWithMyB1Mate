@@ -53,6 +53,7 @@ export type Client = {
   id: string;
   name: string;
   subject: string;
+  individualPrice?: boolean;
   contact?: string;
   contactDetails?: ClientContactDetails;
   telegramInvites?: Partial<Record<TelegramTarget, { token: string; expires: number }>>;
@@ -105,7 +106,7 @@ export type Pack = {
   price: number;
   sold: string;
   start: string;
-  end: string;
+  end: string | null;
 };
 export type Records = {
   clients: Client[];
@@ -125,7 +126,7 @@ export type Records = {
     status: "new" | "invited" | "rejected";
   }[];
 };
-export type PackageOffer = { id: string; name: string; count: number; price: number; days: number };
+export type PackageOffer = { id: string; name: string; count: number; price: number; days: number | null; archived?: boolean };
 export type Service = {
   location?: string;
   name: string;
@@ -152,6 +153,9 @@ export type Profile = {
   channel: string;
   digestTime?: string;
   demoTelegramConnected?: boolean;
+  lateHours?: number;
+  chargeLate?: boolean;
+  chargeAbsent?: boolean;
   quietHours?: boolean;
   templates?: Partial<Record<TemplateKey, string>>;
   sentAt: number;
@@ -274,6 +278,12 @@ export function createClient(
     reminders: [],
   };
 }
+export function newClientForServices(name: string, services: Service[], selected?: Service) {
+  const available = services.filter(s => !s.archived && !s.group && s.price.trim() !== "");
+  const service = available.find(s => s === selected) ?? available[0];
+  return { ...createClient(name, service?.name ?? "", Number(service?.price ?? 0)), individualPrice: false, createdOn: TODAY };
+}
+
 export function seed(data: Records): Records {
   if (data.seeded) return data;
   const names = [
@@ -332,6 +342,7 @@ export function seed(data: Records): Records {
         clientId: client.id,
         date,
         time: times[i],
+        ...(index === 1 ? { seriesId: "demo-series-ilya" } : {}),
         duration: index === 3 ? 90 : 60,
         price: client.price,
         status,
@@ -422,19 +433,62 @@ export type Mark = {
   billable?: boolean;
   reason?: string;
 };
+export function lessonPrice(service: Service, client?: Client) {
+  return client && client.subject === service.name && client.individualPrice !== false
+    ? String(client.price) : service.price;
+}
+
+export function validCapacity(n: number) {
+  return Number.isInteger(n) && n >= 2 && n <= 50;
+}
+
+export function noticeIsLate(lesson: Lesson, now: string, threshold = 24) {
+  const days = (Date.parse(lesson.date) - Date.parse(TODAY)) / 86400000;
+  return days * 1440 + minutes(lesson.time) - minutes(now) < threshold * 60;
+}
+
+export function affectedLessons(items: Lesson[], anchor: Lesson, following: boolean) {
+  return items.filter(item => !finalLesson(item) && (item.id === anchor.id ||
+    (following && anchor.seriesId && !anchor.detached && item.seriesId === anchor.seriesId &&
+      !item.detached && item.date + item.time >= anchor.date + anchor.time)));
+}
+
+export function projectedSlot(item: Lesson, anchor: Lesson, day: string, time: string, move: boolean) {
+  if (!move) return { date: item.date, time: item.time };
+  const offset = (Date.parse(day) - Date.parse(anchor.date)) / 86400000;
+  return { date: shift(item.date, offset), time };
+}
+
+export function lessonConflicts(items: Lesson[], slots: {date:string; time:string}[], duration: number, excluded: Set<string>) {
+  const hits = new Map<string, Lesson>();
+  for (const slot of slots) {
+    for (const item of items) {
+      if (item.date !== slot.date || excluded.has(item.id) || item.status === "Отменено") continue;
+      if (minutes(item.time) < minutes(slot.time) + duration && minutes(slot.time) < minutes(item.time) + item.duration)
+        hits.set(item.id, item);
+    }
+  }
+  return [...hits.values()].sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+}
+
+export function packageOrder(a: Pack, b: Pack) {
+  return (a.end ?? "9999-12-31").localeCompare(b.end ?? "9999-12-31") || a.sold.localeCompare(b.sold);
+}
+
 export function eligiblePackage(data: Records, lesson: Lesson, packs = data.packages) {
   const subject = data.clients.find((client) => client.id === lesson.clientId)?.subject;
   return packs.filter((pack) =>
     pack.clientId === lesson.clientId && pack.left > 0 &&
     (pack.subject ?? subject) === (lesson.subject ?? subject) &&
-    pack.start <= lesson.date && pack.end >= lesson.date,
-  ).sort((a, b) => a.end.localeCompare(b.end) || a.sold.localeCompare(b.sold))[0];
+    pack.start <= lesson.date && (!pack.end || pack.end >= lesson.date),
+  ).sort(packageOrder)[0];
 }
 
 export function settle(data: Records, marks: Mark[]): Records {
   const packages = data.packages.map((p) => ({ ...p })),
     payments = [...data.payments];
   const replacements = new Map<string, Lesson>();
+  let lastPaymentMethod = data.lastPaymentMethod;
   const ordered = [...data.lessons].sort((a, b) =>
     (a.date + a.time).localeCompare(b.date + b.time),
   );
@@ -450,6 +504,7 @@ export function settle(data: Records, marks: Mark[]): Records {
       mark.payment &&
       !payments.some((p) => p.id === mark.payment?.id)
     ) {
+      lastPaymentMethod = mark.payment.method;
       payments.push({ ...mark.payment, clientId: l.clientId, lessonId: l.id });
     }
     replacements.set(l.id, {
@@ -462,6 +517,7 @@ export function settle(data: Records, marks: Mark[]): Records {
   }
   return {
     ...data,
+    ...(lastPaymentMethod ? { lastPaymentMethod } : {}),
     lessons: data.lessons.map((l) => replacements.get(l.id) ?? l),
     payments,
     packages,
@@ -579,7 +635,7 @@ export function clientHistory(data: Records, client: Client): HistoryEntry[] {
         date: p.sold,
         kind: "package" as const,
         title: "Продан пакет «" + (p.name ?? p.count + " занятий") + "»",
-        body: "до " + dateLabel(p.end),
+        body: p.end ? "до " + dateLabel(p.end) : "Без срока",
         amount: "−" + money(p.price),
       })),
   ];

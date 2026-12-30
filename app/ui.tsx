@@ -84,8 +84,30 @@ export function SplashScreen({
     </main>
   );
 }
+// Keep the dialog in the top layer until its exit completes. This also
+// prevents the dismissing pointer event from reaching controls underneath.
+export function usePaymentPanel(onClosed: () => void) {
+  const panelRef = useRef<HTMLDialogElement>(null);
+  function close() {
+    const dialog = panelRef.current;
+    if (!dialog?.open) return;
+    if (dialog.dataset.closing) return;
+    dialog.dataset.closing = "true";
+    const finish = () => {
+      if (panelRef.current === dialog && dialog.open) onClosed();
+    };
+    const animation = dialog.getAnimations().find(
+      item => "animationName" in item && item.animationName === "payment-exit",
+    );
+    if (!animation) finish();
+    else animation.finished.then(finish, finish);
+  }
+  return { panelRef, close };
+}
+
 export function Panel({
   title,
+  panelRef,
   close,
   children,
   centered = false,
@@ -96,6 +118,7 @@ export function Panel({
   headingAfter,
   headerAction,
 }: {
+  panelRef?: RefObject<HTMLDialogElement | null>;
   centered?: boolean;
   nonModal?: boolean;
   opener?: RefObject<HTMLElement | null>;
@@ -107,7 +130,9 @@ export function Panel({
   close: () => void;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null),
+  const fallbackRef = useRef<HTMLDialogElement>(null);
+  const startedOutside = useRef(false);
+  const ref = panelRef ?? fallbackRef,
     closeButton = useRef<HTMLButtonElement>(null),
     id = useId();
   const closeRef = useRef(close);
@@ -176,17 +201,30 @@ export function Panel({
         }
       });
     };
-  }, [centered, nonModal, opener, initialFocus]);
+  }, [centered, nonModal, opener, initialFocus, ref]);
   return (
     <dialog
       ref={ref}
       aria-labelledby={id}
+      data-payment-panel={panelRef ? "" : undefined}
+      onPointerDown={(event) => {
+        startedOutside.current = event.target === event.currentTarget && event.button === 0;
+      }}
+      onPointerCancel={() => { startedOutside.current = false; }}
+      onClickCapture={event => {
+        if (event.currentTarget.dataset.closing) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
       className={"drawer " + (centered ? "centered" : "side-panel")}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
       onClick={(e) => {
+        if (panelRef && !startedOutside.current) return;
+        startedOutside.current = false;
         if (e.target !== e.currentTarget || !e.currentTarget.matches(":modal"))
           return;
         const { left, right, top, bottom } =
